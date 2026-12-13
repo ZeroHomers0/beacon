@@ -61,7 +61,7 @@ internal fun BeaconTopBarArea(
                 Box(Modifier.testTag("settings-header-$barPage-$displayedSettingsScreen")) {
                 BeaconTopBar(
                     if (displayedDetail != null)
-                        stringResource(R.string.ui_message_detail_title)
+                        io.github.beacon.app.feature.messages.LocalArticleTitle.current ?: stringResource(R.string.ui_message_detail_title)
                     else if (barPage == 1)
                         stringResource(displayedSettingsScreen.titleRes)
                     else if (barPage == 0 && ui.selectionMode)

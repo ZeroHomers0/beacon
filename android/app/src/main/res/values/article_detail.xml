@@ -1,4 +1,12 @@
 <resources>
     <string name="detail_view_source">查看原文</string>
     <string name="detail_view_rendered">查看排版</string>
+    <string name="detail_today">今天</string>
+    <string name="detail_yesterday">昨天</string>
+    <string name="detail_received">%1$s 收到</string>
+    <string name="detail_sent">%1$s 发送</string>
+    <string name="detail_code">验证码</string>
+    <string name="detail_copy_code">复制验证码</string>
+    <string name="detail_close_image">关闭图片</string>
+    <string name="detail_group">消息分组</string>
 </resources>

@@ -60,14 +60,23 @@ fun MessageActionsPanel(actions: List<MessageLinkAction>, legacyUrl: String = ""
                     BeaconText(action.displayTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 BeaconText(
-                    if (grouped) action.url else java.net.URI(action.url).host.orEmpty(),
+                    if (grouped) action.url else Uri.parse(action.url).host.orEmpty(),
+                    maxLines = if (grouped) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
         if (grouped) UiSection(stringResource(R.string.message_actions)) { content() }
-        else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8)) { content() }
+        else Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp),
+            contentAlignment = androidx.compose.ui.Alignment.Center) {
+            androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 4.dp) {
+                Column(Modifier.widthIn(max = BeaconDetailText.MaxWidth).fillMaxWidth().padding(10.dp),
+                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap4)) { content() }
+            }
+        }
         if (failed) BeaconFailureDialog(stringResource(R.string.message_link_failed)) { failed = false }
     }
 }

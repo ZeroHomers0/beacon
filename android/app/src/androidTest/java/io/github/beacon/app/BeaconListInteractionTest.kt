@@ -62,10 +62,9 @@ class BeaconListInteractionTest {
         rule.onNodeWithTag("message-detail-raw-content").assertDoesNotExist()
         val expand=rule.onNodeWithContentDescription(rule.activity.getString(R.string.msg_detail_expand_raw_action))
         expand.performScrollTo()
-        val heading=rule.onNodeWithText(rule.activity.getString(R.string.msg_detail_raw_heading)).fetchSemanticsNode().boundsInRoot
-        val toggle=expand.fetchSemanticsNode().boundsInRoot
-        org.junit.Assert.assertTrue("Toggle is right of the section title",toggle.left>heading.left)
-        org.junit.Assert.assertEquals("Toggle shares the title row",heading.center.y,toggle.center.y,2f)
+        rule.onNodeWithTag("message-detail-raw-header").assertHasClickAction()
+        org.junit.Assert.assertTrue("Source precedes title",
+            expand.fetchSemanticsNode().boundsInRoot.bottom <= header.top)
         expand.performClick()
         rule.onNodeWithTag("message-detail-raw-content").assertExists()
         rule.onNodeWithContentDescription(rule.activity.getString(R.string.msg_detail_collapse_raw_action)).performScrollTo().performClick()

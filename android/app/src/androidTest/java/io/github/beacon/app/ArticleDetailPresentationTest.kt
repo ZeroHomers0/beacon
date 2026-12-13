@@ -80,7 +80,7 @@ architecture: arm64-v8a
                         MessageDetailScreen(message, Modifier.fillMaxSize(), {}, {}, false, {},
                             onShare = {}, onRemind = {},
                             topBar = { menu ->
-                                BeaconTopBar("消息详情", true, rememberBeaconBarBehavior(),
+                                BeaconTopBar(io.github.beacon.app.feature.messages.LocalArticleTitle.current ?: "消息详情", true, rememberBeaconBarBehavior(),
                                     navigationIcon = { BeaconIconButton({}) { Icon(BeaconIcons.Back, "返回") } },
                                     actions = { menu() })
                             })
@@ -117,6 +117,25 @@ architecture: arm64-v8a
         capture("article-$style-data")
         show(style, BeaconThemeMode.LIGHT, article.copy(id="large"), 1.4f)
         capture("article-$style-largefont")
+    }
+
+    @Test fun codeJsonAndScrollingTitle() {
+        val code = article.copy(id = "otp", title = "登录验证", subtitle = "", actions = emptyList(),
+            body = "验证码：092741，五分钟内有效。")
+        show(BeaconUiStyle.MIUIX, BeaconThemeMode.LIGHT, code)
+        rule.onNodeWithText("092741").assertIsDisplayed()
+        rule.onNodeWithText("复制验证码").assertIsDisplayed()
+        capture("article-MIUIX-code")
+        show(BeaconUiStyle.MIUIX, BeaconThemeMode.DARK, code.copy(id = "json", title = "任务结果",
+            body = """{"status":"ok","count":3}"""))
+        rule.onNodeWithText("JSON").assertIsDisplayed()
+        rule.onNodeWithText("复制").assertHasClickAction()
+        capture("article-MIUIX-json")
+        show(BeaconUiStyle.MIUIX, BeaconThemeMode.LIGHT, article.copy(id = "scroll", body = article.body.repeat(4)))
+        rule.onNodeWithTag("message-detail-body").performTouchInput { swipeUp() }
+        rule.waitForIdle()
+        rule.onNodeWithText("消息详情").assertDoesNotExist()
+        capture("article-MIUIX-scroll")
     }
 
     @Test fun materialArticlePresentation() = verify(BeaconUiStyle.MATERIAL3)

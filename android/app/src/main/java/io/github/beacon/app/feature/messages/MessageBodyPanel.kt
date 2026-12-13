@@ -3,6 +3,7 @@ package io.github.beacon.app.feature.messages
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -76,6 +77,20 @@ fun MessageMediaPanel(metadata: String) {
     var load by remember(metadata) { mutableStateOf(false) }
     var requested by rememberSaveable(metadata) { mutableStateOf(false) }
     var bitmap by remember(metadata) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var viewing by remember(metadata) { mutableStateOf(false) }
+    val photo = bitmap
+    if (viewing && photo != null) androidx.compose.ui.window.Dialog(
+        onDismissRequest = { viewing = false },
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(Modifier.fillMaxSize().clickable(onClickLabel = stringResource(R.string.detail_close_image)) { viewing = false },
+            contentAlignment = Alignment.Center) {
+            Image(photo.asImageBitmap(), stringResource(R.string.msg_media_image_description), Modifier.fillMaxSize())
+            BeaconButton({ viewing = false }, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp)) {
+                BeaconText(stringResource(R.string.detail_close_image))
+            }
+        }
+    }
     var avatar by remember(metadata) { mutableStateOf<android.graphics.Bitmap?>(null) }
     var hint by remember(metadata) { mutableStateOf("") }
     // Resolved here: the download callback below is not composable and cannot read resources.
@@ -84,6 +99,7 @@ fun MessageMediaPanel(metadata: String) {
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) {
         // Drop large UI-only assets in the background. Returning does not restart downloads.
         load = false
+        viewing = false
         bitmap = null
         avatar = null
         hint = ""
@@ -121,7 +137,7 @@ fun MessageMediaPanel(metadata: String) {
         if (requested) androidx.compose.material3.Surface(
             modifier = if (image.isNotEmpty()) Modifier.fillMaxWidth().aspectRatio(16f / 9f)
                 else Modifier.fillMaxWidth().height(64.dp),
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
             color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -129,7 +145,7 @@ fun MessageMediaPanel(metadata: String) {
                     Image(
                         it.asImageBitmap(),
                         stringResource(R.string.msg_media_image_description),
-                        Modifier.fillMaxSize(),
+                        Modifier.fillMaxSize().clickable { viewing = true },
                         contentScale = androidx.compose.ui.layout.ContentScale.Fit,
                     )
                 }

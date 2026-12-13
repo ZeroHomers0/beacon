@@ -176,7 +176,7 @@ internal fun MessageMarkdownBody(body: String, raw: Boolean, modifier: Modifier 
                     BeaconText(stringResource(R.string.message_markdown_failed))
                 }
                 SelectionContainer {
-                    BeaconText(body, style = bodyStyle)
+                    BeaconText(body, style = bodyStyle.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace))
                 }
             }
 

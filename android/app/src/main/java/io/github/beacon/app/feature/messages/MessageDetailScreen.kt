@@ -3,6 +3,11 @@
 package io.github.beacon.app.feature.messages
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -31,6 +36,8 @@ internal fun detailTime(
     else
         io.github.beacon.app.domain.policy.DisplayTime.format(time, zone)
 
+internal val LocalArticleTitle = compositionLocalOf<String?> { null }
+
 @Composable
 fun MessageDetailScreen(
     message: IncomingMessage,
@@ -42,7 +49,7 @@ fun MessageDetailScreen(
     onShare: (() -> Unit)? = null,
     onRemind: (() -> Unit)? = null,
     topBar: @Composable (@Composable () -> Unit) -> Unit = { menu ->
-        BeaconTopBar(stringResource(R.string.ui_message_detail_title), compact = true,
+        BeaconTopBar(LocalArticleTitle.current ?: stringResource(R.string.ui_message_detail_title), compact = true,
             behavior = rememberBeaconBarBehavior(), navigationIcon = {}, actions = { menu() })
     },
 ) {
@@ -113,7 +120,19 @@ fun MessageDetailScreen(
             }
         }
         Box(modifier) {
-            BeaconScaffold(glassHeader = true, topBar = { topBar(menuContent) }, bottomBar = {}) { contentInsets ->
+            var collapsed by remember { mutableStateOf(false) }
+            val title = message.title.ifBlank { stringResource(R.string.msg_untitled_message) }
+            val barkUrl = remember(message.bark) {
+                runCatching { org.json.JSONObject(message.bark).optString("url") }.getOrDefault("")
+            }
+            BeaconScaffold(glassHeader = true, topBar = {
+                CompositionLocalProvider(LocalArticleTitle provides title.takeIf { collapsed }) {
+                    topBar(menuContent)
+                }
+            }, bottomBar = {
+                MessageActionsPanel(message.actions, barkUrl, grouped = false)
+            }) { contentInsets ->
+                val barBottom = with(LocalDensity.current) { contentInsets.calculateTopPadding().toPx() }
                 Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentInsets),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -121,16 +140,80 @@ fun MessageDetailScreen(
                     Column(
                         Modifier.widthIn(max = BeaconDetailText.MaxWidth).fillMaxWidth()
                             .padding(horizontal = BeaconDetailText.PageInset,
-                                vertical = BeaconDetailText.SectionGap)
-                            .padding(bottom = BeaconDetailText.PageBottom - BeaconDetailText.SectionGap),
+                                vertical = BeaconUiMetrics.Gap12)
+                            .padding(bottom = BeaconDetailText.PageBottom - BeaconUiMetrics.Gap12),
                         verticalArrangement = Arrangement.spacedBy(BeaconDetailText.SectionGap),
                     ) {
+                        ArticleSource(message, rawInfo) { rawInfo = !rawInfo }
+                        AnimatedVisibility(rawInfo) {
+                            BeaconCard(
+                                Modifier.fillMaxWidth().testTag("message-detail-raw-content"),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                            ) {
+                                Column(
+                                    Modifier.padding(BeaconUiMetrics.CardInset),
+                                    verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.SectionGap),
+                                ) {
+                                    if (message.group.isNotBlank()) DiagnosticRow(stringResource(R.string.detail_group), message.group)
+                                    SettingsHint(stringResource(R.string.msg_detail_reminder_hint))
+                                    SettingsHint(stringResource(R.string.msg_detail_timezone_hint))
+                                    SettingsFieldGroup(
+                                        {
+                                            DiagnosticRow(stringResource(R.string.ui_v2_priority), message.priority.toString())
+                                        },
+                                        {
+                                            DiagnosticRow(stringResource(R.string.ui_v2_read_state),
+                                                stringResource(if (message.isRead) R.string.msg_read_label else R.string.msg_unread_label))
+                                        },
+                                        {
+                                            DiagnosticRow(stringResource(R.string.ui_v2_expiry), detailTime(message.expiresAtMs, missing))
+                                        },
+                                        {
+                                            DiagnosticRow(
+                                                stringResource(R.string.msg_detail_reminder_state_label),
+                                                stringResource(
+                                                    if (message.reminderPending) R.string.msg_detail_reminder_pending
+                                                    else R.string.msg_detail_reminder_none
+                                                ),
+                                            )
+                                        },
+                                        {
+                                            DiagnosticRow(
+                                                stringResource(R.string.msg_detail_sent_time_label),
+                                                detailTime(message.createdAtMs, missing),
+                                            )
+                                        },
+                                        {
+                                            DiagnosticRow(
+                                                stringResource(R.string.msg_detail_received_time_label),
+                                                detailTime(message.receivedAtMs, missing),
+                                            )
+                                        },
+                                    )
+                                    SelectionContainer {
+                                        Column(verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
+                                            BeaconText(
+                                                stringResource(R.string.msg_detail_id_desc, message.id),
+                                                style = MaterialTheme.typography.bodySmall,
+                                            )
+                                            BeaconText(
+                                                stringResource(R.string.msg_detail_source_desc, message.server),
+                                                style = MaterialTheme.typography.bodySmall,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         Column(
                             Modifier.fillMaxWidth().testTag("message-detail-header"),
                             verticalArrangement = Arrangement.spacedBy(BeaconDetailText.ParagraphGap),
                         ) {
                             SelectionContainer {
-                                BeaconText(message.title.ifBlank { stringResource(R.string.msg_untitled_message) },
+                                BeaconText(title,
+                                    modifier = Modifier.onGloballyPositioned {
+                                        collapsed = it.positionInRoot().y + it.size.height <= barBottom
+                                    }.articleTitleTransition(message),
                                     style = MaterialTheme.typography.headlineSmall.copy(
                                         fontSize = BeaconDetailText.TitleSize,
                                         lineHeight = BeaconDetailText.TitleLineHeight,
@@ -142,35 +225,18 @@ fun MessageDetailScreen(
                                         fontSize = BeaconDetailText.SubtitleSize,
                                         lineHeight = BeaconDetailText.SubtitleLineHeight))
                             }
-                            val source = message.applicationName.ifBlank {
-                                if (message.applicationId.isNotBlank()) stringResource(
-                                    R.string.message_application_short, message.applicationId.take(8)) else ""
-                            }
-                            val timestamp = if (message.createdAtMs > 0) message.createdAtMs else message.receivedAtMs
-                            val metadataStyle = MaterialTheme.typography.bodySmall.copy(
-                                fontSize = BeaconDetailText.MetadataSize, lineHeight = BeaconDetailText.MetadataLineHeight)
-                            if (source.isNotBlank() || timestamp > 0) FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap6),
-                                verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap4),
-                            ) {
-                                if (source.isNotBlank()) BeaconText(source, style = metadataStyle,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                if (timestamp > 0) BeaconText(
-                                    (if (source.isNotBlank()) "· " else "") + stringResource(
-                                        if (message.createdAtMs > 0) R.string.msg_detail_sent_time_label
-                                        else R.string.msg_detail_received_time_label) + " " + detailTime(timestamp, missing),
-                                    style = metadataStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            if (message.group.isNotBlank()) BeaconText(message.group,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
+                        val code = remember(message.title, message.body) { verificationCode(message.title, message.body) }
+                        if (!raw && code != null) ArticleCode(code)
                         val hasBlocks = remember(message.structuredBlocks) {
                             runCatching { org.json.JSONArray(message.structuredBlocks).length() > 0 }.getOrDefault(false)
                         }
                         if (message.body.isNotBlank() || !hasBlocks) Column(
                             Modifier.fillMaxWidth().testTag("message-detail-body"),
-                        ) { MessageMarkdownBody(message.body, raw) }
+                        ) {
+                            if (!raw && remember(message.body) { isJsonDocument(message.body) }) ArticleJson(message.body) { onCopy(true) }
+                            else MessageMarkdownBody(message.body, raw)
+                        }
                         if (hasBlocks) BeaconCard(Modifier.fillMaxWidth().testTag("message-detail-data"),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                             Column(Modifier.padding(BeaconUiMetrics.CardInset)) {
@@ -186,91 +252,6 @@ fun MessageDetailScreen(
                             MessageMediaPanel(message.bark)
                         }
                         if (shareFailed) BeaconFailureDialog(stringResource(R.string.message_share_failed)) { shareFailed = false }
-                        val barkUrl = runCatching {
-                            org.json.JSONObject(message.bark).optString("url")
-                        }
-                            .getOrDefault("")
-                        MessageActionsPanel(message.actions, barkUrl, grouped = false)
-                        Row(
-                            Modifier.fillMaxWidth().testTag("message-detail-raw-header"),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8),
-                        ) {
-                            BeaconText(stringResource(R.string.msg_detail_raw_heading), Modifier.weight(1f),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            BeaconIconButton(
-                                onClick = { rawInfo = !rawInfo },
-                                modifier = Modifier.size(BeaconUiMetrics.ControlMinHeight),
-                            ) {
-                                Icon(
-                                    BeaconIcons.Arrow,
-                                    contentDescription = stringResource(
-                                        if (rawInfo) R.string.msg_detail_collapse_raw_action
-                                        else R.string.msg_detail_expand_raw_action
-                                    ),
-                                    modifier = Modifier.size(BeaconUiMetrics.IconMedium)
-                                        .rotate(if (rawInfo) 270f else 90f),
-                                )
-                            }
-                        }
-                        if (rawInfo) BeaconCard(
-                            Modifier.fillMaxWidth().testTag("message-detail-raw-content"),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                        ) {
-                            Column(
-                                Modifier.padding(BeaconUiMetrics.CardInset),
-                                verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.SectionGap),
-                            ) {
-                                SettingsHint(stringResource(R.string.msg_detail_reminder_hint))
-                                SettingsHint(stringResource(R.string.msg_detail_timezone_hint))
-                                SettingsFieldGroup(
-                                    {
-                                        DiagnosticRow(stringResource(R.string.ui_v2_priority), message.priority.toString())
-                                    },
-                                    {
-                                        DiagnosticRow(stringResource(R.string.ui_v2_read_state),
-                                            stringResource(if (message.isRead) R.string.msg_read_label else R.string.msg_unread_label))
-                                    },
-                                    {
-                                        DiagnosticRow(stringResource(R.string.ui_v2_expiry), detailTime(message.expiresAtMs, missing))
-                                    },
-                                    {
-                                        DiagnosticRow(
-                                            stringResource(R.string.msg_detail_reminder_state_label),
-                                            stringResource(
-                                                if (message.reminderPending) R.string.msg_detail_reminder_pending
-                                                else R.string.msg_detail_reminder_none
-                                            ),
-                                        )
-                                    },
-                                    {
-                                        DiagnosticRow(
-                                            stringResource(R.string.msg_detail_sent_time_label),
-                                            detailTime(message.createdAtMs, missing),
-                                        )
-                                    },
-                                    {
-                                        DiagnosticRow(
-                                            stringResource(R.string.msg_detail_received_time_label),
-                                            detailTime(message.receivedAtMs, missing),
-                                        )
-                                    },
-                                )
-                                SelectionContainer {
-                                    Column(verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
-                                        BeaconText(
-                                            stringResource(R.string.msg_detail_id_desc, message.id),
-                                            style = MaterialTheme.typography.bodySmall,
-                                        )
-                                        BeaconText(
-                                            stringResource(R.string.msg_detail_source_desc, message.server),
-                                            style = MaterialTheme.typography.bodySmall,
-                                        )
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
             }
