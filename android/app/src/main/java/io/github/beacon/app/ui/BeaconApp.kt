@@ -310,7 +310,7 @@ fun BeaconApp(
         // Debounced typing. Pressing enter calls applyFilter directly, so this must not also fire
         // for the same text: searchPending() compares against the last submitted text instead of
         // the async messageQuery echo, which lags behind and used to double-submit.
-        LaunchedEffect(ui.search, runtimeState.messageBusy) {
+        LaunchedEffect(ui.search, ui.readFilter, runtimeState.messageBusy) {
             delay(350)
             if (!runtimeState.messageBusy && ui.searchPending())
                 ui.applyFilter(actions, ui.search, ui.readFilter)
@@ -350,7 +350,6 @@ fun BeaconApp(
                             actions = actions,
                             adminState = adminState,
                             adminModel = adminModel,
-                            updateState = updateState,
                             displayedDetail = displayedDetail,
                             detailActions = detailActions,
                             pager = pager,
@@ -369,32 +368,47 @@ fun BeaconApp(
                     bottomBar = {},
                     topBar = {},
                 ) { _ ->
-                    BeaconContentArea(
-                        ui = ui,
-                        runtimeState = runtimeState,
-                        actions = actions,
-                        pager = pager,
-                        detailTransition = detailTransition,
-                        settingsTransition = settingsTransition,
-                        settingsMotion = settingsMotion,
-                        messageScroll = messageScroll,
-                        statesScroll = statesScroll,
-                        settingsScrollStates = settingsScrollStates,
-                        settingsBarBehaviors = settingsBarBehaviors,
-                        pageTopBar = { page, screen -> renderTopBar(page, screen, null, {}) },
-                        detailTopBar = { message, menu -> renderTopBar(ui.page, null, message, menu) },
-                        pageBarBehaviors = mapOf(0 to messageBarBehavior, 2 to statesBarBehavior),
-                        sharedTitleLabel = null,
-                        busy = busy,
-                        snackbar = snackbar,
-                        uiScope = uiScope,
-                        connectionDirty = connectionDirty,
-                        notificationPermission = notificationPermission,
-                        notificationHint = notificationHint,
-                        checkUpdateNow = checkUpdateNow,
-                        onRequestNotificationPermission = onRequestNotificationPermission,
-                        onNotificationSettingsUnavailable = onNotificationSettingsUnavailable,
-                    )
+                    HomeNavigation(
+                        page = ui.page,
+                        visible = detail == null && !ui.selectionMode &&
+                            (ui.page == 0 || (ui.page == 1 && ui.settingsScreen == SettingsScreen.HOME)),
+                        glass = io.github.beacon.app.ui.components.glassEnabled(),
+                        selection = if (detail == null && ui.page == 0 && ui.selectionMode &&
+                            io.github.beacon.app.ui.components.glassEnabled()) {
+                            { MessageSelectionActions(ui, runtimeState, actions) }
+                        } else null,
+                        update = updateState.hasUnreadUpdate,
+                        navigate = navigate, query = ui.search, onQuery = { ui.search = it },
+                        submit = { text ->
+                            if (text != ui.search || ui.searchPending()) ui.applyFilter(actions, text, ui.readFilter)
+                        },
+                    ) {
+                        BeaconContentArea(
+                            ui = ui,
+                            runtimeState = runtimeState,
+                            actions = actions,
+                            pager = pager,
+                            detailTransition = detailTransition,
+                            settingsTransition = settingsTransition,
+                            settingsMotion = settingsMotion,
+                            messageScroll = messageScroll,
+                            statesScroll = statesScroll,
+                            settingsScrollStates = settingsScrollStates,
+                            settingsBarBehaviors = settingsBarBehaviors,
+                            pageTopBar = { page, screen -> renderTopBar(page, screen, null, {}) },
+                            detailTopBar = { message, menu -> renderTopBar(ui.page, null, message, menu) },
+                            pageBarBehaviors = mapOf(0 to messageBarBehavior, 2 to statesBarBehavior),
+                            busy = busy,
+                            snackbar = snackbar,
+                            uiScope = uiScope,
+                            connectionDirty = connectionDirty,
+                            notificationPermission = notificationPermission,
+                            notificationHint = notificationHint,
+                            checkUpdateNow = checkUpdateNow,
+                            onRequestNotificationPermission = onRequestNotificationPermission,
+                            onNotificationSettingsUnavailable = onNotificationSettingsUnavailable,
+                        )
+                    }
                 }
             }
         }

@@ -215,7 +215,7 @@ fun BeaconActionIcon(
             Icon(
                 icon,
                 description,
-                Modifier.size(24.dp),
+                Modifier.size(if (LocalGlassHeader.current) 20.dp else 24.dp),
                 tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f),
             )
         }

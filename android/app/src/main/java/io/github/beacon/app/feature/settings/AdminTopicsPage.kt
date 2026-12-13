@@ -55,7 +55,8 @@ internal fun AdminTopicsPage(state:AdminUiState,model:ServerAdminViewModel,scrol
     val resultScroll = rememberScopedListState("${state.endpoint}:$status:$device:$application:$search:$offset", scroll)
     Column(modifier){
         Column(Modifier.fillMaxWidth().padding(start=padding.calculateStartPadding(direction),end=padding.calculateEndPadding(direction),top=padding.calculateTopPadding(),bottom=BeaconUiMetrics.Gap8),verticalArrangement=Arrangement.spacedBy(BeaconUiMetrics.Gap8)){
-            BeaconSearchBox(search,{search=it;offset=0},"搜索主题、设备或应用",onSearch={})
+            val focus = androidx.compose.ui.platform.LocalFocusManager.current
+            BeaconSearchBox(search,{search=it;offset=0},"搜索主题、设备或应用",onSearch={focus.clearFocus()})
             BeaconListSummary("共 ${state.topicsTotal} 个主题")
 
         }

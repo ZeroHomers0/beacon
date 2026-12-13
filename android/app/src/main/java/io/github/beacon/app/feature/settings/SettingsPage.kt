@@ -52,6 +52,7 @@ fun SettingsPage(
     onNotificationSettingsUnavailable: () -> Unit,
     updateState: UpdateCheckState,
     onCheckUpdate: () -> Unit,
+    onOpenData: (() -> Unit)? = null,
     storageSettings: StorageSettingsState = androidx.compose.runtime.remember { StorageSettingsState() },
     notificationForm: NotificationFormState =
         androidx.compose.runtime.remember { NotificationFormState() },
@@ -274,7 +275,7 @@ fun SettingsPage(
                             ),
                             uiStyle.ordinal,
                             icon = BeaconIcons.Palette,
-                            settingsRow = true,
+                            settingsRow = true, useSheet = true,
                         ) {
                             onUiStyleChange(BeaconUiStyle.entries[it])
                         }
@@ -287,14 +288,25 @@ fun SettingsPage(
                             ),
                             themeMode.ordinal,
                             icon = BeaconIcons.ThemeMode,
-                            settingsRow = true,
+                            settingsRow = true, useSheet = true,
                         ) {
                             onThemeModeChange(BeaconThemeMode.entries[it])
+                        }
+                        io.github.beacon.app.ui.components.LocalGlassPreferences.current?.let { glass ->
+                            io.github.beacon.app.ui.components.BeaconPreferenceToggle(
+                                "柔光玻璃", "用于导航、工具栏和弹出菜单", glass.enabled,
+                                onCheckedChange = glass::changeGlass)
+                            io.github.beacon.app.ui.components.BeaconPreferenceToggle(
+                                "动态模糊", "滚动时模糊玻璃下方的内容", glass.blur, enabled = glass.enabled,
+                                onCheckedChange = glass::changeBlur)
                         }
                     }
                 }
                 item {
                     SettingsGroup(stringResource(R.string.settings_misc_section_title)) {
+                        if (onOpenData != null) {
+                            SettingsRow("本机数据", "查看已同步的主题与离线数据", BeaconIcons.Topics, onClick = onOpenData)
+                        }
                         SettingsRow(stringResource(R.string.settings_widgets_title),"管理桌面小组件",BeaconIcons.Widget){onNavigate(SettingsScreen.WIDGETS)}
                         SettingsRow(
                             stringResource(R.string.settings_storage_title),

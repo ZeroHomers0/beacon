@@ -126,7 +126,6 @@
     <string name="receive_mode_realtime_description">长连接接收，断线自动补收</string>
     <string name="receive_realtime_status_title">即时连接</string>
     <string name="receive_mode_rules_description">按电量、时间和网络切换</string>
-    <string name="receive_mode_settings_long_press">长按打开接收模式设置</string>
     <string name="receive_rule_charging">充电时即时接收</string>
     <string name="receive_rule_wifi">Wi-Fi 时即时接收</string>
     <string name="settings_reception_page_title">接收模式</string>
@@ -148,7 +147,6 @@
     <string name="server_last_checked">上次检测</string>
     <string name="server_checking">正在检测</string>
     <string name="server_check_action">检测服务器</string>
-    <string name="server_warning_action">服务器未配置或连接异常，打开服务器配置</string>
     <string name="binding_device_name">设备名称</string>
     <string name="binding_code">绑定码</string>
     <string name="binding_code_placeholder">粘贴 32 位绑定码</string>

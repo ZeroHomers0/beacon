@@ -11,7 +11,7 @@ Path data fixed at google/material-design-icons commit
 737e3324305806514d7909874fa1818ae1808232, licensed under the Apache
 License, Version 2.0; the full text is in Apache-2.0.txt in this directory.
 
-MIUIX 0.9.4 (miuix-ui-android, miuix-preference-android, miuix-blur-android
+MIUIX 0.9.5-rc05 (miuix-glass-android, miuix-nav-android, miuix-ui-android, miuix-preference-android, miuix-blur-android
 and their core, shader and squircle modules) / compose-miuix-ui
 contributors, licensed under Apache-2.0.
 

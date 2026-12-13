@@ -1,6 +1,7 @@
 package io.github.beacon.app.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.*
@@ -16,6 +17,7 @@ internal fun BeaconFloatingActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    backdrop: top.yukonga.miuix.kmp.blur.LayerBackdrop? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
     val scheme = androidx.compose.material3.MaterialTheme.colorScheme
@@ -27,6 +29,17 @@ internal fun BeaconFloatingActionButton(
             androidx.compose.material3.LocalContentColor provides foreground,
             top.yukonga.miuix.kmp.theme.LocalContentColor provides foreground,
         ) { content() }
+    }
+    if (glassEnabled()) {
+        top.yukonga.miuix.kmp.glass.GlassFloatingToolbar(
+            backdrop = backdrop, outSidePadding = PaddingValues(0.dp),
+            cornerRadius = BeaconUiMetrics.NewMessagesMinHeight / 2,
+        ) {
+            Row(modifier.heightIn(min = BeaconUiMetrics.NewMessagesMinHeight).clip(CircleShape)
+                .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+                .padding(padding), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, content = body)
+        }
+        return
     }
     if (miuix()) top.yukonga.miuix.kmp.basic.Button(
         onClick = onClick, enabled = enabled,

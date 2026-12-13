@@ -16,13 +16,13 @@ import io.github.beacon.app.domain.model.MessageKey
 import io.github.beacon.app.domain.model.RuntimeState
 import io.github.beacon.app.feature.settings.AdminUiState
 import io.github.beacon.app.feature.settings.ServerAdminViewModel
-import io.github.beacon.app.feature.settings.UpdateCheckState
 import io.github.beacon.app.ipc.RuntimeActions
 import io.github.beacon.app.ui.components.BeaconActionIcon
 import io.github.beacon.app.ui.components.BeaconBarBehavior
 import io.github.beacon.app.ui.components.BeaconIconButton
 import io.github.beacon.app.ui.components.BeaconTopBar
-import io.github.beacon.app.ui.components.ReceiveModeButton
+import io.github.beacon.app.ui.components.ReceiveModePicker
+import io.github.beacon.app.domain.model.ReceiveMode
 import io.github.beacon.app.ui.components.SettingsScreen
 import io.github.beacon.app.ui.icons.BeaconIcons
 
@@ -41,7 +41,6 @@ internal fun BeaconTopBarArea(
     actions: RuntimeActions,
     adminState: AdminUiState,
     adminModel: ServerAdminViewModel,
-    updateState: UpdateCheckState,
     displayedDetail: IncomingMessage? = null,
     detailActions: @Composable () -> Unit = {},
     pager: PagerState,
@@ -78,7 +77,7 @@ internal fun BeaconTopBarArea(
                         barPage == 1 -> settingsBarBehaviors.getValue(displayedSettingsScreen)
                         else -> pageBarBehaviors.getValue(barPage)
                     },
-                    prioritizeTitle = barPage == 0 && displayedDetail == null,
+                    prioritizeTitle = barPage == 0 && displayedDetail == null && !ui.selectionMode,
                     navigationIcon = {
                         if (
                             displayedDetail == null &&
@@ -106,82 +105,37 @@ internal fun BeaconTopBarArea(
                                     ),
                                 )
                             }
-                        else if (barPage == 1)
-                            BeaconIconButton(
-                                onClick = {
-                                    navigate(
-                                        if (
-                                            displayedSettingsScreen ==
-                                                SettingsScreen.HOME
-                                        )
-                                            0
-                                        else 1
-                                    )
-                                }
-                            ) {
-                                Icon(
-                                    BeaconIcons.Back,
-                                    stringResource(
-                                        if (
-                                            displayedSettingsScreen ==
-                                                SettingsScreen.HOME
-                                        )
-                                            R.string.ui_back_to_messages_action
-                                        else R.string.ui_back_to_settings_action
-                                    ),
-                                )
+                        else if (barPage == 2 || (barPage == 1 && displayedSettingsScreen != SettingsScreen.HOME))
+                            BeaconIconButton(onClick = { navigate(1) }) {
+                                Icon(BeaconIcons.Back, stringResource(R.string.ui_back_to_settings_action))
                             }
                         else if (barPage == 0) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                ReceiveModeButton(
-                                    polling.shouldSchedule &&
-                                        runtimeState.serverReachable == true &&
-                                        (ui.receivePlan.mode !=
-                                            io.github.beacon.app.domain.model
-                                                .ReceiveMode
-                                                .REALTIME ||
-                                            runtimeState.realtimeRunning),
-                                    ui.receivePlan.mode,
-                                    onClick = {
-                                        if (runtimeState.runtimeConnected && runtimeState.receivePlanLoaded && !busy)
-                                            ui.receiveModesOpen = true
-                                    },
-                                    onLongClick = {
-                                        ui.page = 1
-                                        ui.navigateSettings(
-                                            if (
-                                                runtimeState.configuredEndpoint
-                                                    .isBlank() ||
-                                                    runtimeState
-                                                        .serverReachable ==
-                                                        false
-                                            )
-                                                SettingsScreen.CONNECTION
-                                            else SettingsScreen.RECEPTION
-                                        )
-                                    },
-                                    serverIssue =
-                                        runtimeState.connectionSummaryLoaded &&
-                                            (runtimeState.configuredEndpoint
-                                                .isBlank() ||
-                                                runtimeState.serverReachable ==
-                                                    false),
-                                    checkingServer =
-                                        runtimeState.serverChecking,
-                                    visible = ui.page == 0 && pager.currentPage == 0 &&
-                                        !pager.isScrollInProgress && displayedDetail == null,
-                                    connected =
-                                        runtimeState.serverReachable == true &&
-                                            (ui.receivePlan.mode !=
-                                                io.github.beacon.app.domain
-                                                    .model
-                                                    .ReceiveMode
-                                                    .REALTIME ||
-                                                runtimeState.realtimeRunning),
-                                )
+                            val unconfigured = runtimeState.connectionSummaryLoaded && runtimeState.configuredEndpoint.isBlank()
+                            val issue = unconfigured || runtimeState.serverReachable == false || polling.blocked.isNotBlank()
+                            val status = when {
+                                unconfigured -> "服务器未配置"
+                                runtimeState.serverChecking -> "正在检查服务器"
+                                polling.blocked.isNotBlank() -> polling.blocked
+                                runtimeState.serverReachable == false -> "服务器连接异常"
+                                !runtimeState.runtimeConnected || !runtimeState.receivePlanLoaded -> "正在连接接收服务"
+                                !polling.config.enabled -> "接收已暂停"
+                                ui.receivePlan.mode == ReceiveMode.REALTIME && !runtimeState.realtimeRunning -> "即时连接未就绪"
+                                runtimeState.serverReachable == null -> "等待服务器状态"
+                                else -> "正在接收"
                             }
+                            ReceiveModePicker(
+                                mode = ui.receivePlan.mode, status = status,
+                                intervalMinutes = polling.config.intervalMinutes,
+                                expanded = ui.receiveModesOpen && ui.page == 0 && pager.currentPage == 0,
+                                enabled = runtimeState.runtimeConnected && runtimeState.receivePlanLoaded && !busy && !ui.savingSettings,
+                                serverIssue = issue, paused = !polling.shouldSchedule,
+                                onExpand = { ui.receiveModesOpen = it },
+                                onSelect = { ui.selectReceiveMode(runtimeState, actions, it) },
+                                onSettings = {
+                                    ui.page = 1
+                                    ui.navigateSettings(it)
+                                },
+                            )
                         }
                     },
                     actions = {
@@ -190,76 +144,8 @@ internal fun BeaconTopBarArea(
                             barPage == 0 &&
                                 ui.selectionMode
                         ) {
-                            CompositionLocalProvider(io.github.beacon.app.ui.components.LocalCompactActions provides true) {
-                                BeaconActionIcon(
-                                    BeaconIcons.DoneAll,
-                                    stringResource(R.string.ui_mark_read_action),
-                                    !busy && ui.selectedKeys.isNotEmpty(),
-                                ) {
-                                    actions.manageMessages(
-                                        MessageAction.MARK_READ,
-                                        ui.selectedKeys,
-                                        onComplete = {
-                                            ui.selectedKeys = emptyList()
-                                        },
-                                    )
-                                }
-                                BeaconActionIcon(
-                                    BeaconIcons.Messages,
-                                    stringResource(R.string.ui_mark_unread_action),
-                                    !busy && ui.selectedKeys.isNotEmpty(),
-                                ) {
-                                    actions.manageMessages(
-                                        MessageAction.MARK_UNREAD,
-                                        ui.selectedKeys,
-                                        onComplete = {
-                                            ui.selectedKeys = emptyList()
-                                        },
-                                    )
-                                }
-                                BeaconActionIcon(
-                                    BeaconIcons.Delete,
-                                    stringResource(
-                                        R.string.ui_delete_selected_action
-                                    ),
-                                    !busy && ui.selectedKeys.isNotEmpty(),
-                                ) {
-                                    ui.pendingDelete = ui.selectedKeys.toList()
-                                }
-                                val visibleKeys =
-                                    runtimeState.messages.map {
-                                        MessageKey(it.server, it.id)
-                                    }
-                                val allSelected =
-                                    visibleKeys.isNotEmpty() &&
-                                        ui.selectedKeys.containsAll(visibleKeys)
-                                val maxSelectionWarning =
-                                    stringResource(
-                                        R.string.ui_max_selection_warning
-                                    )
-                                BeaconActionIcon(
-                                    if (allSelected) BeaconIcons.Close
-                                    else BeaconIcons.Check,
-                                    if (allSelected)
-                                        stringResource(
-                                            R.string.ui_deselect_page_action
-                                        )
-                                    else
-                                        stringResource(
-                                            R.string.ui_select_page_action
-                                        ),
-                                    !busy,
-                                ) {
-                                    val merged =
-                                        (ui.selectedKeys + visibleKeys).distinct()
-                                    if (allSelected)
-                                        ui.selectedKeys =
-                                            ui.selectedKeys - visibleKeys.toSet()
-                                    else if (merged.size <= 100) {
-                                        ui.selectedKeys = merged
-                                        ui.selectionHint = ""
-                                    } else ui.selectionHint = maxSelectionWarning
-                                }
+                            if (!io.github.beacon.app.ui.components.glassEnabled()) {
+                                MessageSelectionActions(ui, runtimeState, actions)
                             }
                         } else if (barPage == 0) {
                             androidx.compose.runtime.CompositionLocalProvider(io.github.beacon.app.ui.components.LocalCompactActions provides true) {
@@ -282,13 +168,9 @@ internal fun BeaconTopBarArea(
                                 ) {
                                     actions.transport()
                                 }
-                                BeaconActionIcon(
-                                    BeaconIcons.Settings,
-                                    stringResource(R.string.ui_nav_settings_title),
-                                    showBadge = updateState.hasUnreadUpdate,
-                                ) {
-                                    ui.navigateSettings(SettingsScreen.HOME)
-                                    navigate(1)
+                                io.github.beacon.app.ui.components.MessageFilter(ui.readFilter,
+                                    runtimeState.messageTotal, runtimeState.messageUnread, !busy) {
+                                    ui.applyFilter(actions, ui.search, it)
                                 }
                             }
                         } else if (
@@ -382,4 +264,80 @@ internal fun BeaconTopBarArea(
             }
         }
         renderSettingsBar(pageOverride, settingsScreenOverride ?: ui.settingsScreen)
+}
+
+@Composable
+internal fun MessageSelectionActions(ui: BeaconUiState, runtimeState: RuntimeState, actions: RuntimeActions) {
+    val busy = runtimeState.messageBusy
+    CompositionLocalProvider(io.github.beacon.app.ui.components.LocalCompactActions provides true) {
+        BeaconActionIcon(
+            BeaconIcons.DoneAll,
+            stringResource(R.string.ui_mark_read_action),
+            !busy && ui.selectedKeys.isNotEmpty(),
+        ) {
+            actions.manageMessages(
+                MessageAction.MARK_READ,
+                ui.selectedKeys,
+                onComplete = {
+                    ui.selectedKeys = emptyList()
+                },
+            )
+        }
+        BeaconActionIcon(
+            BeaconIcons.Messages,
+            stringResource(R.string.ui_mark_unread_action),
+            !busy && ui.selectedKeys.isNotEmpty(),
+        ) {
+            actions.manageMessages(
+                MessageAction.MARK_UNREAD,
+                ui.selectedKeys,
+                onComplete = {
+                    ui.selectedKeys = emptyList()
+                },
+            )
+        }
+        BeaconActionIcon(
+            BeaconIcons.Delete,
+            stringResource(
+                R.string.ui_delete_selected_action
+            ),
+            !busy && ui.selectedKeys.isNotEmpty(),
+        ) {
+            ui.pendingDelete = ui.selectedKeys.toList()
+        }
+        val visibleKeys =
+            runtimeState.messages.map {
+                MessageKey(it.server, it.id)
+            }
+        val allSelected =
+            visibleKeys.isNotEmpty() &&
+                ui.selectedKeys.containsAll(visibleKeys)
+        val maxSelectionWarning =
+            stringResource(
+                R.string.ui_max_selection_warning
+            )
+        BeaconActionIcon(
+            if (allSelected) BeaconIcons.Close
+            else BeaconIcons.Check,
+            if (allSelected)
+                stringResource(
+                    R.string.ui_deselect_page_action
+                )
+            else
+                stringResource(
+                    R.string.ui_select_page_action
+                ),
+            !busy,
+        ) {
+            val merged =
+                (ui.selectedKeys + visibleKeys).distinct()
+            if (allSelected)
+                ui.selectedKeys =
+                    ui.selectedKeys - visibleKeys.toSet()
+            else if (merged.size <= 100) {
+                ui.selectedKeys = merged
+                ui.selectionHint = ""
+            } else ui.selectionHint = maxSelectionWarning
+        }
+    }
 }

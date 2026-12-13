@@ -9,6 +9,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.*
 import androidx.compose.material3.Icon
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import io.github.beacon.app.ui.theme.LocalBeaconUiStyle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.beacon.app.data.local.UiStyleStore
@@ -33,8 +35,17 @@ class WidgetContentActivity:ComponentActivity() {
             val row=snapshot?.rows?.firstOrNull{it.optString("local_source")==config.optString("source")&&it.optString("local_identity")==config.optString("identity")}
             ObserveStateDeadline(listOfNotNull(row)){model.reload(id)}
             val bar=rememberBeaconBarBehavior()
-            BeaconScaffold(topBar={BeaconTopBar("内容详情",false,bar,navigationIcon={BeaconIconButton(onClick={finish()}){Icon(BeaconIcons.Back,"返回")}},actions={})},bottomBar={}){padding->
-                BeaconSettingsList(rememberLazyListState(),Modifier.fillMaxSize().padding(padding)) {
+            val uiStyle = LocalBeaconUiStyle.current
+            BeaconScaffold(glassHeader = true, topBar={BeaconTopBar("内容详情",false,bar,navigationIcon={BeaconIconButton(onClick={finish()}){Icon(BeaconIcons.Back,"返回")}},actions={})},bottomBar={}){padding->
+                BeaconSettingsList(
+                    rememberLazyListState(),
+                    Modifier.fillMaxSize().nestedScroll(bar.connection(uiStyle)),
+                    contentPadding = PaddingValues(
+                        start = BeaconUiMetrics.PageInset, end = BeaconUiMetrics.PageInset,
+                        top = padding.calculateTopPadding() + BeaconUiMetrics.PageTopInset,
+                        bottom = padding.calculateBottomPadding() + BeaconUiMetrics.PageBottomInset,
+                    ),
+                ) {
                     item { SettingsGroup("数据概况") { Column(Modifier.padding(BeaconUiMetrics.CardInset)) {
                         if(snapshot==null)SettingsHint(if(failed)"内容加载失败，请重试。"else"正在加载内容…")
                         else {

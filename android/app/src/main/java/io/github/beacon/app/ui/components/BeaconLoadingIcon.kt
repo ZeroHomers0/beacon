@@ -96,7 +96,8 @@ fun BeaconSaveAction(
         Icon(
             io.github.beacon.app.ui.icons.BeaconIcons.Save,
             description,
-            tint = if (actionable) MaterialTheme.colorScheme.onSurface
+            tint = if (actionable && LocalGlassHeader.current) MaterialTheme.colorScheme.primary
+                else if (actionable) MaterialTheme.colorScheme.onSurface
                 else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f),
         )
     }

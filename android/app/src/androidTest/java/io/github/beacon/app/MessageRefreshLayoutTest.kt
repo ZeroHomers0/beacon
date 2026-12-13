@@ -27,7 +27,7 @@ import org.junit.runner.RunWith
 class MessageRefreshLayoutTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
-    private fun pinnedSearch(style: BeaconUiStyle) {
+    private fun refreshViewport(style: BeaconUiStyle) {
         val repository = RuntimeRepository()
         try {
             rule.runOnUiThread {
@@ -55,19 +55,15 @@ class MessageRefreshLayoutTest {
                     }
                 }
             }
-            val search =
-                rule.onNodeWithText(
-                    rule.activity.getString(R.string.msg_search_hint),
-                    useUnmergedTree = true,
-                )
-            val before = search.getUnclippedBoundsInRoot()
+            val viewport = rule.onNodeWithTag(io.github.beacon.app.feature.messages.MESSAGE_LIST_TAG)
+            val before = viewport.getUnclippedBoundsInRoot()
             rule.onRoot().performTouchInput {
                 down(Offset(centerX, height * .3f))
                 moveTo(Offset(centerX, height * .75f), 600)
             }
-            val during = search.getUnclippedBoundsInRoot()
-            assertEquals(before.top.value, during.top.value, .5f)
+            val during = viewport.getUnclippedBoundsInRoot()
             assertEquals(before.bottom.value, during.bottom.value, .5f)
+            assertTrue(during.top >= before.top)
             if (style == BeaconUiStyle.MIUIX) {
                 val indicator =
                     rule
@@ -76,19 +72,20 @@ class MessageRefreshLayoutTest {
                         )
                         .getUnclippedBoundsInRoot()
                 assertTrue(
-                    "Refresh indicator must remain below the fixed search field",
-                    indicator.top >= during.bottom,
+                    "Refresh indicator $indicator must remain inside $before",
+                    indicator.top >= before.top + 16.dp && indicator.bottom <= before.bottom,
                 )
             }
             rule.onRoot().performTouchInput { up() }
+            rule.waitUntil(5000) { kotlin.math.abs(viewport.getUnclippedBoundsInRoot().top.value - before.top.value) < 1f }
         } finally {
             repository.close()
         }
     }
 
-    @Test fun searchStaysOutsidePullContainerMiuix() = pinnedSearch(BeaconUiStyle.MIUIX)
+    @Test fun refreshRestoresMiuixViewport() = refreshViewport(BeaconUiStyle.MIUIX)
 
-    @Test fun searchStaysOutsidePullContainerMaterial() = pinnedSearch(BeaconUiStyle.MATERIAL3)
+    @Test fun refreshRestoresMaterialViewport() = refreshViewport(BeaconUiStyle.MATERIAL3)
 
     @Test
     fun legacyPersistedResultIsIgnored() {

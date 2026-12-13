@@ -19,6 +19,16 @@ import io.github.beacon.app.domain.model.BeaconUiStyle
 /** One shared surface for trailing controls; children retain their own hit targets and semantics. */
 @Composable
 internal fun BeaconToolbarActions(actions: @Composable RowScope.() -> Unit) {
+    if (LocalGlassHeader.current) {
+        Box(Modifier.padding(end = BeaconUiMetrics.Gap4)) {
+            GlassControlGroup {
+                CompositionLocalProvider(LocalCompactActions provides true) {
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, content = actions)
+                }
+            }
+        }
+        return
+    }
     Row(Modifier.padding(end = BeaconUiMetrics.Gap8),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, content = actions)
 
@@ -62,7 +72,16 @@ fun BeaconTopBar(
     prioritizeTitle: Boolean = false,
 ) {
     val groupedActions: @Composable RowScope.() -> Unit = { BeaconToolbarActions(actions) }
-    if (miuix()) {
+    val layer = LocalHeaderLayer.current
+    if (LocalGlassHeader.current) {
+        top.yukonga.miuix.kmp.glass.GlassTopAppBar(
+            title = title, expandable = !compact, progressiveBlur = layer != null, backdrop = layer,
+            scrollBehavior = if (compact) null else behavior.miuix,
+            navigationIcon = {
+                if (prioritizeTitle) navigationIcon() else GlassControlGroup(single = true, content = navigationIcon)
+            }, actions = groupedActions,
+        )
+    } else if (miuix()) {
         BeaconSurface(androidx.compose.material3.MaterialTheme.colorScheme.background) {
             if (compact && prioritizeTitle) {
                 val textStyles = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles

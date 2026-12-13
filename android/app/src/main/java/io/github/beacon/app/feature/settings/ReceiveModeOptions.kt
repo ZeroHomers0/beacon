@@ -31,9 +31,8 @@ internal fun ReceiveModeOptions(
     selected: ReceiveMode,
     enabled: Boolean,
     onSelect: (ReceiveMode) -> Unit,
-    grouped: Boolean = true,
 ) {
-    val choices: @Composable () -> Unit = {
+    SettingsGroup(stringResource(R.string.settings_receive_mode_section)) {
         Column(Modifier.selectableGroup()) {
             listOf(ReceiveMode.REALTIME, ReceiveMode.POWER_SAVING, ReceiveMode.RULES)
                 .forEach { mode ->
@@ -98,14 +97,4 @@ internal fun ReceiveModeOptions(
                 }
         }
     }
-    if (grouped) SettingsGroup(stringResource(R.string.settings_receive_mode_section)) { choices() }
-    else choices()
-}
-
-@Composable
-fun ReceiveModeDialog(selected: ReceiveMode, onSelect: (ReceiveMode) -> Unit, onDismiss: () -> Unit) {
-    BeaconAlertDialog(onDismissRequest = onDismiss,
-        title = { BeaconText(stringResource(R.string.ui_v2_receive_mode_dialog_title)) },
-        text = { ReceiveModeOptions(selected, true, onSelect, grouped = false) },
-        confirmButton = { BeaconButton(onDismiss) { BeaconText(stringResource(R.string.action_close)) } })
 }

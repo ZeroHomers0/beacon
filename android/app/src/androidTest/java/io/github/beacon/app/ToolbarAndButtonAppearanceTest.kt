@@ -26,7 +26,6 @@ class ToolbarAndButtonAppearanceTest {
 
     private fun opaqueHeader(mode: BeaconThemeMode) {
         var clicks = 0
-        var longClicks = 0
         rule.runOnUiThread { rule.activity.setContent {
             BeaconTheme(BeaconUiStyle.MIUIX, mode) {
                     Box(Modifier.fillMaxSize()) {
@@ -41,8 +40,8 @@ class ToolbarAndButtonAppearanceTest {
                         BeaconSurface(MaterialTheme.colorScheme.background,
                             Modifier.fillMaxWidth().height(180.dp).testTag("opaque-header")) {
                             Box(Modifier.align(Alignment.CenterStart)) {
-                                ReceiveModeButton(false, io.github.beacon.app.domain.model.ReceiveMode.POWER_SAVING,
-                                    { clicks++ }, { longClicks++ }, visible = false)
+                                ReceiveModeButton(io.github.beacon.app.domain.model.ReceiveMode.POWER_SAVING,
+                                    "接收已暂停", false, { clicks++ }, paused = true)
                             }
                             BeaconText("顶部背景", Modifier.align(Alignment.Center))
                         }
@@ -60,8 +59,7 @@ class ToolbarAndButtonAppearanceTest {
         capture("opaque-header-$mode")
         val button = rule.onNodeWithContentDescription("接收模式 · 省电接收 · 接收已暂停")
         button.performClick()
-        button.performTouchInput { longClick() }
-        rule.runOnIdle { assertEquals(1, clicks); assertEquals(1, longClicks) }
+        rule.runOnIdle { assertEquals(1, clicks) }
         rule.onNodeWithText("顶部背景").assertIsDisplayed()
         capture("opaque-header-fallback-$mode")
     }

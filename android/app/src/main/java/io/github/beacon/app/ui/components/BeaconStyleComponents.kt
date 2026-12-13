@@ -117,13 +117,9 @@ internal fun BeaconUnifiedButton(
         .widthIn(min = BeaconUiMetrics.ActionMinWidth)
     val insets = PaddingValues(horizontal = BeaconUiMetrics.Gap12, vertical = BeaconUiMetrics.Gap4)
     if (miuix()) {
-        top.yukonga.miuix.kmp.basic.Button(onClick, actionModifier, enabled,
-            cornerRadius = BeaconUiMetrics.ActionRadius,
-            minHeight = BeaconUiMetrics.ControlMinHeight, insideMargin = insets,
-            colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColors(
-                color = background, disabledColor = background,
-                contentColor = foreground, disabledContentColor = foreground),
-        ) {
+        val colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColors(
+            color = background, disabledColor = background, contentColor = foreground, disabledContentColor = foreground)
+        val label: @Composable RowScope.() -> Unit = {
             CompositionLocalProvider(
                 LocalButtonLabel provides true,
                 androidx.compose.material3.LocalContentColor provides foreground,
@@ -132,6 +128,14 @@ internal fun BeaconUnifiedButton(
                 androidx.compose.material3.ProvideTextStyle(MaterialTheme.typography.labelLarge) { content() }
             }
         }
+        if (glassEnabled() && LocalDialogActionLabel.current) {
+            top.yukonga.miuix.kmp.glass.GlassDialogButton(
+                onClick = onClick, modifier = actionModifier, enabled = enabled, colors = colors,
+                minWidth = BeaconUiMetrics.ActionMinWidth, minHeight = BeaconUiMetrics.ControlMinHeight,
+                insideMargin = insets, cornerRadius = BeaconUiMetrics.ActionRadius, content = label)
+        } else top.yukonga.miuix.kmp.basic.Button(
+            onClick, actionModifier, enabled, cornerRadius = BeaconUiMetrics.ActionRadius,
+            minHeight = BeaconUiMetrics.ControlMinHeight, insideMargin = insets, colors = colors, content = label)
     } else androidx.compose.material3.Button(onClick, actionModifier, enabled,
         shape = BeaconUiMetrics.ActionShape, contentPadding = insets,
         colors = androidx.compose.material3.ButtonDefaults.buttonColors(

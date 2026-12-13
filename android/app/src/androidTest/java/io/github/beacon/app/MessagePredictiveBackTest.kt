@@ -95,7 +95,7 @@ class MessagePredictiveBackTest {
             val bodyShift = seeking.maxOf { it.boundsInRoot.left } / density - initial.left.value
             assertEquals("Header and detail move together", bodyShift, header.left.value - initialHeader.left.value, 2f)
             rule.onAllNodesWithText(parentTitle, useUnmergedTree = true).onFirst().assertExists()
-            rule.onNodeWithContentDescription(rule.activity.getString(R.string.ui_nav_settings_title)).assertExists()
+            rule.onNodeWithContentDescription("筛选消息").assertExists()
             assertTrue("Detail follows the back gesture", seeking.any { it.boundsInRoot.left > initial.left.value * density + 10f })
             rule.assertSmoothBackCancellation(
                 initialHeader.left.value, header.left.value,

@@ -90,7 +90,8 @@ internal fun StatesPage(
             Modifier.fillMaxWidth().padding(start=BeaconUiMetrics.PageInset,end=BeaconUiMetrics.PageInset,top=BeaconUiMetrics.PageTopInset,bottom=BeaconUiMetrics.Gap8),
             verticalArrangement=Arrangement.spacedBy(BeaconUiMetrics.Gap8),
         ) {
-            BeaconSearchBox(search,{search=it},"搜索主题或应用",Modifier.fillMaxWidth(),onSearch={})
+            val focus = androidx.compose.ui.platform.LocalFocusManager.current
+            BeaconSearchBox(search,{search=it},"搜索主题或应用",Modifier.fillMaxWidth(),onSearch={focus.clearFocus()})
             BeaconListSummary("共 ${rows.size} 个主题",
                 if (visible.size != rows.size) "当前显示 ${visible.size} 个" else null)
 

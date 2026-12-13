@@ -108,7 +108,10 @@ fun BeaconTheme(
                 CompositionLocalProvider(
                     top.yukonga.miuix.kmp.theme.LocalContentColor provides miuix.onBackground,
                     androidx.compose.material3.LocalContentColor provides bridge.onBackground,
-                    content = content,
+                    content = {
+                        if (style == BeaconUiStyle.MIUIX) io.github.beacon.app.ui.components.BeaconGlassHost(content)
+                        else content()
+                    },
                 )
             }
         }

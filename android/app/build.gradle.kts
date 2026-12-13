@@ -40,7 +40,7 @@ if (hasReleaseSigning)
 
 android {
     namespace = "io.github.beacon.app"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
         applicationId = "io.github.beacon.app"
         minSdk = 33
@@ -121,6 +121,7 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     // MIUIX 0.9 separates UI, preferences and backdrop effects.
     implementation(libs.miuix.android)
+    implementation(libs.miuix.glass)
     implementation(libs.miuix.nav)
     implementation(libs.miuix.preference)
     debugImplementation(libs.androidx.compose.ui.tooling)

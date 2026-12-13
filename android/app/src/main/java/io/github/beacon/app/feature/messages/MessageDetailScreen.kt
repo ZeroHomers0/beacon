@@ -113,10 +113,9 @@ fun MessageDetailScreen(
             }
         }
         Box(modifier) {
-            BeaconScaffold(topBar = { topBar(menuContent) }, bottomBar = {}) { contentInsets ->
+            BeaconScaffold(glassHeader = true, topBar = { topBar(menuContent) }, bottomBar = {}) { contentInsets ->
                 Column(
-                    Modifier.fillMaxSize().padding(contentInsets)
-                        .verticalScroll(rememberScrollState()),
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentInsets),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Column(

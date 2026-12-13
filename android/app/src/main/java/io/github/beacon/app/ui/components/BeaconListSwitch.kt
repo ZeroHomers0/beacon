@@ -1,6 +1,7 @@
 package io.github.beacon.app.ui.components
 
 import androidx.compose.animation.core.*
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -38,6 +39,19 @@ fun BeaconListSwitch(
     val labelHeight = with(androidx.compose.ui.platform.LocalDensity.current) { labelStyle.fontSize.toDp() * 1.4f }
     val height = maxOf(if (onSelected != null) androidx.compose.material3.InputChipDefaults.Height else 0.dp,
         maxOf(labelHeight, BeaconUiMetrics.IconSmall) + BeaconUiMetrics.Gap2 * 2)
+    if (blurEnabled() && onSelected != null && selectedIndex in labels.indices &&
+        selectableIndices.size == labels.size && enabled) {
+        // The track samples a separate base, never the layer containing its own indicator.
+        val base = top.yukonga.miuix.kmp.blur.rememberLayerBackdrop(backgroundColor = scheme.surfaceContainerHigh)
+        Box(Modifier.fillMaxWidth()) {
+            Box(Modifier.matchParentSize().clip(CircleShape).layerBackdrop(base).background(scheme.surfaceContainerHigh))
+            top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow(
+                tabs = labels, selectedIndex = selectedIndex, onSelect = onSelected, backdrop = base,
+                height = maxOf(40.dp, height), modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        return
+    }
     val dark = scheme.background.luminance() < .5f
     val position by animateFloatAsState(selectedIndex.coerceAtLeast(0).toFloat(),
         spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow),

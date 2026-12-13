@@ -111,6 +111,7 @@ internal fun BeaconBackHandlers(
         when {
             runtimeState.selectedMessage != null -> ui.closeDetail(actions)
             ui.page == 1 && ui.settingsScreen != SettingsScreen.HOME -> navigate(1)
+            ui.page == 2 -> navigate(1)
             ui.page != 0 -> navigate(0)
             ui.selectionMode -> {
                 ui.selectionMode = false

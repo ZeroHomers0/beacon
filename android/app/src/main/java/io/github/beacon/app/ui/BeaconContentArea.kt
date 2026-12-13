@@ -4,6 +4,7 @@ import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.Transition
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -62,7 +63,6 @@ internal fun BeaconContentArea(
     pageTopBar: @Composable (Int, SettingsScreen?) -> Unit,
     detailTopBar: @Composable (IncomingMessage, @Composable () -> Unit) -> Unit,
     pageBarBehaviors: Map<Int, BeaconBarBehavior>,
-    sharedTitleLabel: String?,
     busy: Boolean,
     snackbar: SnackbarHostState,
     uiScope: CoroutineScope,
@@ -77,8 +77,6 @@ internal fun BeaconContentArea(
     val clipboardBodyLabel = stringResource(R.string.ui_widget_body_label)
     val clipboardTitleLabel = stringResource(R.string.ui_widget_title_label)
 val edge = BeaconUiMetrics.PageInset
-val listPadding =
-    PaddingValues(start = edge, end = edge, top = BeaconUiMetrics.PageTopInset, bottom = BeaconUiMetrics.PageBottomInset)
 // MIUIX lists scroll beneath the transparent title bar. Keep the initial item position by
 // moving the top inset into scrollable content padding rather than shrinking the viewport.
 val underTopBar = ui.uiStyle == io.github.beacon.app.domain.model.BeaconUiStyle.MIUIX
@@ -133,7 +131,7 @@ BeaconMessageTransition(
         ) { visiblePage ->
             when (visiblePage) {
                 2 -> io.github.beacon.app.ui.components.BeaconScaffold(
-                    topBar = { pageTopBar(2, null) }, bottomBar = {},
+                    glassHeader = true, topBar = { pageTopBar(2, null) }, bottomBar = {},
                 ) { pageInsets ->
                     io.github.beacon.app.feature.messages.StatesPage(
                         Modifier.fillMaxSize().padding(pageInsets)
@@ -143,15 +141,16 @@ BeaconMessageTransition(
                         onShowHidden = { ui.statesShowHidden = it }, onRefresh = { actions.transport() }, scroll = statesScroll)
                 }
                 0 -> io.github.beacon.app.ui.components.BeaconScaffold(
-                    topBar = { pageTopBar(0, null) }, bottomBar = {},
+                    glassHeader = true, topBar = { pageTopBar(0, null) }, bottomBar = {},
                 ) { pageInsets ->
                     val messageModifier = if (underTopBar) Modifier.fillMaxSize().padding(
                         start = pageInsets.calculateStartPadding(direction), end = pageInsets.calculateEndPadding(direction),
                         bottom = pageInsets.calculateBottomPadding()) else Modifier.fillMaxSize().padding(pageInsets)
                     MessagesPage(
                         messageScroll,
-                        messageModifier,
-                        listPadding,
+                        messageModifier.imePadding(),
+                        PaddingValues(start = edge, end = edge, top = BeaconUiMetrics.PageTopInset,
+                            bottom = BeaconUiMetrics.PageBottomInset + if (ui.selectionMode && !io.github.beacon.app.ui.components.glassEnabled()) 0.dp else HomeClearance),
                         runtimeState,
                         actions,
                         ui.search,
@@ -160,7 +159,6 @@ BeaconMessageTransition(
                         ui.selectedKeys,
                         ui.selectionHint,
                         scrollModifier = Modifier,
-                        sharedTitle = sharedTitleLabel,
                         topInset = if (underTopBar) pageInsets.calculateTopPadding() else 0.dp,
                         onSearch = { ui.search = it },
                         onApplyFilter = { text, filter ->
@@ -198,12 +196,14 @@ BeaconMessageTransition(
 
                 else -> {
                     val renderSettings: @Composable (SettingsScreen, PaddingValues) -> Unit = { displayedSettingsScreen, routeInsets ->
+                        val clearance = if (displayedSettingsScreen == SettingsScreen.HOME) HomeClearance else 0.dp
                         val routeModifier = if(underTopBar) Modifier.fillMaxSize().padding(
                             start=routeInsets.calculateStartPadding(direction), end=routeInsets.calculateEndPadding(direction),
                             bottom=routeInsets.calculateBottomPadding()) else Modifier.fillMaxSize().padding(routeInsets)
                         val routePadding = if(underTopBar) PaddingValues(start=edge,end=edge,
                             top=routeInsets.calculateTopPadding()+BeaconUiMetrics.PageTopInset,
-                            bottom=BeaconUiMetrics.PageBottomInset) else listPadding
+                            bottom=BeaconUiMetrics.PageBottomInset + clearance) else PaddingValues(
+                                start=edge, end=edge, top=BeaconUiMetrics.PageTopInset, bottom=BeaconUiMetrics.PageBottomInset + clearance)
                         BeaconSettingsPageFrame(displayedSettingsScreen,
                             routeModifier.nestedScroll(settingsBarBehaviors.getValue(displayedSettingsScreen).connection(ui.uiStyle)), routePadding) { pageModifier, pagePadding ->
                         SettingsPage(
@@ -222,6 +222,7 @@ BeaconMessageTransition(
                             ui.uiStyle,
                             ui.themeMode,
                             onNavigate = { ui.navigateSettings(it) },
+                        onOpenData = { ui.page = 2 },
                             receivePlan = ui.receivePlan,
                             receptionForm = ui.receptionForm,
                             onSelectReceiveMode = { mode -> ui.selectReceiveMode(runtimeState, actions, mode) },
@@ -249,7 +250,7 @@ BeaconMessageTransition(
                     }
                     val renderRoute: @Composable (SettingsScreen) -> Unit = { screen ->
                         io.github.beacon.app.ui.components.BeaconScaffold(
-                            topBar = { pageTopBar(1, screen) }, bottomBar = {},
+                            glassHeader = true, topBar = { pageTopBar(1, screen) }, bottomBar = {},
                         ) { routeInsets -> renderSettings(screen, routeInsets) }
                     }
                     if (underTopBar) BeaconSettingsNavHost(ui, renderRoute)

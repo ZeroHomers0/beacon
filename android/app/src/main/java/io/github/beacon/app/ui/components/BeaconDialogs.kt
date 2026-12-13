@@ -46,9 +46,7 @@ fun BeaconAlertDialog(
     }
 
     if (miuix()) {
-        top.yukonga.miuix.kmp.window.WindowDialog(show = true, onDismissRequest = onDismissRequest,
-            maxWidth = 560.dp, largeScreen = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600,
-            cornerRadius = 32.dp) {
+        val body: @Composable () -> Unit = {
             Column(
                 Modifier.heightIn(max = screenHeight * .85f),
                 verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap16),
@@ -62,6 +60,12 @@ fun BeaconAlertDialog(
                 actions()
             }
         }
+        val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+        if (glassEnabled()) {
+            top.yukonga.miuix.kmp.glass.GlassDialog(onDismissRequest, true, LocalOverlayLayer.current,
+                maxWidth = 560.dp, largeScreen = wide, cornerRadius = 32.dp, content = body)
+        } else top.yukonga.miuix.kmp.window.WindowDialog(show = true, onDismissRequest = onDismissRequest,
+            maxWidth = 560.dp, largeScreen = wide, cornerRadius = 32.dp, content = body)
     } else
         androidx.compose.material3.AlertDialog(
             onDismissRequest,
@@ -142,9 +146,7 @@ fun BeaconCancelButton(
 }
 
 /**
- * Window-level list popup follows KSU: anchored to the action, with a dimmed backdrop, spring
- * entrance, predictive Back and an animated outside-tap dismissal. Keep the host composed while
- * closing so the library can finish its exit animation.
+ * Glass menus use the root overlay layer. Other styles retain the window menu.
  */
 @Composable
 fun BeaconDropdownMenu(
@@ -154,6 +156,10 @@ fun BeaconDropdownMenu(
 ) {
     if (!miuix()) {
         androidx.compose.material3.DropdownMenu(expanded, onDismissRequest, content = content)
+        return
+    }
+    if (glassEnabled()) {
+        BeaconGlassMenu(expanded, onDismissRequest, content)
         return
     }
     top.yukonga.miuix.kmp.window.WindowListPopup(

@@ -38,9 +38,6 @@ object BeaconMotion {
     /** One turn of a busy indicator, and the breathing loop of a live badge. */
     const val PulseMs = 1200
 
-    /** How long a live badge takes to dim, and how often it breathes. */
-    const val BreathFadeMs = 700
-    const val BreathPeriodMs = 2600
 }
 
 /**

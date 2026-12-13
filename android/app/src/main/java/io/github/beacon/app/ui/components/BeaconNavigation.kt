@@ -5,6 +5,8 @@
 
 package io.github.beacon.app.ui.components
 
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -21,20 +23,29 @@ import androidx.compose.ui.unit.dp
 import io.github.beacon.app.R
 import io.github.beacon.app.ui.icons.BeaconIcons
 
+internal val LocalHeaderLayer = androidx.compose.runtime.staticCompositionLocalOf<LayerBackdrop?> { null }
+
 @Composable
 fun BeaconScaffold(
     topBar: @Composable () -> Unit,
     bottomBar: @Composable () -> Unit,
     snackbar: androidx.compose.material3.SnackbarHostState? = null,
+    glassHeader: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     // The IME overlays the window. Preserve page and navigation geometry while it opens or closes.
     Box(Modifier.fillMaxSize()) {
         if (miuix()) {
             val background = MaterialTheme.colorScheme.background
+            val useGlass = glassHeader && glassEnabled()
+            val layer = if (useGlass && blurEnabled()) top.yukonga.miuix.kmp.blur.rememberLayerBackdrop(backgroundColor = background) else null
             top.yukonga.miuix.kmp.basic.Scaffold(
-                topBar = topBar, containerColor = background,
-                bottomBar = bottomBar, content = content,
+                topBar = { androidx.compose.runtime.CompositionLocalProvider(LocalHeaderLayer provides layer, LocalGlassHeader provides useGlass) { topBar() } },
+                containerColor = background, bottomBar = bottomBar,
+                content = { padding ->
+                    if (layer == null) content(padding)
+                    else Box(Modifier.fillMaxSize().layerBackdrop(layer)) { content(padding) }
+                },
             )
         } else
             androidx.compose.material3.Scaffold(
@@ -66,11 +77,47 @@ fun BeaconDropdownPreference(
     icon: ImageVector? = null,
     settingsRow: Boolean = false,
     itemLeading: (@Composable (Int) -> Unit)? = null,
+    useSheet: Boolean = false,
     onSelected: (Int) -> Unit,
 ) {
     val cardRow = LocalBeaconPreferenceCard.current
     val insetRow = settingsRow || cardRow
     if (miuix()) {
+        if (glassEnabled() && (useSheet || itemLeading != null || selectedIndex !in items.indices)) {
+            var show by remember { mutableStateOf(false) }
+            SettingsRow(title, items.getOrElse(selectedIndex) { BeaconUnknownValue }, icon ?: BeaconIcons.Settings,
+                iconTint = MaterialTheme.colorScheme.onSurface, enabled = enabled && items.isNotEmpty(),
+                selection = true, onClick = { show = true })
+            top.yukonga.miuix.kmp.glass.GlassBottomSheet(
+                onDismissRequest = { show = false }, show = show, backdrop = LocalOverlayLayer.current,
+                title = title, progressiveBlur = blurEnabled(),
+            ) { padding ->
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.navigationBarsPadding(), contentPadding = padding) {
+                    items(items.size) { index ->
+                        BeaconDropdownMenuItem({
+                            BeaconSelectableRow(items[index], selectedIndex == index,
+                                leading = itemLeading?.let { render -> { render(index) } })
+                        }) {
+                            show = false
+                            if (enabled && index != selectedIndex) onSelected(index)
+                        }
+                    }
+                }
+            }
+            return
+        }
+        if (glassEnabled()) {
+            top.yukonga.miuix.kmp.glass.GlassDropdownPreference(
+                onSelectedIndexChange = onSelected, items = items, selectedIndex = selectedIndex, title = title,
+                backdrop = LocalOverlayLayer.current, enabled = enabled, showValue = false,
+                summary = items[selectedIndex],
+                modifier = Modifier.fillMaxWidth().heightIn(min = if (insetRow) BeaconUiMetrics.NavigationMinHeight else BeaconUiMetrics.FieldMinHeight),
+                startAction = icon?.let { image -> { androidx.compose.material3.Icon(image, null, Modifier.padding(end = BeaconUiMetrics.Gap16)) } },
+                insideMargin = PaddingValues(horizontal = if (insetRow) BeaconUiMetrics.CardInset else 0.dp,
+                    vertical = if (insetRow) BeaconUiMetrics.NavigationVerticalInset else BeaconUiMetrics.FieldVerticalInset),
+            )
+            return
+        }
         val entry = top.yukonga.miuix.kmp.basic.DropdownEntry(items.mapIndexed { index, label ->
             top.yukonga.miuix.kmp.basic.DropdownItem(text = label, selected = index == selectedIndex,
                 enabled = enabled, onClick = { if (enabled) onSelected(index) },

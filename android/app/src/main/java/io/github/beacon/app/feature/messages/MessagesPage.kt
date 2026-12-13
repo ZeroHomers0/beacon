@@ -4,9 +4,9 @@ package io.github.beacon.app.feature.messages
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,18 +38,13 @@ import io.github.beacon.app.ipc.RuntimeActions
 import io.github.beacon.app.ui.components.BeaconEmptyState
 import io.github.beacon.app.ui.components.BeaconMotion
 import io.github.beacon.app.ui.components.BeaconPullToRefresh
-import io.github.beacon.app.ui.components.BeaconSearchBox
-import io.github.beacon.app.ui.components.BeaconListSwitch
 import io.github.beacon.app.ui.components.beaconFilterChange
 import io.github.beacon.app.ui.components.BeaconText
 import io.github.beacon.app.ui.components.BeaconTextButton
-import io.github.beacon.app.ui.components.BeaconTitleSearchRow
 import io.github.beacon.app.ui.components.BeaconUiMetrics
 import io.github.beacon.app.ui.components.MessageItem
 import io.github.beacon.app.ui.icons.BeaconIcons
 import io.github.beacon.app.ui.components.BeaconFloatingActionButton
-import androidx.compose.foundation.gestures.stopScroll
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -72,8 +67,6 @@ fun MessagesPage(
     selectedKeys: List<MessageKey>,
     selectionHint: String,
     scrollModifier: Modifier = Modifier,
-    sharedTitle: String? = null,
-    hideSharedTitle: Boolean = false,
     topInset: androidx.compose.ui.unit.Dp = 0.dp,
     onSearch: (String) -> Unit,
     onApplyFilter: (String, MessageReadFilter) -> Unit,
@@ -92,7 +85,7 @@ fun MessagesPage(
     MessagesContent(
         scroll, modifier, padding, rememberMessageListState(runtimeState), actions,
         search, readFilter, selectionMode, selectedKeys, selectionHint, scrollModifier,
-        sharedTitle, hideSharedTitle, topInset, onSearch, onApplyFilter, onConnectionSettings,
+        topInset, onSearch, onApplyFilter, onConnectionSettings,
         onEnterSelection, onSelectionChange, onSelectionHint, onRequestDelete, onCopyText, calendar,
     )
 }
@@ -112,8 +105,6 @@ private fun MessagesContent(
     selectedKeys: List<MessageKey>,
     selectionHint: String,
     scrollModifier: Modifier,
-    sharedTitle: String?,
-    hideSharedTitle: Boolean,
     topInset: androidx.compose.ui.unit.Dp,
     onSearch: (String) -> Unit,
     onApplyFilter: (String, MessageReadFilter) -> Unit,
@@ -135,16 +126,11 @@ private fun MessagesContent(
         }
     val focus = LocalFocusManager.current
     val layoutDirection = LocalLayoutDirection.current
-    // The shared title only folds once the list has actually scrolled.
-    val titleCollapsed by remember { derivedStateOf { scroll.firstVisibleItemIndex > 0 } }
     val busy = runtimeState.messageBusy
     val hasNewMessages = runtimeState.newMessageCount > 0 && !selectionMode
     val density = androidx.compose.ui.platform.LocalDensity.current
     var entryHeight by remember { mutableStateOf(BeaconUiMetrics.NewMessagesMinHeight) }
-    var headerHeight by remember { mutableStateOf(padding.calculateTopPadding() + topInset +
-        BeaconUiMetrics.SearchFieldMinHeight + androidx.compose.material3.InputChipDefaults.Height + BeaconUiMetrics.Gap16) }
-    val pageBackground = MaterialTheme.colorScheme.background
-    val pageScope = androidx.compose.runtime.rememberCoroutineScope()
+    val headerHeight = padding.calculateTopPadding() + topInset
     var jumpToLatest by remember { mutableStateOf(false) }
     LaunchedEffect(jumpToLatest,busy,runtimeState.newMessageCount,runtimeState.messageLoadFailed) {
         if(jumpToLatest && !busy) {
@@ -159,7 +145,6 @@ private fun MessagesContent(
             .distinctUntilChanged().collect(actions::setMessageReading)
     }
     DisposableEffect(actions) { onDispose { actions.setMessageReading(false) } }
-    // The pinned filter row and the chips read the same applied query, so they never disagree.
     val applied = runtimeState.messageQuery
     val pageState = io.github.beacon.app.domain.model.AsyncPageState.resolve(
         loaded = runtimeState.messagesLoaded || runtimeState.messages.isNotEmpty(),
@@ -210,73 +195,6 @@ private fun MessagesContent(
         )
             actions.nextMessages()
     }
-    // Typing applies once the user pauses, so a query is not issued in the middle of a word.
-    // Enter and the filter pills still apply immediately.
-    LaunchedEffect(search, busy) {
-        if (search != applied.search && !busy) {
-            delay(220)
-            onApplyFilter(search, readFilter)
-        }
-    }
-    val pinnedControls: @Composable () -> Unit = {
-        Column(
-            Modifier.fillMaxWidth().onSizeChanged { headerHeight = with(density) { it.height.toDp() } }
-                .padding(
-                    start = padding.calculateStartPadding(layoutDirection),
-                    end = padding.calculateEndPadding(layoutDirection),
-                    top = padding.calculateTopPadding() + topInset,
-                    bottom = BeaconUiMetrics.Gap8,
-                )
-        ) {
-            val submit = {
-                if (!busy) {
-                    onApplyFilter(search, readFilter)
-                    focus.clearFocus()
-                }
-            }
-            if (sharedTitle != null)
-                BeaconTitleSearchRow(
-                    sharedTitle,
-                    search,
-                    { if (it.length <= 256) onSearch(it) },
-                    stringResource(R.string.msg_search_hint),
-                    titleCollapsed = titleCollapsed || hideSharedTitle,
-                    onSearch = submit,
-                )
-            else
-                BeaconSearchBox(
-                    search,
-                    { if (it.length <= 256) onSearch(it) },
-                    stringResource(R.string.msg_search_hint),
-                    onSearch = submit,
-                )
-            // Counts and active filters stay with the search instead of scrolling: they pin under
-            // the search box with it, and the pull indicator then opens below this row.
-            Column(
-                Modifier.padding(top = BeaconUiMetrics.Gap8),
-                verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap6),
-            ) {
-                BeaconListSwitch(
-                    labels = listOf(stringResource(R.string.msg_stat_total, runtimeState.messageTotal),
-                        stringResource(R.string.msg_stat_unread, runtimeState.messageUnread)),
-                    icons = listOf(BeaconIcons.Mail, BeaconIcons.Messages),
-                    selectedIndex = when (applied.readFilter) {
-                        MessageReadFilter.ALL -> 0
-                        MessageReadFilter.UNREAD -> 1
-                        else -> -1
-                    }, enabled = !busy,
-                    onSelected = { index ->
-                        focus.clearFocus()
-                        pageScope.launch {
-                            scroll.stopScroll()
-                            onApplyFilter(applied.search, if (index == 0) MessageReadFilter.ALL else MessageReadFilter.UNREAD)
-                        }
-                    },
-                )
-
-            }
-        }
-    }
     Box(modifier) {
         BeaconPullToRefresh(
             refreshing,
@@ -290,10 +208,14 @@ private fun MessagesContent(
             indicatorPadding = PaddingValues(top = headerHeight),
         ) {
             Box(Modifier.fillMaxSize()) {
+                val arrivalsLayer = if (hasNewMessages && io.github.beacon.app.ui.components.blurEnabled())
+                    top.yukonga.miuix.kmp.blur.rememberLayerBackdrop(backgroundColor = MaterialTheme.colorScheme.background)
+                else null
                 LazyColumn(
                     state = scroll,
                     modifier =
                         Modifier.fillMaxSize().then(scrollModifier).beaconFilterChange(applied.readFilter.ordinal)
+                            .then(if (arrivalsLayer != null) Modifier.layerBackdrop(arrivalsLayer) else Modifier)
                             .testTag(MESSAGE_LIST_TAG),
                     contentPadding =
                         PaddingValues(
@@ -500,11 +422,12 @@ private fun MessagesContent(
                 }
                 if (hasNewMessages) {
                     Box(
-                        Modifier.align(Alignment.BottomCenter)
+                        Modifier.align(Alignment.BottomCenter).padding(bottom = padding.calculateBottomPadding())
                             .padding(horizontal = BeaconUiMetrics.PageInset, vertical = BeaconUiMetrics.Gap16),
                         contentAlignment = Alignment.Center,
                     ) {
                         BeaconFloatingActionButton(
+                            backdrop = arrivalsLayer,
                             onClick = {
                                 focus.clearFocus()
                                 jumpToLatest = true
@@ -523,9 +446,6 @@ private fun MessagesContent(
                 }
             }
         }
-        io.github.beacon.app.ui.components.BeaconSurface(
-            MaterialTheme.colorScheme.background,
-            Modifier.fillMaxWidth().align(Alignment.TopCenter).testTag("message-pinned-header"),
-        ) { pinnedControls() }
+
     }
 }

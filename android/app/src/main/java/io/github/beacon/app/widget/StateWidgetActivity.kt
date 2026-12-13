@@ -173,7 +173,7 @@ private fun StateWidgetEditorContent(id:Int, detail:Boolean, source:String?, ide
     }
     val scroll=rememberLazyListState();val scope=rememberCoroutineScope()
     val bar=rememberBeaconBarBehavior();val style=LocalBeaconUiStyle.current
-    BeaconScaffold(topBar={
+    BeaconScaffold(glassHeader = true, topBar={
         BeaconTopBar(if(editing)"小组件设置"else"内容详情",false,bar,
             navigationIcon={BeaconIconButton(onClick={back()}){Icon(BeaconIcons.Back,"返回")}},
             actions={if(editing){

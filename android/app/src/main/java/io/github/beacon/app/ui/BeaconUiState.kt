@@ -191,9 +191,10 @@ class BeaconUiState(
      * death does not look like pending input and trigger a redundant read on every restore.
      */
     private var appliedSearch: String = search
+    private var appliedReadFilter = readFilter
 
     /** True while the text box holds text the runtime has not been asked for yet. */
-    fun searchPending(): Boolean = search != appliedSearch
+    fun searchPending(): Boolean = search != appliedSearch || readFilter != appliedReadFilter
 
     fun applyFilter(
         actions: RuntimeActions,
@@ -205,7 +206,10 @@ class BeaconUiState(
         selectionHint = ""
         search = text
         readFilter = filter
+        // loadPage ignores requests during an active read. Keep the new query pending for BeaconApp.
+        if (actions.state.value.messageBusy) return
         appliedSearch = text
+        appliedReadFilter = filter
         actions.readMessages(search = text, readFilter = filter)
     }
 

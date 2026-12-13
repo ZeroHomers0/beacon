@@ -48,12 +48,12 @@ fun SettingsOverviewCard(
                 // A match-parent overlay never contributes to the measured height.
                 Box(Modifier.matchParentSize()) {
                     Box(
-                        Modifier.align(Alignment.BottomEnd).offset(x = 16.dp, y = 20.dp)
-                            .size(88.dp).border(8.dp, tone, CircleShape),
+                        Modifier.align(Alignment.CenterEnd).padding(end = BeaconUiMetrics.CardInset)
+                            .size(42.dp).border(3.dp, tone.copy(alpha = .65f), CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        androidx.compose.foundation.Canvas(Modifier.size(60.dp)) {
-                            val stroke = 8.dp.toPx()
+                        androidx.compose.foundation.Canvas(Modifier.size(30.dp)) {
+                            val stroke = 4.dp.toPx()
                             val color = tone
                             when {
                                 healthy -> {
