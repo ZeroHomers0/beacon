@@ -220,43 +220,10 @@ fun BeaconApp(
         }
         val messageScroll = rememberLazyListState()
         val statesScroll = rememberLazyListState()
-        androidx.lifecycle.compose.LifecycleEventEffect(
-            androidx.lifecycle.Lifecycle.Event.ON_STOP
-        ) {
-            val item =
-                messageScroll.layoutInfo.visibleItemsInfo.firstOrNull { it.key is MessageKey }
-            ui.readingKey = item?.key as? MessageKey
-            ui.readingOffset = item?.let { (-it.offset).coerceAtLeast(0) } ?: 0
-        }
-        LaunchedEffect(runtimeState.messages, runtimeState.messageBusy, ui.restoreReadingPosition) {
-            if (
-                ui.restoreReadingPosition &&
-                    !runtimeState.messageBusy &&
-                    runtimeState.messages.isNotEmpty()
-            ) {
-                val index =
-                    runtimeState.messages.indexOfFirst {
-                        MessageKey(it.server, it.id) == ui.readingKey
-                    }
-                val zone = java.time.ZoneId.systemDefault()
-                val headers =
-                    if (index < 0) 0
-                    else
-                        (0..index).count { position ->
-                            position == 0 ||
-                                io.github.beacon.app.domain.policy.MessagePresentation.receivedDate(
-                                    runtimeState.messages[position],
-                                    zone,
-                                ) !=
-                                    io.github.beacon.app.domain.policy.MessagePresentation
-                                        .receivedDate(runtimeState.messages[position - 1], zone)
-                        }
-                messageScroll.scrollToItem(
-                    if (index < 0) 0 else 1 + index + headers,
-                    if (index < 0) 0 else ui.readingOffset,
-                )
-                ui.restoreReadingPosition = false
-            }
+        // The saved anchor outlives the composition (and the process). Re-arm the one-shot restore
+        // so tomorrow's cold start resumes the list instead of jumping back to the top.
+        LaunchedEffect(Unit) {
+            if (ui.readingKey != null) ui.restoreReadingPosition = true
         }
         val settingsScrollStates = SettingsScreen.entries.associateWith { rememberLazyListState() }
         val uiScope = rememberCoroutineScope()
@@ -307,15 +274,6 @@ fun BeaconApp(
             uiScope = uiScope,
             focus = focus,
         )
-        LaunchedEffect(
-            runtimeState.messagePageIndex == 0,
-            runtimeState.messageQuery.serverId,
-            runtimeState.messageQuery.search,
-            runtimeState.messageQuery.readFilter,
-        ) {
-            if (runtimeState.messagePageIndex == 0 && !ui.restoreReadingPosition)
-                messageScroll.scrollToItem(0)
-        }
         // Debounced typing. Pressing enter calls applyFilter directly, so this must not also fire
         // for the same text: searchPending() compares against the last submitted text instead of
         // the async messageQuery echo, which lags behind and used to double-submit.

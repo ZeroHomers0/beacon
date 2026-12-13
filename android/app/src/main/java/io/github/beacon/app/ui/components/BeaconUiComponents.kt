@@ -475,7 +475,6 @@ fun MessageItem(
                 ) {
                     BeaconText(
                         message.title.ifBlank { stringResource(R.string.msg_untitled_message) },
-                        modifier = Modifier.articleTitleTransition(message),
                         style =
                             MaterialTheme.typography.titleMedium.copy(
                                 fontSize = BeaconListText.TitleSize,

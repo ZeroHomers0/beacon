@@ -47,6 +47,7 @@ import io.github.beacon.app.ui.icons.BeaconIcons
 import io.github.beacon.app.ui.components.BeaconFloatingActionButton
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 
 /**
  * Tag for the message list itself. Tests used to find it by the surrounding copy, which meant any
@@ -76,6 +77,9 @@ fun MessagesPage(
     onSelectionHint: (String) -> Unit,
     onRequestDelete: (List<MessageKey>) -> Unit,
     onCopyText: (String, Boolean) -> Unit,
+    restore: MessagePositionRestore,
+    onRestored: () -> Unit,
+    onReadingAnchor: (MessageKey, Int) -> Unit,
 ) {
     val zone = java.time.ZoneId.systemDefault()
     val today = java.time.LocalDate.now(zone)
@@ -87,8 +91,16 @@ fun MessagesPage(
         search, readFilter, selectionMode, selectedKeys, selectionHint, scrollModifier,
         topInset, onSearch, onApplyFilter, onConnectionSettings,
         onEnterSelection, onSelectionChange, onSelectionHint, onRequestDelete, onCopyText, calendar,
+        restore, onRestored, onReadingAnchor,
     )
 }
+
+/** One-shot request to put the list back on the row the user was reading. */
+data class MessagePositionRestore(
+    val key: MessageKey?,
+    val offset: Int,
+    val requested: Boolean,
+)
 
 // The remembered projection keeps the same identity for heartbeat/diagnostic updates, so
 // Compose can skip this entire subtree even while the surrounding toolbar updates.
@@ -115,9 +127,38 @@ private fun MessagesContent(
     onRequestDelete: (List<MessageKey>) -> Unit,
     onCopyText: (String, Boolean) -> Unit,
     calendar: Pair<java.time.ZoneId, java.time.LocalDate>,
+    restore: MessagePositionRestore,
+    onRestored: () -> Unit,
+    onReadingAnchor: (MessageKey, Int) -> Unit,
 ) {
     val scroll = io.github.beacon.app.ui.components.rememberScopedListState(
         "${runtimeState.messageQuery.search}:${runtimeState.messageQuery.readFilter}", defaultScroll)
+    // `rememberScopedListState` may hand back a fresh state after the composition is rebuilt, so
+    // the restore has to run on the state the list actually uses, not on the one the shell holds.
+    LaunchedEffect(scroll, restore.requested, runtimeState.messages, runtimeState.messageBusy) {
+        if (!restore.requested || runtimeState.messageBusy || runtimeState.messages.isEmpty())
+            return@LaunchedEffect
+        if (scroll.layoutInfo.totalItemsCount == 0) {
+            snapshotFlow { scroll.layoutInfo.totalItemsCount }.first { it > 0 }
+        }
+        val index = runtimeState.messages.indexOfFirst { MessageKey(it.server, it.id) == restore.key }
+        if (index >= 0) {
+            val dates = runtimeState.messages.map { MessagePresentation.receivedDate(it, calendar.first) }
+            val leading = if (selectionHint.isNotBlank()) 1 else 0
+            val headers = (0..index).count { it == 0 || dates[it] != dates[it - 1] }
+            scroll.scrollToItem(leading + index + headers, restore.offset)
+        }
+        onRestored()
+    }
+    LaunchedEffect(scroll) {
+        snapshotFlow {
+            val visible = scroll.layoutInfo.visibleItemsInfo.firstOrNull { it.key is MessageKey }
+            val key = visible?.key as? MessageKey
+            key to (visible?.let { (-it.offset).coerceAtLeast(0) / 24 } ?: 0)
+        }.distinctUntilChanged().collect { (key, slot) ->
+            if (key != null) onReadingAnchor(key, slot * 24)
+        }
+    }
     val context = androidx.compose.ui.platform.LocalContext.current
     val zone = calendar.first
     val dates =

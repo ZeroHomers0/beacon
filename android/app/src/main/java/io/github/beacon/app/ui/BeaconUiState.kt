@@ -26,7 +26,7 @@ import kotlin.reflect.KProperty
  * settings are backed by [UiStyleStore] because they outlive the process on their own.
  */
 class BeaconUiState(
-    handle: SavedStateHandle,
+    private val handle: SavedStateHandle,
     private val styleStore: UiStyleStore,
 ) {
     /** Page titles as resource ids; the composable that renders them resolves the text. */
@@ -101,9 +101,27 @@ class BeaconUiState(
             receivePlanState.value = value
         }
 
-    var readingKey: MessageKey? = null
-    var readingOffset: Int = 0
+    /** Last visible row of the message list, so a backgrounded process resumes where it was. */
+    var readingKey: MessageKey?
+        get() = handle.get<String>(READING_SERVER)?.let { server ->
+            handle.get<String>(READING_ID)?.let { id -> MessageKey(server, id) }
+        }
+        set(value) {
+            handle[READING_SERVER] = value?.server
+            handle[READING_ID] = value?.id
+        }
+    var readingOffset: Int
+        get() = handle.get<Int>(READING_OFFSET) ?: 0
+        set(value) {
+            handle[READING_OFFSET] = value
+        }
     var restoreReadingPosition by mutableStateOf(false)
+
+    private companion object {
+        const val READING_SERVER = "reading_server"
+        const val READING_ID = "reading_id"
+        const val READING_OFFSET = "reading_offset"
+    }
 
     init {
         handle["page"] = (handle.get<Int>("page") ?: 0).coerceIn(0, 2)

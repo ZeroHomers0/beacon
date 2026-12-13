@@ -77,6 +77,10 @@ internal fun HomeNavigation(
         val labels = listOf(stringResource(R.string.ui_nav_messages_title), stringResource(R.string.ui_nav_settings_title))
         val icons = listOf(BeaconIcons.Messages, BeaconIcons.Settings)
         val select: (Int) -> Unit = { if (it != page) navigate(it) }
+        // The search button is always visible, so leaving the messages tab must not keep the bar
+        // expanded on the next visit.
+        LaunchedEffect(page) { if (page != 0) searching = false }
+        val openSearch = { if (page != 0) navigate(0); searching = true }
         val diameter = GlassNavigationBarDefaults.Height
         val navItems = labels.mapIndexed { index, label ->
             GlassNavigationItem(icons[index], label, badge = if (index == 1 && update) {
@@ -88,15 +92,12 @@ internal fun HomeNavigation(
                 backdrop = null, showToggle = false, expandedWidth = railWidth,
                 modifier = Modifier.align(Alignment.CenterStart))
             if (!expanded) {
-                AnimatedVisibility(
-                    visible = page == 0,
+                GlassIconButton(
+                    openSearch,
                     modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(20.dp),
-                    enter = fadeIn(GlassMotion.fadeIn()) + scaleIn(GlassMotion.scaleIn(), initialScale = .9f),
-                    exit = fadeOut(GlassMotion.fadeOut()) + scaleOut(GlassMotion.scaleOut(), targetScale = .9f),
+                    backdrop = layer, size = diameter,
                 ) {
-                    GlassIconButton({ searching = true }, backdrop = layer, size = diameter) {
-                        Icon(BeaconIcons.Search, "搜索消息")
-                    }
+                    Icon(BeaconIcons.Search, "搜索消息")
                 }
                 return@Box
             }
@@ -180,15 +181,11 @@ internal fun HomeNavigation(
                             }
                         }
                     }
-                    AnimatedVisibility(
-                        visible = page == 0,
-                        enter = fadeIn(GlassMotion.fadeIn()) + scaleIn(GlassMotion.scaleIn(), initialScale = .9f),
-                        exit = fadeOut(GlassMotion.fadeOut()) + scaleOut(GlassMotion.scaleOut(), targetScale = .9f),
-                    ) {
-                        val icon: @Composable () -> Unit = { Icon(BeaconIcons.Search, "搜索消息") }
-                        if (glass) GlassIconButton({ searching = true }, backdrop = layer, size = diameter, content = icon)
-                        else FloatingActionButton({ searching = true }, Modifier.size(diameter), shape = CircleShape, content = icon)
-                    }
+                    // Keep the search button in the row on every tab; removing it resized the
+                    // navigation bar and made the tab switch look like a horizontal zoom.
+                    val icon: @Composable () -> Unit = { Icon(BeaconIcons.Search, "搜索消息") }
+                    if (glass) GlassIconButton(openSearch, backdrop = layer, size = diameter, content = icon)
+                    else FloatingActionButton(openSearch, Modifier.size(diameter), shape = CircleShape, content = icon)
                 }
             }
         }

@@ -1,13 +1,6 @@
-@file:OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
-
 package io.github.beacon.app.ui.components
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.tween
@@ -29,19 +22,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import io.github.beacon.app.domain.model.IncomingMessage
 import io.github.beacon.app.domain.model.MessageKey
 
-private val LocalSharedArticle = compositionLocalOf<SharedTransitionScope?> { null }
-private val LocalArticlePage = compositionLocalOf<AnimatedVisibilityScope?> { null }
-
-@Composable
-internal fun Modifier.articleTitleTransition(message: IncomingMessage): Modifier {
-    val scope = LocalSharedArticle.current ?: return this
-    val page = LocalArticlePage.current ?: return this
-    return with(scope) {
-        sharedBounds(rememberSharedContentState(MessageKey(message.server, message.id)), page,
-            boundsTransform = { _, _ -> tween(SETTINGS_NAVIGATION_DURATION_MS, easing = settingsNavigationEasing) })
-    }
-}
-
 /** Header and content use the same seekable transition and retain their own page snapshots. */
 @Composable
 fun BeaconMessageTransition(
@@ -52,9 +32,8 @@ fun BeaconMessageTransition(
 ) {
     val savedPages = rememberSaveableStateHolder()
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
-    SharedTransitionLayout(modifier.fillMaxWidth()) {
-    val shared = this
     transition.AnimatedContent(
+        modifier = modifier,
         contentKey = { it?.let { message -> MessageKey(message.server, message.id) } },
         transitionSpec = {
             val forward = targetState != null
@@ -78,12 +57,9 @@ fun BeaconMessageTransition(
                 } else null)
         },
     ) { message ->
-        CompositionLocalProvider(LocalSharedArticle provides shared, LocalArticlePage provides this) {
         Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
             if (message == null) savedPages.SaveableStateProvider("lists") { content(null) }
             else content(message)
         }
-        }
-    }
     }
 }

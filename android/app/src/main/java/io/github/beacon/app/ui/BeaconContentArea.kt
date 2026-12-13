@@ -25,6 +25,7 @@ import io.github.beacon.app.domain.model.MessageKey
 import io.github.beacon.app.domain.model.RuntimeState
 import io.github.beacon.app.feature.messages.MessageDetailScreen
 import io.github.beacon.app.feature.messages.MessagesPage
+import io.github.beacon.app.feature.messages.MessagePositionRestore
 import io.github.beacon.app.feature.messages.shareMessage
 import io.github.beacon.app.feature.settings.SettingsPage
 import io.github.beacon.app.ipc.RuntimeActions
@@ -190,6 +191,16 @@ BeaconMessageTransition(
                                 else clipboardTitleLabel,
                                 text,
                             )
+                        },
+                        restore = MessagePositionRestore(
+                            ui.readingKey,
+                            ui.readingOffset,
+                            ui.restoreReadingPosition,
+                        ),
+                        onRestored = { ui.restoreReadingPosition = false },
+                        onReadingAnchor = { key, offset ->
+                            ui.readingKey = key
+                            ui.readingOffset = offset
                         },
                     )
                 }

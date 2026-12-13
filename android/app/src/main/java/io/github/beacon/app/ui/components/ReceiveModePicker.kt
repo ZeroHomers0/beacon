@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import top.yukonga.miuix.kmp.glass.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,16 +53,23 @@ internal fun ReceiveModeButton(
     val presses = remember { MutableInteractionSource() }
     val duration = if (rememberSystemAnimationsEnabled()) 200 else 0
     val arrow by animateFloatAsState(if (expanded) -90f else 90f, tween(duration), label = "接收模式箭头")
+    val pressed by presses.collectIsPressedAsState()
     Box(
         Modifier.heightIn(min = BeaconUiMetrics.ControlMinHeight).clip(CircleShape)
             .glassPress(presses, enabled = glassEnabled() && duration > 0)
-            .clickable(interactionSource = presses, indication = androidx.compose.foundation.LocalIndication.current,
+            // The default ripple is a 48dp circle over the 36dp pill, so the press tint is painted
+            // on the pill itself instead of letting a mismatched shape flash through.
+            .clickable(interactionSource = presses, indication = null,
                 role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         Row(
             Modifier.then(background).heightIn(min = BeaconUiMetrics.ReceiveModePillHeight).padding(start = 10.dp, end = 6.dp)
+                .then(
+                    if (pressed) Modifier.background(colors.onSurface.copy(alpha = .08f), CircleShape)
+                    else Modifier
+                )
                 .clearAndSetSemantics { },
             verticalAlignment = Alignment.CenterVertically,
         ) {
