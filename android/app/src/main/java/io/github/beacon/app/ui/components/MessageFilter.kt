@@ -1,11 +1,14 @@
 package io.github.beacon.app.ui.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.DropdownEntry
-import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.glass.*
 import io.github.beacon.app.domain.model.MessageReadFilter
 import io.github.beacon.app.ui.icons.BeaconIcons
@@ -32,14 +35,20 @@ internal fun MessageFilter(
         BeaconActionIcon(BeaconIcons.Filter, "筛选消息", enabled, selected != MessageReadFilter.ALL) { open = true }
     }
     if (glassEnabled()) {
-        val anchor = rememberGlassPopupAnchor()
+        var anchorBounds by remember { mutableStateOf(Rect.Zero) }
         val layer = LocalOverlayLayer.current
-        Box(Modifier.glassPopupAnchor(anchor, 18.dp)) { button() }
+        Box(Modifier.onGloballyPositioned {
+            anchorBounds = it.boundsInWindow()
+        }) { button() }
         GlassMenuHost(open) { show ->
-            GlassIconDropdownMenu(show, { open = false }, anchor, button,
-                entries = listOf(DropdownEntry(items.map { (filter, title) ->
-                    DropdownItem(text = title, selected = selected == filter, enabled = enabled, onClick = { choose(filter) })
-                })), backdrop = layer)
+            GlassDropdownPopup(show, { open = false }, anchorBounds, layer,
+                sizing = GlassPopupSizing(maxHeight = 360.dp)) {
+                Column(Modifier.width(180.dp)) {
+                    for ((filter, label) in items) {
+                        BeaconDropdownMenuItem({ BeaconSelectableRow(label, selected == filter) }) { choose(filter) }
+                    }
+                }
+            }
         }
         return
     }

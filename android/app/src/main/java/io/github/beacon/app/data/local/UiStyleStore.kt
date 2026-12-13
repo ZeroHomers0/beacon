@@ -7,14 +7,6 @@ import io.github.beacon.app.domain.model.BeaconUiStyle
 class UiStyleStore(context: Context) {
     private val prefs = context.getSharedPreferences("ui_style_v1", Context.MODE_PRIVATE)
 
-    var glassEnabled: Boolean
-        get() = prefs.getBoolean("glass", true)
-        set(value) { prefs.edit().putBoolean("glass", value).apply() }
-
-    var dynamicBlur: Boolean
-        get() = prefs.getBoolean("dynamic_blur", true)
-        set(value) { prefs.edit().putBoolean("dynamic_blur", value).apply() }
-
     fun load(): BeaconUiStyle = runCatching {
         BeaconUiStyle.valueOf(prefs.getString("style", BeaconUiStyle.MIUIX.name)!!)
     }

@@ -602,11 +602,19 @@ internal fun MessageFilterTag(
     onClick: (() -> Unit)? = null,
 ) {
     val colors = beaconTagColors(tone)
+    // Real backdrop sampling inside the scrolling layer recursed in hwui (native stack overflow),
+    // so labels keep the frosted look with a translucent surface instead of a per-row shader pass.
+    val frosted = glassEnabled()
     Box(
         modifier
             .semantics { if (compact) contentDescription = label }
             .clip(RoundedCornerShape(BeaconUiMetrics.BadgeRadius))
-            .background(colors.container)
+            .then(
+                if (frosted) Modifier
+                    .background(colors.container.copy(alpha = .55f))
+                    .border(1.dp, colors.outline.copy(alpha = .25f), RoundedCornerShape(BeaconUiMetrics.BadgeRadius))
+                else Modifier.background(colors.container)
+            )
             .then(
                 if (!outlined) Modifier
                 else Modifier.border(

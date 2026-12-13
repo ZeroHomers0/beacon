@@ -292,14 +292,6 @@ fun SettingsPage(
                         ) {
                             onThemeModeChange(BeaconThemeMode.entries[it])
                         }
-                        io.github.beacon.app.ui.components.LocalGlassPreferences.current?.let { glass ->
-                            io.github.beacon.app.ui.components.BeaconPreferenceToggle(
-                                "柔光玻璃", "用于导航、工具栏和弹出菜单", glass.enabled,
-                                onCheckedChange = glass::changeGlass)
-                            io.github.beacon.app.ui.components.BeaconPreferenceToggle(
-                                "动态模糊", "滚动时模糊玻璃下方的内容", glass.blur, enabled = glass.enabled,
-                                onCheckedChange = glass::changeBlur)
-                        }
                     }
                 }
                 item {

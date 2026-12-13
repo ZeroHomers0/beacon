@@ -53,6 +53,7 @@ fun BeaconSearchBox(
     onValueChange: (String) -> Unit,
     hint: String,
     modifier: Modifier = Modifier,
+    hintVisible: Boolean = true,
     onSearch: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -74,7 +75,7 @@ fun BeaconSearchBox(
                 top.yukonga.miuix.kmp.basic.InputField(
                     query = value, onQueryChange = onValueChange,
                     onSearch = { onSearch() }, expanded = focused,
-                    onExpandedChange = { focused = it }, label = hint,
+                    onExpandedChange = { focused = it }, label = if (hintVisible) hint else "",
                     color = androidx.compose.ui.graphics.Color.Transparent,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
                         fontSize = BeaconListText.SearchSize, lineHeight = BeaconListText.SearchLineHeight),
@@ -123,7 +124,7 @@ fun BeaconSearchBox(
                     Modifier.weight(1f)
                         .padding(vertical = BeaconUiMetrics.SearchFieldVerticalInset)
                 ) {
-                    if (value.isEmpty())
+                    if (value.isEmpty() && hintVisible)
                         BeaconText(
                             hint,
                             style =

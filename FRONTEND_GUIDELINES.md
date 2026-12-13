@@ -24,11 +24,13 @@
 
 界面风格只有MATERIAL3/MIUIX。MIUIX 消息与设置页通过独立正文图层为 GlassTopAppBar 提供渐变模糊，底部使用 GlassNavigationBar 与 GlassIconButton。MIUIX 玻璃顶栏将多个尾部操作放入一个胶囊，单个操作与返回按钮使用独立圆形底座。M3 和关闭玻璃时保持透明底色。接收模式使用中性胶囊，模式切换动画遵循系统动画开关，新消息入口跟随当前材质。
 
-MIUIX 外观提供“柔光玻璃”和“动态模糊”两个本地开关，默认开启。关闭玻璃时保留模糊偏好，不采样背景。弹层从根 Scaffold 的正文图层采样，顶栏从各自页面的正文采样，避免把浮层自身递归绘制进取样图层。普通卡片、表单正文和消息内容保持原有表面。
+MIUIX 柔光玻璃不再提供本地开关，按设备能力自动启用：`isRuntimeShaderSupported()` 可用时开启玻璃并从正文图层采样，低内存设备自动关闭动态模糊、只保留半透明着色；能力不足时回退为透明或纯色表面。弹层从根 Scaffold 的正文图层采样，顶栏从各自页面的正文采样，避免把浮层自身递归绘制进取样图层。普通卡片、表单正文和消息内容保持原有表面；消息列表中的标签使用半透明柔光底色加细描边保持既有排版，不在滚动列表的每一行内做背景采样。
 
 MIUIX列表保留既有滚动布局；设置页标题栏与正文同属一个官方导航entry，返回时一起滑动，并保留各页面折叠状态。M3沿用原有同步过渡。
 
-接收模式胶囊最小高度 36dp、点击区至少 48dp。MIUIX 使用柔光玻璃，M3 使用主题容器色。即时蓝、省电绿、规则橙只用于图标，暂停时使用中性灰，服务器异常以小红点提示。点击展开模式列表、接收设置和必要的服务器配置入口，不使用长按跳转或持续动画。
+MIUIX 搜索框不显示默认占位提示；搜索入口在消息页与设置页之间切换时以淡入加缩放过渡，避免图标突然出现或消失。
+
+接收模式胶囊最小高度 36dp、点击区至少 48dp。MIUIX 使用柔光玻璃，M3 使用主题容器色。即时蓝、省电绿、规则橙只用于图标，暂停时使用中性灰，服务器异常以小红点提示。点击展开模式列表、接收设置和必要的服务器配置入口，不使用长按跳转或持续动画；弹层从胶囊下方展开、关闭时沿弧线收回锚点，不做整层缩小回弹。
 
 | 语义 | 取值/规则 |
 | --- | --- |
@@ -268,7 +270,7 @@ MIUIX列表保留既有滚动布局；设置页标题栏与正文同属一个官
 - 紧凑表单同样使用MIUIX TextField或M3 OutlinedTextField，保留错误、密码转换、键盘和输入避让规则，不另行绘制边框。
 - 普通MIUIX设置导航使用ArrowPreference，普通M3导航使用ListItem；命令、危险、外链及展开行保留各自语义适配。
 - MIUIX开关行使用SwitchPreference，接收模式使用官方BasicComponent与RadioButton组合，前导对钩与模式图标垂直居中；M3使用原生Switch/RadioButton组合，整行只触发一次回调。
-- MIUIX 玻璃模式下对话框和操作分别使用 GlassDialog 和 GlassDialogButton，普通下拉使用 GlassDropdownPreference。外观和带色样的选择器使用 GlassBottomSheet，保留色样、选中状态及关闭手势。模式菜单使用 GlassTransformPopup，阅读筛选使用 GlassIconDropdownMenu，其余上下文菜单使用 GlassDropdownPopup。关闭玻璃时使用 WindowDialog、WindowDropdownPreference、WindowListPopup。M3 使用原有组件。
+- MIUIX 玻璃模式下对话框和操作分别使用 GlassDialog 和 GlassDialogButton，普通下拉使用 GlassDropdownPreference。外观和带色样的选择器使用 GlassBottomSheet，保留色样、选中状态及关闭手势。模式菜单和阅读筛选使用 GlassDropdownPopup，展开时从锚点推出、关闭时收回锚点且不额外放大回弹；其余上下文菜单同样使用 GlassDropdownPopup。关闭玻璃时使用 WindowDialog、WindowDropdownPreference、WindowListPopup。M3 使用原有组件。
 - 普通徽标按风格使用Badge/BadgedBox，多选指示使用官方Checkbox，长按说明按风格使用TooltipBox。
 - 新消息悬浮入口由 MIUIX GlassFloatingToolbar、普通 Button 或 M3 FilledTonalButton提供点击、禁用及反馈，保留全圆外形、最小56dp、动态底部避让和原计数逻辑。
 - 统计滑块、业务状态卡、小组件渲染和模板缩略图继续保留；纯统计不能变成可切换控件，有限配色/字号不能因换组件扩大为任意输入。

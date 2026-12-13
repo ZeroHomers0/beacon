@@ -88,9 +88,15 @@ internal fun HomeNavigation(
                 backdrop = null, showToggle = false, expandedWidth = railWidth,
                 modifier = Modifier.align(Alignment.CenterStart))
             if (!expanded) {
-                if (page == 0) GlassIconButton({ searching = true },
-                    Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(20.dp), backdrop = layer, size = diameter) {
-                    Icon(BeaconIcons.Search, "搜索消息")
+                AnimatedVisibility(
+                    visible = page == 0,
+                    modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(20.dp),
+                    enter = fadeIn(GlassMotion.fadeIn()) + scaleIn(GlassMotion.scaleIn(), initialScale = .9f),
+                    exit = fadeOut(GlassMotion.fadeOut()) + scaleOut(GlassMotion.scaleOut(), targetScale = .9f),
+                ) {
+                    GlassIconButton({ searching = true }, backdrop = layer, size = diameter) {
+                        Icon(BeaconIcons.Search, "搜索消息")
+                    }
                 }
                 return@Box
             }
@@ -125,7 +131,6 @@ internal fun HomeNavigation(
                                 modifier = Modifier.fillMaxWidth().heightIn(min = diameter)
                                     .focusRequester(requester).testTag(SEARCH_BOX_TAG),
                                 insideMargin = DpSize(14.dp, 10.dp), cornerRadius = diameter / 2,
-                                label = stringResource(R.string.msg_search_hint), useLabelAsPlaceholder = true,
                                 singleLine = true, textStyle = MaterialTheme.typography.bodyMedium,
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                                 keyboardActions = KeyboardActions(onSearch = { submit(query); focus.clearFocus() }),
@@ -141,7 +146,8 @@ internal fun HomeNavigation(
                     } else Surface(Modifier.weight(1f), shape = CircleShape, shadowElevation = 5.dp) {
                         Box(Modifier.heightIn(min = diameter).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
                             BeaconSearchBox(query, { if (it.length <= 256) onQuery(it) },
-                                stringResource(R.string.msg_search_hint), Modifier.focusRequester(requester)) {
+                                stringResource(R.string.msg_search_hint), Modifier.focusRequester(requester),
+                                hintVisible = false) {
                                 submit(query)
                                 focus.clearFocus()
                             }
@@ -174,7 +180,11 @@ internal fun HomeNavigation(
                             }
                         }
                     }
-                    if (page == 0) {
+                    AnimatedVisibility(
+                        visible = page == 0,
+                        enter = fadeIn(GlassMotion.fadeIn()) + scaleIn(GlassMotion.scaleIn(), initialScale = .9f),
+                        exit = fadeOut(GlassMotion.fadeOut()) + scaleOut(GlassMotion.scaleOut(), targetScale = .9f),
+                    ) {
                         val icon: @Composable () -> Unit = { Icon(BeaconIcons.Search, "搜索消息") }
                         if (glass) GlassIconButton({ searching = true }, backdrop = layer, size = diameter, content = icon)
                         else FloatingActionButton({ searching = true }, Modifier.size(diameter), shape = CircleShape, content = icon)

@@ -1,6 +1,7 @@
 package io.github.beacon.app.ui.components
 
 import androidx.compose.animation.*
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -10,13 +11,19 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import top.yukonga.miuix.kmp.glass.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -44,6 +51,7 @@ internal fun ReceiveModeButton(
     val description = "接收模式 · ${stringResource(receiveModeTitle(mode))} · $status"
     val presses = remember { MutableInteractionSource() }
     val duration = if (rememberSystemAnimationsEnabled()) 200 else 0
+    val arrow by animateFloatAsState(if (expanded) -90f else 90f, tween(duration), label = "接收模式箭头")
     Box(
         Modifier.heightIn(min = BeaconUiMetrics.ControlMinHeight).clip(CircleShape)
             .glassPress(presses, enabled = glassEnabled() && duration > 0)
@@ -78,7 +86,7 @@ internal fun ReceiveModeButton(
                         style = MaterialTheme.typography.labelLarge, color = colors.onSurface, maxLines = 1)
                 }
             }
-            Icon(BeaconIcons.Arrow, null, Modifier.size(18.dp).rotate(if (expanded) -90f else 90f),
+            Icon(BeaconIcons.Arrow, null, Modifier.size(18.dp).rotate(arrow),
                 tint = colors.onSurfaceVariant)
         }
     }
@@ -100,12 +108,14 @@ internal fun ReceiveModePicker(
     val colors = MaterialTheme.colorScheme
     val haptic = LocalHapticFeedback.current
     Box {
-        val anchor = rememberGlassPopupAnchor()
+        var anchorBounds by remember { mutableStateOf(Rect.Zero) }
         val themed = glassEnabled()
         val trigger: @Composable () -> Unit = {
             ReceiveModeButton(mode, status, expanded, { onExpand(!expanded) }, serverIssue, paused)
         }
-        Box(if (themed) Modifier.glassPopupAnchor(anchor, 18.dp) else Modifier) { trigger() }
+        Box(Modifier.onGloballyPositioned {
+            anchorBounds = it.boundsInWindow()
+        }) { trigger() }
         val choices: @Composable ColumnScope.() -> Unit = {
             Column(Modifier.width(248.dp)) {
                 Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
@@ -166,8 +176,8 @@ internal fun ReceiveModePicker(
         if (themed) {
             val layer = LocalOverlayLayer.current
             GlassMenuHost(expanded) { show ->
-                GlassTransformPopup(show, { onExpand(false) }, anchor, layer, trigger,
-                    horizontalAlignment = Alignment.Start, sizing = GlassPopupSizing(maxHeight = 420.dp),
+                GlassDropdownPopup(show, { onExpand(false) }, anchorBounds, layer,
+                    sizing = GlassPopupSizing(maxHeight = 420.dp),
                     content = choices)
             }
         } else BeaconDropdownMenu(expanded, { onExpand(false) }, choices)

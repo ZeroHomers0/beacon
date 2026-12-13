@@ -1,5 +1,7 @@
 package io.github.beacon.app.ui.components
 
+import android.app.ActivityManager
+import android.content.Context
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
@@ -13,21 +15,26 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import io.github.beacon.app.data.local.UiStyleStore
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.*
 import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.PopupLayout
 
-internal class GlassPreferences(private val store: UiStyleStore) {
-    var enabled by mutableStateOf(store.glassEnabled)
+/** Glass is no longer a user setting: it turns on where the runtime shader exists and steps back on low-end hardware. */
+internal class GlassPreferences(context: Context) {
+    private val runtimeShader = isRuntimeShaderSupported()
+    private val lowRam = context.getSystemService(ActivityManager::class.java)?.isLowRamDevice == true
+
+    /** Runtime shaders require Android 13, so older phones fall back to solid surfaces. */
+    var enabled by mutableStateOf(runtimeShader)
         private set
-    var blur by mutableStateOf(store.dynamicBlur)
+
+    /** The backdrop blur keeps a full-screen layer alive, so low-RAM phones keep the tint without it. */
+    var blur by mutableStateOf(runtimeShader && !lowRam)
         private set
-    fun changeGlass(value: Boolean) { store.glassEnabled = value; enabled = value }
-    fun changeBlur(value: Boolean) { store.dynamicBlur = value; blur = value }
 }
 
 internal val LocalGlassPreferences = staticCompositionLocalOf<GlassPreferences?> { null }
@@ -40,7 +47,7 @@ internal val LocalGlassHeader = staticCompositionLocalOf { false }
 @Composable
 internal fun BeaconGlassHost(content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val preferences = remember(context) { GlassPreferences(UiStyleStore(context)) }
+    val preferences = remember(context) { GlassPreferences(context) }
     val background = MaterialTheme.colorScheme.background
     CompositionLocalProvider(LocalGlassPreferences provides preferences) {
         val layer = if (blurEnabled()) rememberLayerBackdrop(backgroundColor = background) else null

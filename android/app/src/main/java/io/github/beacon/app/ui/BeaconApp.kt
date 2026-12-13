@@ -131,7 +131,8 @@ fun BeaconApp(
         val pageNavigationMotion =
             spring<Float>(
                 stiffness = 322.2f,
-                dampingRatio = 32.31f / (2f * kotlin.math.sqrt(322.2f)),
+                // Critically damped: a page-width spring with overshoot overshot a whole tab gap.
+                dampingRatio = 1f,
                 visibilityThreshold = 0.5f,
             )
         LaunchedEffect(ui.page) {
@@ -278,11 +279,19 @@ fun BeaconApp(
             settingsMotion.animateTo(ui.settingsScreen)
         }
         val detailMotion = remember { SeekableTransitionState(runtimeState.selectedMessage) }
+        // Captured once per composition. A saved detail key while nothing is open means Android
+        // released a backgrounded detail, so the restored message must appear without motion.
+        val restoredDetailKey = remember {
+            ui.detailKey.takeIf { runtimeState.selectedMessage == null }
+        }
         val detailBackReset = remember { PredictiveBackReset() }
         val detailTransition = rememberTransition(detailMotion, label = "Message navigation")
         LaunchedEffect(runtimeState.selectedMessage) {
             detailBackReset.stop()
-            detailMotion.animateTo(runtimeState.selectedMessage)
+            val target = runtimeState.selectedMessage
+            val restoring = target != null &&
+                restoredDetailKey == MessageKey(target.server, target.id)
+            if (restoring) detailMotion.snapTo(target) else detailMotion.animateTo(target)
         }
         BeaconBackHandlers(
             ui = ui,

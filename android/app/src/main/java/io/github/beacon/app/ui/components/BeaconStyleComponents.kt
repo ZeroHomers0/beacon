@@ -5,14 +5,20 @@
 
 package io.github.beacon.app.ui.components
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
@@ -22,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import io.github.beacon.app.domain.model.BeaconUiStyle
 import io.github.beacon.app.ui.theme.LocalBeaconUiStyle
+import top.yukonga.miuix.kmp.glass.glassPress
 
 internal val LocalCompactActions = staticCompositionLocalOf { false }
 
@@ -167,15 +174,31 @@ fun BeaconIconButton(
     enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val actionModifier = if (LocalCompactActions.current) modifier.width(44.dp) else modifier
+    val compact = LocalCompactActions.current
+    val actionModifier = if (compact) modifier.width(44.dp) else modifier
     if (miuix()) {
-        Box(actionModifier.semantics(mergeDescendants = true) { if (!enabled) disabled() }) {
-            top.yukonga.miuix.kmp.basic.IconButton(
-                onClick, Modifier, enabled,
-                minHeight = 48.dp,
-                minWidth = if (LocalCompactActions.current) 44.dp else 48.dp,
-                content = content,
-            )
+        if (compact) {
+            // Inside a glass control group the circular MIUIX ripple reads as a grey disc that does
+            // not match the pill, so the compact variant presses with the glass scale only.
+            val interactions = remember { MutableInteractionSource() }
+            val glass = glassEnabled()
+            Box(
+                actionModifier.height(48.dp).clip(CircleShape)
+                    .glassPress(interactions, enabled = enabled && glass)
+                    .clickable(interactionSource = interactions,
+                        indication = if (glass) null else LocalIndication.current, enabled = enabled,
+                        role = Role.Button, onClick = onClick)
+                    .semantics(mergeDescendants = true) { if (!enabled) disabled() },
+                contentAlignment = Alignment.Center,
+            ) { content() }
+        } else {
+            Box(actionModifier.semantics(mergeDescendants = true) { if (!enabled) disabled() }) {
+                top.yukonga.miuix.kmp.basic.IconButton(
+                    onClick, Modifier, enabled,
+                    minHeight = 48.dp, minWidth = 48.dp,
+                    content = content,
+                )
+            }
         }
     } else androidx.compose.material3.IconButton(onClick, actionModifier, enabled, content = content)
 }
