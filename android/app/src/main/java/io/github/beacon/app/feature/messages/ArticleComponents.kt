@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import io.github.beacon.app.ui.components.miuix
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -61,7 +62,7 @@ internal fun ArticleSource(message: IncomingMessage, expanded: Boolean, toggle: 
     val angle by animateFloatAsState(if (expanded) 270f else 90f, label = "article disclosure")
     val colors = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().testTag("message-detail-raw-header")
-        .clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = toggle)
+        .clip(if (miuix()) RoundedCornerShape(16.dp) else MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = toggle)
         .padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap12)) {
         SourceAvatar(source, message.applicationId, 36)
@@ -190,7 +191,7 @@ internal fun ArticleJson(body: String, copy: () -> Unit) {
             }
         }
     }
-    Column(Modifier.fillMaxWidth().background(colors.surfaceContainerHigh, RoundedCornerShape(16.dp))
+    Column(Modifier.fillMaxWidth().background(colors.surfaceContainerHigh, if (miuix()) RoundedCornerShape(16.dp) else MaterialTheme.shapes.medium)
         .padding(horizontal = 16.dp, vertical = 12.dp)) {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             BeaconText("JSON", Modifier.padding(vertical = 12.dp), style = MaterialTheme.typography.labelLarge)

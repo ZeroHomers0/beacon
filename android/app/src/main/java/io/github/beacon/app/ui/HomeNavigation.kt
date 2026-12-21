@@ -27,6 +27,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.beacon.app.R
 import io.github.beacon.app.ui.components.BeaconSearchBox
@@ -135,7 +137,8 @@ internal fun HomeNavigation(
                 NavigationBarItem(
                     selected = false,
                     onClick = openSearch,
-                    icon = { Icon(BeaconIcons.Search, "搜索消息") },
+                    icon = { Icon(BeaconIcons.Search, null) },
+                    modifier = Modifier.semantics { contentDescription = "搜索消息" },
                     label = { Text("搜索") },
                 )
             }

@@ -9,6 +9,9 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +39,21 @@ fun BeaconListSwitch(
     if (labels.isEmpty()) return
     val scheme = MaterialTheme.colorScheme
     val labelStyle = MaterialTheme.typography.labelMedium.copy(textAlign = TextAlign.Center)
+    if (!miuix() && onSelected != null) {
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            labels.forEachIndexed { index, label ->
+                SegmentedButton(
+                    selected = index == selectedIndex,
+                    onClick = { onSelected(index) },
+                    enabled = enabled && index in selectableIndices,
+                    shape = SegmentedButtonDefaults.itemShape(index, labels.size),
+                    icon = { SegmentedButtonDefaults.Icon(index == selectedIndex) },
+                    label = { BeaconFittedText(label, style = labelStyle) },
+                )
+            }
+        }
+        return
+    }
     val labelHeight = with(androidx.compose.ui.platform.LocalDensity.current) { labelStyle.fontSize.toDp() * 1.4f }
     val height = maxOf(if (onSelected != null) androidx.compose.material3.InputChipDefaults.Height else 0.dp,
         maxOf(labelHeight, BeaconUiMetrics.IconSmall) + BeaconUiMetrics.Gap2 * 2)

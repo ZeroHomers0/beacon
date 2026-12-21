@@ -448,27 +448,22 @@ fun MessageItem(
     var menu by remember { mutableStateOf(false) }
     val unreadLabel = stringResource(R.string.msg_unread_label)
     val longPressLabel = stringResource(R.string.ui_message_long_press)
-    BeaconCard(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(BeaconUiMetrics.CardRadius))
-                .combinedClickable(
-                    enabled = !busy,
-                    onLongClickLabel = longPressLabel,
-                    onClick = { if (selectionMode) onSelect(!selected) else onOpen() },
-                    onLongClick = {
-                        if (selectionMode) onSelect(!selected) else menu = true
-                    },
-                ),
-        shape = RoundedCornerShape(BeaconUiMetrics.CardRadius),
-        colors =
-            CardDefaults.cardColors(
-                containerColor =
-                    if (selected) MaterialTheme.colorScheme.primaryContainer
-                    else MaterialTheme.colorScheme.surfaceContainerLow
-            ),
-    ) {
+    val cardStyle = miuix()
+    val scheme = MaterialTheme.colorScheme
+    val shape = if (cardStyle) RoundedCornerShape(BeaconUiMetrics.CardRadius)
+        else androidx.compose.ui.graphics.RectangleShape
+    val rowModifier = modifier.fillMaxWidth().clip(shape).combinedClickable(
+        enabled = !busy,
+        onLongClickLabel = longPressLabel,
+        onClick = { if (selectionMode) onSelect(!selected) else onOpen() },
+        onLongClick = { if (selectionMode) onSelect(!selected) else menu = true },
+    )
+    val containerColor = when {
+        selected -> scheme.primaryContainer
+        cardStyle -> scheme.surfaceContainerLow
+        else -> Color.Transparent
+    }
+    val content: @Composable () -> Unit = {
         BeaconListCardColumn(verticalInset = BeaconUiMetrics.MessageCardVerticalInset) {
             MessageCardFooter(
                 message,
@@ -607,6 +602,21 @@ fun MessageItem(
                 overflow = TextOverflow.Ellipsis,
             )
 
+        }
+    }
+    if (cardStyle) {
+        BeaconCard(rowModifier, shape = shape, colors = CardDefaults.cardColors(containerColor = containerColor)) {
+            content()
+        }
+    } else {
+        Surface(rowModifier, color = containerColor) {
+            Column {
+                content()
+                androidx.compose.material3.HorizontalDivider(
+                    Modifier.padding(horizontal = BeaconUiMetrics.CardInset),
+                    color = scheme.outlineVariant,
+                )
+            }
         }
     }
 }
