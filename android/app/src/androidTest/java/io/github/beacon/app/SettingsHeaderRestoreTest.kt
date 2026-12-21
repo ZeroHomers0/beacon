@@ -27,7 +27,7 @@ class SettingsHeaderRestoreTest {
             }
             rule.mainClock.advanceTimeBy(1000)
             rule.waitForIdle()
-            rule.onNodeWithTag("settings-header-1-HOME").assertDoesNotExist()
+            rule.onNodeWithTag("settings-header-1-HOME").assertIsDisplayed()
             rule.onNodeWithContentDescription("搜索设置").performClick()
             rule.onNodeWithTag(io.github.beacon.app.ui.components.SEARCH_BOX_TAG).performTextReplacement("轮询")
             rule.onNodeWithText("接收模式", substring = false).performClick()

@@ -12,11 +12,13 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import io.github.beacon.app.R
 import io.github.beacon.app.ui.icons.BeaconIcons
 
 /** Full-width single action, equal-width peers; large labels stack without changing hierarchy. */
@@ -106,6 +108,14 @@ fun SettingsToolAction(
     }
     }
 }
+
+/** Inline copy uses the same labelled icon and hit target everywhere. */
+@Composable
+fun BeaconCopyAction(
+    description: String = stringResource(R.string.admin_copy),
+    completed: Boolean = false,
+    onClick: () -> Unit,
+) = SettingsToolAction(description, BeaconIcons.Copy, completed = completed, onClick = onClick)
 
 /** An action in a list has no navigation chevron. Destructive actions remain explicit. */
 @Composable

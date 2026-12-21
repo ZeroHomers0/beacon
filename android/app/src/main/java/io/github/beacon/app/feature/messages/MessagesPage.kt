@@ -451,16 +451,7 @@ private fun MessagesContent(
                         val date = dates[index]
                         if (index == 0 || date != dates[index - 1]) {
                             val dateKey = "date.${message.server.length}:${message.server}${message.id}"
-                            stickyHeader(key = dateKey, contentType = "date") {
-                                val pinnedBelowHeader = if (!drawUnderHeader) Modifier else Modifier.offset {
-                                    val visible = scroll.layoutInfo.visibleItemsInfo
-                                    val header = visible.firstOrNull { it.key == dateKey }
-                                        ?: return@offset androidx.compose.ui.unit.IntOffset.Zero
-                                    val next = visible.firstOrNull { it.index > header.index && it.contentType == "date" }
-                                    val limit = next?.let { it.offset - header.size } ?: 0
-                                    val offset = (minOf(0, limit) - header.offset).coerceAtLeast(0)
-                                    androidx.compose.ui.unit.IntOffset(0, offset)
-                                }
+                            item(key = dateKey, contentType = "date") {
                                 BeaconText(
                                     when (date) {
                                         null -> stringResource(R.string.message_unknown_date)
@@ -470,10 +461,8 @@ private fun MessagesContent(
                                             date.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.CHINA)
                                             else date.toString()
                                     },
-                                    Modifier.fillMaxWidth().then(pinnedBelowHeader)
-                                        .background(MaterialTheme.colorScheme.background).padding(BeaconUiMetrics.Gap4)
+                                    Modifier.fillMaxWidth().padding(BeaconUiMetrics.Gap4)
                                         .semantics { heading() },
-                                    // Keep the pinned date quieter than the message titles.
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )

@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,10 +45,10 @@ internal fun StatesPage(
     busy: Boolean=false,
     connected: Boolean=true,
     showHidden: Boolean=false,
-    onShowHidden: (Boolean)->Unit={},
     onRefresh: ()->Unit={},
     scroll: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(),
     search: String = "",
+    topInset: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     val context=LocalContext.current
     val repository=remember(context) { StateListRepository(context) }
@@ -88,23 +89,13 @@ internal fun StatesPage(
     val resultScroll = rememberScopedListState("$showHidden:$search", scroll)
     SettingsRetryFeedback("数据加载失败",failed&&loaded,onRetry={version++})
     Column(modifier) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = BeaconUiMetrics.PageInset),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-        ) {
-            Box(Modifier.weight(1f)) {
-                BeaconListSummary("共 ${rows.size} 个主题",
-                    if (visible.size != rows.size) "当前显示 ${visible.size} 个" else null)
-            }
-            StatesFilterAction(showHidden, onShowHidden)
-        }
-        BeaconPullToRefresh(refreshing,{if(!busy){refreshing=true;onRefresh();version++}},Modifier.fillMaxWidth().weight(1f),enabled=connected) {
+        BeaconPullToRefresh(refreshing,{if(!busy){refreshing=true;onRefresh();version++}},Modifier.fillMaxWidth().weight(1f),enabled=connected, indicatorPadding=PaddingValues(top=topInset)) {
             PageStateHost(AsyncPageState.resolve(loaded,loading,failed,visible.isEmpty()),Modifier.fillMaxSize(),
-                empty={Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())){BeaconEmptyState(BeaconIcons.Topics,if(search.isNotBlank())"没有匹配的数据主题"else"暂无数据主题","可在服务器管理中创建主题，连接恢复后同步最新数据。")}},
-                error={Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(BeaconUiMetrics.PageInset)){SettingsHint("数据加载失败，请重试。");BeaconButton(onClick={version++}){BeaconText("重试")}}},
+                empty={Column(Modifier.fillMaxSize().padding(top=topInset).verticalScroll(rememberScrollState())){BeaconEmptyState(BeaconIcons.Topics,if(search.isNotBlank())"没有匹配的数据主题"else"暂无数据主题","可在服务器管理中创建主题，连接恢复后同步最新数据。")}},
+                error={Column(Modifier.fillMaxSize().padding(top=topInset).verticalScroll(rememberScrollState()).padding(BeaconUiMetrics.PageInset)){SettingsHint("数据加载失败，请重试。");BeaconButton(onClick={version++}){BeaconText("重试")}}},
             ) {
                 BeaconSettingsList(resultScroll,Modifier.fillMaxSize().testTag("states-list"),
-                    contentPadding=PaddingValues(start=BeaconUiMetrics.PageInset,end=BeaconUiMetrics.PageInset,top=BeaconUiMetrics.Gap4,bottom=BeaconUiMetrics.PageBottomInset + io.github.beacon.app.ui.HomeClearance),
+                    contentPadding=PaddingValues(start=BeaconUiMetrics.PageInset,end=BeaconUiMetrics.PageInset,top=topInset + BeaconUiMetrics.Gap4,bottom=BeaconUiMetrics.PageBottomInset + io.github.beacon.app.ui.HomeClearance),
                     itemSpacing=BeaconUiMetrics.MessageCardGap,
                 ) {
                     items(visible,key={it.optString("local_source")+":"+it.optString("local_identity")}) { row ->
@@ -137,7 +128,7 @@ internal fun StateListCard(row: JSONObject, pinned: Boolean = false, onPin: (() 
                     Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.copy(
                         fontSize = BeaconListText.TitleSize, lineHeight = BeaconListText.TitleLineHeight,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (onPin != null) FirstLineSlot(BeaconListText.TitleLineHeight) {
                     Box {
                         BeaconCardMoreAction("主题操作") { menu = true }
@@ -150,14 +141,15 @@ internal fun StateListCard(row: JSONObject, pinned: Boolean = false, onPin: (() 
                     }
                 }
             }
-            if (preview.summary.isNotBlank()) BeaconText(preview.summary,Modifier.testTag("state-preview"),
-                style=MaterialTheme.typography.bodyMedium.copy(
-                    fontSize=if(preview.numeric) BeaconListText.ValueSize else BeaconListText.PreviewSize,
-                    lineHeight=if(preview.numeric) BeaconListText.ValueLineHeight else BeaconListText.PreviewLineHeight),
-                color=if(preview.numeric) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines=BeaconListText.PreviewLines,overflow=TextOverflow.Ellipsis)
-            preview.progress?.let { progress ->
-                LinearProgressIndicator(progress={progress},modifier=Modifier.fillMaxWidth())
+            BeaconText(preview.summary, Modifier.testTag("state-preview"),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = BeaconListText.PreviewSize),
+                color = if (preview.numeric) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                minLines = BeaconListText.PreviewLines, maxLines = BeaconListText.PreviewLines,
+                overflow = TextOverflow.Ellipsis)
+            Box(Modifier.fillMaxWidth().height(BeaconUiMetrics.Gap4)) {
+                preview.progress?.let { progress ->
+                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxSize())
+                }
             }
             Row(Modifier.fillMaxWidth(),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically,
                 horizontalArrangement=Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {

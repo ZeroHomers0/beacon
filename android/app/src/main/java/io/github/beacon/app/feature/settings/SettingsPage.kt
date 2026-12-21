@@ -342,7 +342,7 @@ fun SettingsPage(
                             ),
                             uiStyle.ordinal,
                             icon = BeaconIcons.Palette,
-                            settingsRow = true, useSheet = true,
+                            settingsRow = true,
                         ) {
                             onUiStyleChange(BeaconUiStyle.entries[it])
                         }
@@ -355,7 +355,7 @@ fun SettingsPage(
                             ),
                             themeMode.ordinal,
                             icon = BeaconIcons.ThemeMode,
-                            settingsRow = true, useSheet = true,
+                            settingsRow = true,
                         ) {
                             onThemeModeChange(BeaconThemeMode.entries[it])
                         }

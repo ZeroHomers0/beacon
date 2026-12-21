@@ -148,11 +148,11 @@ fun BeaconFilterChip(
 ) {
     val buttonModifier = modifier.semantics { this.selected = selected }
     BeaconUnifiedButton(onClick, buttonModifier, enabled, selected = selected) {
+        label()
+        Spacer(Modifier.width(BeaconUiMetrics.Gap4))
         Box(Modifier.size(16.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
             if (selected) androidx.compose.material3.Icon(io.github.beacon.app.ui.icons.BeaconIcons.Check,
                 null, Modifier.size(16.dp))
         }
-        Spacer(Modifier.width(BeaconUiMetrics.Gap4))
-        label()
     }
 }

@@ -55,6 +55,7 @@ fun BeaconText(
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
     textAlign: androidx.compose.ui.text.style.TextAlign? = null,
+    minLines: Int = 1,
 ) {
     // Relative line height stays consistent when font size or accessibility scale changes.
     val label = LocalButtonLabel.current
@@ -70,6 +71,7 @@ fun BeaconText(
             color = color,
             style = if (textAlign == null) textStyle else textStyle.copy(textAlign = textAlign),
             maxLines = resolvedMaxLines,
+            minLines = minLines.coerceAtMost(resolvedMaxLines),
             overflow = resolvedOverflow,
         )
     else
@@ -79,6 +81,7 @@ fun BeaconText(
             color = color,
             style = if (textAlign == null) textStyle else textStyle.copy(textAlign = textAlign),
             maxLines = resolvedMaxLines,
+            minLines = minLines.coerceAtMost(resolvedMaxLines),
             overflow = resolvedOverflow,
         )
 }

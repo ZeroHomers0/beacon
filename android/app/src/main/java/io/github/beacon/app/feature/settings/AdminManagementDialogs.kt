@@ -114,7 +114,7 @@ internal fun AdminSecretDialog(
                                     DiagnosticRow(stringResource(secret.label), secret.value)
                                 }
                             }
-                            SettingsToolAction(stringResource(R.string.admin_copy), BeaconIcons.Copy,
+                            BeaconCopyAction(
                                 completed = copiedValue == secret.value, onClick = { copy(secret.value) })
                         }
                         if (secret.expiresAt > 0) {
@@ -140,7 +140,7 @@ internal fun AdminSecretDialog(
                     }
                     if (secret.example.isNotEmpty()) Row(Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End) {
-                        SettingsToolAction(stringResource(R.string.admin_copy_example), BeaconIcons.Copy,
+                        BeaconCopyAction(stringResource(R.string.admin_copy_example),
                             completed = copiedValue == secret.example, onClick = { copy(secret.example) })
                     }
                 }

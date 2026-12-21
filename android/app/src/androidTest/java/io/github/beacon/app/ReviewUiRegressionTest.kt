@@ -15,6 +15,7 @@ import io.github.beacon.app.domain.model.BeaconUiStyle
 import io.github.beacon.app.feature.messages.StateListCard
 import io.github.beacon.app.feature.messages.StructuredBlocksPanel
 import io.github.beacon.app.feature.messages.StatesPage
+import io.github.beacon.app.feature.messages.StatesFilterAction
 import io.github.beacon.app.ui.HomeNavigation
 import io.github.beacon.app.data.local.StateCache
 import io.github.beacon.app.ui.components.*
@@ -33,13 +34,25 @@ class ReviewUiRegressionTest {
     private fun verifyPreview(style: BeaconUiStyle) {
         var opened=false
         val row=JSONObject().put("title","长正文主题").put("body","很长的新闻正文".repeat(3000))
-        rule.runOnUiThread { rule.activity.setContent { BeaconTheme(style) { StateListCard(row){opened=true} } } }
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                BeaconTheme(style) {
+                    Column {
+                        StateListCard(row) { opened = true }
+                        StateListCard(JSONObject().put("title", "短主题"), onOpen = {})
+                    }
+                }
+            }
+        }
         rule.waitForIdle()
         val layouts=mutableListOf<TextLayoutResult>()
-        rule.onNodeWithTag("state-preview",useUnmergedTree=true).performSemanticsAction(SemanticsActions.GetTextLayoutResult){it(layouts)}
+        rule.onAllNodesWithTag("state-preview",useUnmergedTree=true).onFirst().performSemanticsAction(SemanticsActions.GetTextLayoutResult){it(layouts)}
         assertTrue(layouts.isNotEmpty())
         assertTrue(layouts.all{it.lineCount<=2})
-        rule.onNode(hasClickAction() and hasText("长正文主题",substring=true)).performClick()
+        val longCard = rule.onNode(hasClickAction() and hasText("长正文主题", substring = true))
+        val shortCard = rule.onNode(hasClickAction() and hasText("短主题", substring = true))
+        assertEquals(longCard.fetchSemanticsNode().size.height, shortCard.fetchSemanticsNode().size.height)
+        longCard.performClick()
         rule.runOnIdle { assertTrue(opened) }
     }
 
@@ -75,11 +88,15 @@ class ReviewUiRegressionTest {
         try {
             rule.runOnUiThread { rule.activity.setContent { BeaconTheme(style) {
                 var query by remember { mutableStateOf("") }
-                BeaconScaffold(topBar = {}, bottomBar = {}) { padding ->
+                BeaconScaffold(topBar = {
+                    BeaconTopBar("数据", true, rememberBeaconBarBehavior(), navigationIcon = {}, actions = {
+                        StatesFilterAction(hidden) { hidden = it }
+                    })
+                }, bottomBar = {}) { padding ->
                     HomeNavigation(2, true, style == BeaconUiStyle.MIUIX, false,
                         navigate = {}, query = query, onQuery = { query = it }, submit = { query = it }) {
                         StatesPage(Modifier.fillMaxSize().padding(padding), showHidden = hidden,
-                            onShowHidden = { hidden = it }, search = query)
+                            search = query)
                     }
                 }
             } } }

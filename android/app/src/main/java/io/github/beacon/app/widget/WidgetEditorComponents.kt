@@ -217,7 +217,7 @@ internal fun WidgetStateDetail(row:JSONObject,id:Int,cache:StateCache,onEdit:()-
         }}
         SettingsGroup("通知设置"){
             SettingsPreferenceRows{
-                BeaconPreferenceToggle("显示静默状态通知","仅更新这一主题的通知",notify){value->notify=value;cache.preference("notify:$key",if(value)"1"else"0");cache.preference("dismiss:$key","");StateNotifications.refresh(context);StateRefreshReceiver.schedule(context)}
+                BeaconPreferenceToggle("显示静默状态通知","仅更新这一主题的通知",notify,icon=BeaconIcons.Notifications){value->notify=value;cache.preference("notify:$key",if(value)"1"else"0");cache.preference("dismiss:$key","");StateNotifications.refresh(context);StateRefreshReceiver.schedule(context)}
             }
             io.github.beacon.app.feature.settings.TemporaryMuteAction(
                 io.github.beacon.app.domain.model.MuteScope(io.github.beacon.app.domain.model.MuteKind.TOPIC,
@@ -227,7 +227,7 @@ internal fun WidgetStateDetail(row:JSONObject,id:Int,cache:StateCache,onEdit:()-
         }
         SettingsGroup("主题显示"){
             SettingsPreferenceRows{
-                BeaconPreferenceToggle("在状态列表显示","隐藏不会删除数据或桌面组件",!hidden){show->hidden=!show;cache.preference("hidden:$key",if(hidden)"1"else"0")}
+                BeaconPreferenceToggle("在状态列表显示","隐藏不会删除数据或桌面组件",!hidden,icon=BeaconIcons.Topics){show->hidden=!show;cache.preference("hidden:$key",if(hidden)"1"else"0")}
             }
             SettingsRow(if(id==AppWidgetManager.INVALID_APPWIDGET_ID)"桌面添加说明"else"编辑小组件","设置模板、内容和外观",BeaconIcons.Widget,onClick=onEdit)
         }

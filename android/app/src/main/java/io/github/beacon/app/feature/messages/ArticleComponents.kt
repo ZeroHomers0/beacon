@@ -100,13 +100,14 @@ internal fun ArticleCode(code: String) {
         .padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         BeaconText(code, Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.onPrimaryContainer,
             style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Monospace))
-        BeaconButton({ result = copyToClipboard(context, label, code, sensitive = true) }) {
-            BeaconText(stringResource(when (result) {
+        BeaconCopyAction(
+            description = stringResource(when (result) {
                 true -> R.string.settings_copied_hint
                 false -> R.string.notification_copy_failed
                 null -> R.string.detail_copy_code
-            }))
-        }
+            }),
+            completed = result == true,
+        ) { result = copyToClipboard(context, label, code, sensitive = true) }
     }
 }
 
@@ -129,7 +130,7 @@ internal fun CopyField(label: String, value: String, modifier: Modifier = Modifi
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         BeaconText(if (showLabel) "$label：$value" else value, Modifier.weight(1f),
             style = MaterialTheme.typography.bodySmall)
-        BeaconTextButton({ copyToClipboard(context, label, value) }) { BeaconText(stringResource(R.string.admin_copy)) }
+        BeaconCopyAction { copyToClipboard(context, label, value) }
     }
 }
 
@@ -199,7 +200,7 @@ internal fun ArticleJson(body: String, copy: () -> Unit) {
             if (pretty != body && pretty.length < 32000) BeaconTextButton({ inspect = !inspect }) {
                 BeaconText(if (inspect) "文本" else "字段")
             }
-            BeaconTextButton(copy) { BeaconText(stringResource(R.string.admin_copy)) }
+            BeaconCopyAction(onClick = copy)
         }
         if (inspect && pretty != body) {
             JsonFields(pretty)
@@ -225,7 +226,7 @@ internal fun CodeBlock(code: String, language: String) {
         .padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BeaconText(language.ifBlank { "代码" }, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-            BeaconTextButton({ copyToClipboard(context, "代码", code) }) { BeaconText(stringResource(R.string.admin_copy)) }
+            BeaconCopyAction { copyToClipboard(context, "代码", code) }
         }
         SelectionContainer {
             BeaconText(code.trimEnd('\n'), Modifier.horizontalScroll(rememberScrollState()),
@@ -278,11 +279,11 @@ private fun JsonFields(pretty: String) {
                     else -> colors.tertiary
                 }, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace))
             }
-            BeaconTextButton({
+            BeaconCopyAction {
                 val data = if (end == null) value else value + "\n" +
                     lines.subList(i + 1, end + 1).joinToString("\n").removeSuffix(",")
                 copyToClipboard(context, key, data)
-            }) { BeaconText("复制") }
+            }
         }
         visible++
         if (end != null && i in closed) index = end + 1

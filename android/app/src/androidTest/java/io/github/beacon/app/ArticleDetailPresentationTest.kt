@@ -124,12 +124,12 @@ architecture: arm64-v8a
             body = "验证码：092741，五分钟内有效。")
         show(BeaconUiStyle.MIUIX, BeaconThemeMode.LIGHT, code)
         rule.onNodeWithText("092741").assertIsDisplayed()
-        rule.onNodeWithText("复制验证码").assertIsDisplayed()
+        rule.onNodeWithContentDescription("复制验证码").assertIsDisplayed()
         capture("article-MIUIX-code")
         show(BeaconUiStyle.MIUIX, BeaconThemeMode.DARK, code.copy(id = "json", title = "任务结果",
             body = """{"status":"ok","count":3}"""))
         rule.onNodeWithText("JSON").assertIsDisplayed()
-        rule.onNodeWithText("复制").assertHasClickAction()
+        rule.onNodeWithContentDescription("复制").assertHasClickAction()
         capture("article-MIUIX-json")
         show(BeaconUiStyle.MIUIX, BeaconThemeMode.LIGHT, article.copy(id = "scroll", body = article.body.repeat(4)))
         rule.onNodeWithTag("message-detail-body").performTouchInput { swipeUp() }

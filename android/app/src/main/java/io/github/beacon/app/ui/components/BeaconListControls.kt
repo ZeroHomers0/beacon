@@ -244,12 +244,15 @@ fun BeaconPreferenceToggle(
     summary: String,
     checked: Boolean,
     enabled: Boolean = true,
+    icon: ImageVector? = null,
     onCheckedChange: (Boolean) -> Unit,
 ) {
+    val leading: (@Composable () -> Unit)? = icon?.let { image -> { Icon(image, null) } }
     val cardRow = LocalBeaconPreferenceCard.current
     if (miuix()) {
         top.yukonga.miuix.kmp.preference.SwitchPreference(
             title = title, summary = summary.takeIf { it.isNotBlank() },
+            startAction = leading?.let { content -> { Box(Modifier.padding(end = BeaconUiMetrics.Gap16)) { content() } } },
             checked = checked, enabled = enabled, onCheckedChange = { if (enabled) onCheckedChange(it) },
             insideMargin = PaddingValues(horizontal = if (cardRow) BeaconUiMetrics.CardInset else 0.dp,
                 vertical = if (cardRow) BeaconUiMetrics.NavigationVerticalInset else BeaconUiMetrics.FieldVerticalInset),
@@ -261,6 +264,7 @@ fun BeaconPreferenceToggle(
         ListItem(
             headlineContent = { BeaconText(title) },
             supportingContent = summary.takeIf { it.isNotBlank() }?.let { text -> { BeaconText(text) } },
+            leadingContent = leading,
             trailingContent = { Switch(checked, onCheckedChange = null, enabled = enabled,
                 modifier = Modifier.clearAndSetSemantics {}) },
             modifier = Modifier.fillMaxWidth().heightIn(min = BeaconUiMetrics.NavigationMinHeight).clip(preferenceRowShape()).named(title).alpha(if (enabled) 1f else .38f)
