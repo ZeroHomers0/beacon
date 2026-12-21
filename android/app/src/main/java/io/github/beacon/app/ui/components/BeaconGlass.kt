@@ -64,15 +64,20 @@ internal fun BeaconGlassHost(content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun GlassControlGroup(single: Boolean = false, content: @Composable () -> Unit) {
+internal fun Modifier.headerGlassSurface(): Modifier {
     val layer = LocalHeaderLayer.current
     val colors = MaterialTheme.colorScheme
-    val radius = if (single) 22.dp else 24.dp
+    val radius = BeaconUiMetrics.GlassHeaderControlSize / 2
+    return then(
+        if (layer != null) Modifier.glass(layer, GlassShape(radius), tint = colors.surface.copy(alpha = .65f))
+        else Modifier.background(colors.surface, CircleShape)
+    ).border(1.dp, colors.outlineVariant.copy(alpha = .32f), RoundedCornerShape(radius))
+}
+
+@Composable
+internal fun GlassControlGroup(content: @Composable () -> Unit) {
     Box {
-        Box(Modifier.matchParentSize().padding(vertical = BeaconUiMetrics.Gap4, horizontal = BeaconUiMetrics.Gap4)
-            .then(if (layer != null) Modifier.glass(layer, GlassShape(radius), tint = colors.surface.copy(alpha = .65f))
-                else Modifier.background(colors.surface, CircleShape))
-            .border(1.dp, colors.outlineVariant.copy(alpha = .32f), RoundedCornerShape(radius)))
+        Box(Modifier.matchParentSize().headerGlassSurface())
         content()
     }
 }

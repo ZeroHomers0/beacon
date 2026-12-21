@@ -166,10 +166,6 @@ internal fun BeaconTopBarArea(
                                 Box {
                                     BeaconActionIcon(BeaconIcons.More, "消息操作", !busy) { more = true }
                                     BeaconDropdownMenu(more, { more = false }) {
-                                        BeaconDropdownMenuItem({ BeaconText(if (ui.combineSources) "取消合并来源" else "合并连续来源") }) {
-                                            more = false
-                                            ui.combineSources = !ui.combineSources
-                                        }
                                         BeaconDropdownMenuItem({ BeaconText("立即同步") }) {
                                             more = false
                                             actions.transport()

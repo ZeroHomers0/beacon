@@ -138,38 +138,7 @@ private fun MessagesContent(
     val query = source.messageQuery
     val filtered = query.search.isNotBlank() || query.appId.isNotBlank() || query.group.isNotBlank() ||
         query.since > 0 || query.readFilter != MessageReadFilter.ALL
-    val combine = ui?.combineSources == true && !selectionMode
-    var expanded by remember(query, combine) { mutableStateOf(emptySet<MessageKey>()) }
-    val runs = remember(source.messages, combine, calendar) {
-        buildMap<MessageKey, Int> {
-            if (!combine) return@buildMap
-            var i = 0
-            while (i < source.messages.size) {
-                val first = source.messages[i]
-                var end = i + 1
-                while (first.applicationId.isNotEmpty() && end < source.messages.size) {
-                    val next = source.messages[end]
-                    if (next.server != first.server || next.applicationId != first.applicationId ||
-                        MessagePresentation.receivedDate(first, calendar.first) != MessagePresentation.receivedDate(next, calendar.first)) break
-                    end++
-                }
-                if (end > i + 1) put(MessageKey(first.server, first.id), end - i)
-                i = end
-            }
-        }
-    }
-    val runtimeState = remember(source, runs, expanded) {
-        if (runs.isEmpty()) source else {
-            var skip = 0
-            source.copy(messages = source.messages.filter { row ->
-                if (skip > 0) { skip--; false } else {
-                    val key = MessageKey(row.server, row.id)
-                    if (key !in expanded) skip = (runs[key] ?: 1) - 1
-                    true
-                }
-            })
-        }
-    }
+    val runtimeState = source
     val scroll = io.github.beacon.app.ui.components.rememberScopedListState(
         query.toString(), defaultScroll)
     // `rememberScopedListState` may hand back a fresh state after the composition is rebuilt, so
@@ -470,11 +439,6 @@ private fun MessagesContent(
                         }
                         item(key = MessageKey(message.server, message.id), contentType = "message") {
                             val key = MessageKey(message.server, message.id)
-                            runs[key]?.let { size ->
-                                BeaconTextButton({
-                                    expanded = if (key in expanded) expanded - key else expanded + key
-                                }) { BeaconText(if (key in expanded) "收起 $size 条消息" else "展开同一应用的 $size 条消息") }
-                            }
                             MessageItem(
                                 message,
                                 selectionMode,

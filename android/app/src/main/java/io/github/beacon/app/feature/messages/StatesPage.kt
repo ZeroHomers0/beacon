@@ -2,6 +2,8 @@ package io.github.beacon.app.feature.messages
 
 import android.content.Intent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
@@ -121,8 +123,21 @@ internal fun StateListCard(row: JSONObject, pinned: Boolean = false, onPin: (() 
     val status = androidx.compose.ui.res.stringResource(dataStatus.labelResource)
     val preview = remember(row.toString(), dataStatus) { topicListPreview(row, dataStatus) }
     var menu by remember { mutableStateOf(false) }
-    BeaconCard(onClick=onOpen,modifier=Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainerLow)) {
+    val appName = row.optString("application_name")
+    val time = row.optLong("accepted_at_ms").takeIf { it > 0 }?.let { formatMessageTime(it) }.orEmpty()
+    BeaconFeedSurface(Modifier.fillMaxWidth().clip(beaconFeedShape()).clickable(onClick = onOpen)) {
         BeaconListCardColumn {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
+                Box(Modifier.size(20.dp)) {
+                    if (appName.isNotBlank()) SourceAvatar(appName, row.optString("application_id"), 20)
+                    else Icon(BeaconIcons.Topics, null, Modifier.fillMaxSize(), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                BeaconText(appName, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (time.isNotBlank()) BeaconText(time, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
             Row(verticalAlignment = androidx.compose.ui.Alignment.Top) {
                 BeaconText(row.optString("title").ifBlank { row.optString("topic_key") },
                     Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.copy(
@@ -153,11 +168,6 @@ internal fun StateListCard(row: JSONObject, pinned: Boolean = false, onPin: (() 
             }
             Row(Modifier.fillMaxWidth(),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically,
                 horizontalArrangement=Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
-                BeaconText(listOfNotNull(row.optString("application_name").takeIf{it.isNotBlank()},
-                    row.optLong("accepted_at_ms").takeIf{it>0}?.let{formatMessageTime(it)}).joinToString(" · "),
-                    Modifier.weight(1f),style=MaterialTheme.typography.bodySmall.copy(
-                        fontSize=BeaconListText.MetadataSize,lineHeight=BeaconListText.MetadataLineHeight),
-                    color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
                 if (pinned) MessageFilterTag("已置顶")
                 MessageFilterTag(if(row.optBoolean("local_imported"))"离线数据"else status,
                     tone=if(row.optBoolean("local_imported")) BeaconTagTone.NEUTRAL else when(dataStatus) {

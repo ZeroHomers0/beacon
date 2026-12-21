@@ -273,6 +273,37 @@ class BeaconListInteractionTest {
         rule.waitUntil { settings.get() == SettingsScreen.RECEPTION.ordinal }
     }
 
+    @Test fun glassHeaderControlsShareHeightAndSingleIconIsSquare() {
+        var showMore by mutableStateOf(false)
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                BeaconTheme(BeaconUiStyle.MIUIX) {
+                    val behavior = rememberBeaconBarBehavior()
+                    BeaconScaffold(glassHeader = true, topBar = {
+                        BeaconTopBar("消息", compact = true, behavior = behavior, prioritizeTitle = true,
+                            navigationIcon = {
+                                ReceiveModeButton(io.github.beacon.app.domain.model.ReceiveMode.POWER_SAVING,
+                                    "正常", expanded = false, onClick = {})
+                            },
+                            actions = {
+                                BeaconActionIcon(io.github.beacon.app.ui.icons.BeaconIcons.Filter, "筛选测试") {}
+                                if (showMore) BeaconActionIcon(io.github.beacon.app.ui.icons.BeaconIcons.More, "更多测试") {}
+                            },
+                        )
+                    }, bottomBar = {}) { padding -> Box(Modifier.fillMaxSize().padding(padding)) }
+                }
+            }
+        }
+        val receive = rule.onNodeWithContentDescription("接收模式", substring = true)
+        val filter = rule.onNodeWithContentDescription("筛选测试")
+        val icon = filter.fetchSemanticsNode().size
+        assertEquals(icon.width, icon.height)
+        assertEquals(receive.fetchSemanticsNode().size.height, icon.height)
+        rule.runOnIdle { showMore = true }
+        assertEquals(icon, filter.fetchSemanticsNode().size)
+        assertEquals(icon, rule.onNodeWithContentDescription("更多测试").fetchSemanticsNode().size)
+    }
+
     @Test fun receptionSettingsRowsStayEqualAtLargeFont() {
         for (style in BeaconUiStyle.entries) {
             rule.runOnUiThread {

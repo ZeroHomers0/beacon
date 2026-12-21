@@ -33,8 +33,6 @@ import androidx.compose.ui.unit.dp
 import io.github.beacon.app.R
 import io.github.beacon.app.domain.model.ReceiveMode
 import io.github.beacon.app.ui.icons.BeaconIcons
-import top.yukonga.miuix.kmp.glass.glass
-import top.yukonga.miuix.kmp.material.GlassShape
 
 @Composable
 internal fun ReceiveModeButton(
@@ -46,10 +44,9 @@ internal fun ReceiveModeButton(
     paused: Boolean = false,
     connecting: Boolean = false,
 ) {
-    val layer = LocalHeaderLayer.current
     val colors = MaterialTheme.colorScheme
-    val background = if (layer == null) Modifier.background(colors.surfaceContainerHigh, CircleShape)
-        else Modifier.glass(backdrop = layer, shape = GlassShape(BeaconUiMetrics.ReceiveModePillHeight / 2), tint = colors.surface.copy(alpha = .55f))
+    val background = if (LocalGlassHeader.current) Modifier.headerGlassSurface()
+        else Modifier.background(colors.surfaceContainerHigh, CircleShape)
     val description = "接收模式 · ${stringResource(receiveModeTitle(mode))} · $status"
     val presses = remember { MutableInteractionSource() }
     val duration = if (rememberSystemAnimationsEnabled()) 200 else 0
@@ -58,15 +55,13 @@ internal fun ReceiveModeButton(
     Box(
         Modifier.heightIn(min = BeaconUiMetrics.ControlMinHeight).clip(CircleShape)
             .glassPress(presses, enabled = glassEnabled() && duration > 0)
-            // The default ripple is a 48dp circle over the 36dp pill, so the press tint is painted
-            // on the pill itself instead of letting a mismatched shape flash through.
             .clickable(interactionSource = presses, indication = null,
                 role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         Row(
-            Modifier.then(background).heightIn(min = BeaconUiMetrics.ReceiveModePillHeight).padding(start = 10.dp, end = 6.dp)
+            Modifier.height(BeaconUiMetrics.GlassHeaderControlSize).then(background).padding(start = 10.dp, end = 6.dp)
                 .then(
                     if (pressed) Modifier.background(colors.onSurface.copy(alpha = .08f), CircleShape)
                     else Modifier

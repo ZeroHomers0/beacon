@@ -178,7 +178,7 @@ fun BeaconIconButton(
     content: @Composable () -> Unit,
 ) {
     val compact = LocalCompactActions.current
-    val actionModifier = if (compact) modifier.width(48.dp) else modifier
+    val actionModifier = if (compact) modifier.size(BeaconUiMetrics.GlassHeaderControlSize) else modifier
     if (miuix()) {
         if (compact) {
             // Inside a glass control group the circular MIUIX ripple reads as a grey disc that does
@@ -186,7 +186,7 @@ fun BeaconIconButton(
             val interactions = remember { MutableInteractionSource() }
             val glass = glassEnabled()
             Box(
-                actionModifier.height(50.dp).clip(CircleShape)
+                actionModifier.clip(CircleShape)
                     .glassPress(interactions, enabled = enabled && glass)
                     .clickable(interactionSource = interactions,
                         indication = if (glass) null else LocalIndication.current, enabled = enabled,

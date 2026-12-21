@@ -78,7 +78,7 @@ fun BeaconTopBar(
             title = title, expandable = !compact, progressiveBlur = layer != null, backdrop = layer,
             scrollBehavior = if (compact) null else behavior.miuix,
             navigationIcon = {
-                if (prioritizeTitle) navigationIcon() else GlassControlGroup(single = true) {
+                if (prioritizeTitle) navigationIcon() else GlassControlGroup {
                     CompositionLocalProvider(LocalCompactActions provides true, content = navigationIcon)
                 }
             }, actions = groupedActions,

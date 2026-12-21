@@ -146,6 +146,40 @@ internal fun BeaconListCard(
     )
 }
 
+@Composable
+internal fun beaconFeedShape() = if (miuix()) RoundedCornerShape(BeaconUiMetrics.CardRadius)
+    else androidx.compose.ui.graphics.RectangleShape
+
+/** Message and topic rows use the same surface and separator for each style. */
+@Composable
+internal fun BeaconFeedSurface(
+    modifier: Modifier,
+    selected: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val color = when {
+        selected -> scheme.primaryContainer
+        miuix() -> scheme.surfaceContainerLow
+        else -> Color.Transparent
+    }
+    if (miuix()) {
+        BeaconCard(modifier, shape = beaconFeedShape(), colors = CardDefaults.cardColors(containerColor = color)) {
+            content()
+        }
+    } else {
+        Surface(modifier, color = color) {
+            Column {
+                content()
+                androidx.compose.material3.HorizontalDivider(
+                    Modifier.padding(horizontal = BeaconUiMetrics.CardInset),
+                    color = scheme.outlineVariant,
+                )
+            }
+        }
+    }
+}
+
 /** The body of a list card: one inset and one rhythm, even when the card needs its own modifiers. */
 @Composable
 internal fun BeaconListCardColumn(
@@ -449,22 +483,14 @@ fun MessageItem(
     var menu by remember { mutableStateOf(false) }
     val unreadLabel = stringResource(R.string.msg_unread_label)
     val longPressLabel = stringResource(R.string.ui_message_long_press)
-    val cardStyle = miuix()
-    val scheme = MaterialTheme.colorScheme
-    val shape = if (cardStyle) RoundedCornerShape(BeaconUiMetrics.CardRadius)
-        else androidx.compose.ui.graphics.RectangleShape
+    val shape = beaconFeedShape()
     val rowModifier = modifier.fillMaxWidth().clip(shape).combinedClickable(
         enabled = !busy,
         onLongClickLabel = longPressLabel,
         onClick = { if (selectionMode) onSelect(!selected) else onOpen() },
         onLongClick = { if (selectionMode) onSelect(!selected) else menu = true },
     )
-    val containerColor = when {
-        selected -> scheme.primaryContainer
-        cardStyle -> scheme.surfaceContainerLow
-        else -> Color.Transparent
-    }
-    val content: @Composable () -> Unit = {
+    BeaconFeedSurface(rowModifier, selected = selected) {
         BeaconListCardColumn(verticalInset = BeaconUiMetrics.MessageCardVerticalInset) {
             MessageCardFooter(
                 message,
@@ -596,21 +622,7 @@ fun MessageItem(
 
         }
     }
-    if (cardStyle) {
-        BeaconCard(rowModifier, shape = shape, colors = CardDefaults.cardColors(containerColor = containerColor)) {
-            content()
-        }
-    } else {
-        Surface(rowModifier, color = containerColor) {
-            Column {
-                content()
-                androidx.compose.material3.HorizontalDivider(
-                    Modifier.padding(horizontal = BeaconUiMetrics.CardInset),
-                    color = scheme.outlineVariant,
-                )
-            }
-        }
-    }
+
 }
 
 /** Compact metadata labels use neutral surfaces; status meaning is carried by text and tone. */

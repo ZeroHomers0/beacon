@@ -235,7 +235,6 @@ class BeaconUiState(
     var appLabel: String by savedState(handle, "message_app_label", "")
     var group: String by savedState(handle, "message_group", "")
     var since: Long by savedState(handle, "message_since", 0L)
-    var combineSources: Boolean by savedState(handle, "combine_sources", false)
     private var appliedScope = Triple(appId, group, since)
     private var appliedSearch: String = search
     private var appliedReadFilter = readFilter
