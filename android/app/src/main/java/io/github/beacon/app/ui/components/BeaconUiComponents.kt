@@ -259,6 +259,10 @@ fun SettingsGroup(title: String, action: (@Composable () -> Unit)? = null, conte
             SettingsLabel(title, Modifier.weight(1f))
             action()
         }
+        if (!miuix()) {
+            Column(Modifier.fillMaxWidth(), content = content)
+            return@Column
+        }
         BeaconCard(
             Modifier.fillMaxWidth(),
             colors =

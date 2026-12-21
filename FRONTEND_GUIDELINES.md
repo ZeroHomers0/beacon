@@ -272,7 +272,7 @@ MIUIX 搜索框不显示默认占位提示。搜索入口在所有一级页面�
 
 - 操作反馈按风格使用官方SnackbarHost/Snackbar，业务提示控制器继续负责新消息替换旧消息、操作结果回调和状态提示生命周期。
 - 紧凑表单同样使用MIUIX TextField或M3 OutlinedTextField，保留错误、密码转换、键盘和输入避让规则，不另行绘制边框。
-- 普通MIUIX设置导航使用ArrowPreference，普通M3导航使用ListItem；命令、危险、外链及展开行保留各自语义适配。
+- MIUIX设置分组使用圆角卡片与ArrowPreference，M3设置分组使用页面内标题与原生ListItem；命令、危险、外链及展开行保留各自语义适配。
 - MIUIX开关行使用SwitchPreference，接收模式使用官方BasicComponent与RadioButton组合，前导对钩与模式图标垂直居中；M3使用原生Switch/RadioButton组合，整行只触发一次回调。
 - MIUIX 玻璃模式下对话框和操作分别使用 GlassDialog 和 GlassDialogButton，普通下拉使用 GlassDropdownPreference。外观和带色样的选择器使用 GlassBottomSheet，保留色样、选中状态及关闭手势。模式菜单和阅读筛选使用 GlassDropdownPopup，展开时从锚点推出、关闭时收回锚点且不额外放大回弹；其余上下文菜单同样使用 GlassDropdownPopup。关闭玻璃时使用 WindowDialog、WindowDropdownPreference、WindowListPopup。M3 使用原有组件。
 - 普通徽标按风格使用Badge/BadgedBox，多选指示使用官方Checkbox，长按说明按风格使用TooltipBox。
@@ -287,7 +287,7 @@ MIUIX 搜索框不显示默认占位提示。搜索入口在所有一级页面�
 
 MIUIX模式选择项同样使用模式色图标底座，并以主题中性背景标识当前选项。
 
-MIUIX 启用玻璃时，窗口宽度至少 600dp 的消息、数据与设置首页使用 GlassNavigationRail。其余布局共用悬浮底栏，设置首页不显示重复的返回按钮。一级导航依次为消息、数据、设置。数据页可以置顶常用主题。底栏在子页、详情和多选时隐藏。底栏右侧独立圆形搜索按钮在所有一级页常驻，切换 tab 不改变底栏宽度；在设置页点击先回到消息页再展开搜索，取消时清空关键词并保留筛选。MIUIX 玻璃模式下搜索使用 GlassTextField，展开、收起和多选工具栏使用 GlassMotion，尊重系统动画缩放。列表末尾和新消息入口避让底栏，首条内容与刷新指示器避让顶栏。
+MIUIX 启用玻璃时，窗口宽度至少 600dp 的消息、数据与设置首页使用 GlassNavigationRail。窄屏 MIUIX 使用悬浮底栏。M3 使用贴底的原生 NavigationBar，搜索作为栏内独立操作，并使用主题容器色。设置首页不显示重复的返回按钮。一级导航依次为消息、数据、设置。数据页可以置顶常用主题。底栏在子页、详情和多选时隐藏。MIUIX 的圆形搜索按钮和 M3 的栏内搜索操作在所有一级页常驻，切换 tab 不改变底栏宽度；在设置页点击先回到消息页再展开搜索，取消时清空关键词并保留筛选。MIUIX 玻璃模式下搜索使用 GlassTextField，展开、收起和多选工具栏使用 GlassMotion，尊重系统动画缩放。列表末尾和新消息入口避让底栏，首条内容与刷新指示器避让顶栏。
 
 筛选时先停止旧列表惯性，不改变搜索框尺寸。MIUIX设置标题与正文共用官方导航过渡，不在外层叠加标题动画；设置与管理页不显示面包屑。
 

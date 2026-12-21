@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.CircleShape
+import io.github.beacon.app.domain.model.BeaconUiStyle
+import io.github.beacon.app.ui.theme.LocalBeaconUiStyle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -35,7 +37,9 @@ import top.yukonga.miuix.kmp.glass.*
 
 // Keep persisted page ids stable while placing data between messages and settings.
 internal val homeRoutes = listOf(0, 2, 1)
-internal val HomeClearance = GlassNavigationBarDefaults.Height + 28.dp
+internal val HomeClearance: androidx.compose.ui.unit.Dp
+    @Composable get() = if (LocalBeaconUiStyle.current == BeaconUiStyle.MATERIAL3) 80.dp
+        else GlassNavigationBarDefaults.Height + 28.dp
 
 @Composable
 internal fun HomeNavigation(
@@ -44,6 +48,7 @@ internal fun HomeNavigation(
     submit: (String) -> Unit, selection: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
+    val material = LocalBeaconUiStyle.current == BeaconUiStyle.MATERIAL3
     val config = LocalConfiguration.current
     val rail = glass && visible && config.screenWidthDp >= 600
     val railWidth = if (config.screenWidthDp >= 840) 196.dp else 146.dp
@@ -115,8 +120,29 @@ internal fun HomeNavigation(
                 return@Box
             }
         }
+        if (material && !expanded) {
+            NavigationBar(Modifier.align(Alignment.BottomCenter)) {
+                labels.forEachIndexed { index, label ->
+                    NavigationBarItem(
+                        selected = activeTab == index,
+                        onClick = { select(index) },
+                        icon = {
+                            BadgedBox({ if (index == 2 && update) Badge() }) { Icon(icons[index], null) }
+                        },
+                        label = { Text(label) },
+                    )
+                }
+                NavigationBarItem(
+                    selected = false,
+                    onClick = openSearch,
+                    icon = { Icon(BeaconIcons.Search, "搜索消息") },
+                    label = { Text("搜索") },
+                )
+            }
+            return@Box
+        }
         val background = MaterialTheme.colorScheme.background
-        Spacer(
+        if (!material) Spacer(
             Modifier.align(Alignment.BottomCenter).imePadding().fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(Color.Transparent, background.copy(alpha = .82f), background)))
                 .navigationBarsPadding().height(HomeClearance + 20.dp)
@@ -181,7 +207,8 @@ internal fun HomeNavigation(
                                 },
                             )
                         }
-                    } else Surface(Modifier.weight(1f), shape = CircleShape, shadowElevation = 5.dp) {
+                    } else Surface(Modifier.weight(1f), shape = if (material) MaterialTheme.shapes.large else CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = if (material) 0.dp else 5.dp) {
                         Box(Modifier.heightIn(min = diameter).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
                             BeaconSearchBox(query, { if (it.length <= 256) onQuery(it) },
                                 stringResource(R.string.msg_search_hint), Modifier.focusRequester(requester),
