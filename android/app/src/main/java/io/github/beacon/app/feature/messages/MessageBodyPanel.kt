@@ -2,6 +2,9 @@ package io.github.beacon.app.feature.messages
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -69,7 +72,7 @@ internal fun MessageLinkDialog(link: String, onDismiss: () -> Unit) {
 }
 
 @Composable
-fun MessageMediaPanel(metadata: String) {
+fun MessageMediaPanel(metadata: String, loadLabel: String? = null) {
     val iconPixels = with(androidx.compose.ui.platform.LocalDensity.current) { 48.dp.roundToPx() }
     val values = remember(metadata) { runCatching { JSONObject(metadata) }.getOrNull() }
     val image = values?.optString("image").orEmpty()
@@ -85,7 +88,21 @@ fun MessageMediaPanel(metadata: String) {
     ) {
         Box(Modifier.fillMaxSize().clickable(onClickLabel = stringResource(R.string.detail_close_image)) { viewing = false },
             contentAlignment = Alignment.Center) {
-            Image(photo.asImageBitmap(), stringResource(R.string.msg_media_image_description), Modifier.fillMaxSize())
+            var zoom by remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
+            var shift by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+            val transform = rememberTransformableState { _, scale, pan, _ ->
+                zoom = (zoom * scale).coerceIn(1f, 5f)
+                shift = if (zoom == 1f) androidx.compose.ui.geometry.Offset.Zero else shift + pan
+            }
+            Image(photo.asImageBitmap(), stringResource(R.string.msg_media_image_description),
+                Modifier.fillMaxSize().graphicsLayer {
+                    scaleX = zoom
+                    scaleY = zoom
+                    val dx = size.width * (zoom - 1) / 2
+                    val dy = size.height * (zoom - 1) / 2
+                    translationX = shift.x.coerceIn(-dx, dx)
+                    translationY = shift.y.coerceIn(-dy, dy)
+                }.transformable(transform))
             BeaconButton({ viewing = false }, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp)) {
                 BeaconText(stringResource(R.string.detail_close_image))
             }
@@ -105,11 +122,15 @@ fun MessageMediaPanel(metadata: String) {
         hint = ""
     }
     if (image.isNotEmpty() || icon.isNotEmpty()) {
-            BeaconOutlinedButton(
+        if (image.isEmpty() && !requested) BeaconOutlinedButton(
                 onClick = { requested = true; load = true },
                 enabled = !load,
             ) {
-                BeaconText(stringResource(R.string.msg_media_load))
+                BeaconText(when {
+                    load -> loadingText
+                    hint == failedText -> stringResource(R.string.action_retry)
+                    else -> loadLabel ?: stringResource(R.string.msg_media_load)
+                })
             }
         LaunchedEffect(load, metadata) {
             if (load) {
@@ -134,13 +155,14 @@ fun MessageMediaPanel(metadata: String) {
                 load = false
             }
         }
-        if (requested) androidx.compose.material3.Surface(
+        if (requested || image.isNotEmpty()) androidx.compose.material3.Surface(
             modifier = if (image.isNotEmpty()) Modifier.fillMaxWidth().aspectRatio(16f / 9f)
                 else Modifier.fillMaxWidth().height(64.dp),
             shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
             color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
-            Box(contentAlignment = Alignment.Center) {
+            Box(Modifier.then(if (!load && bitmap == null) Modifier.clickable { requested = true; load = true } else Modifier),
+                contentAlignment = Alignment.Center) {
                 bitmap?.let {
                     Image(
                         it.asImageBitmap(),
@@ -157,7 +179,11 @@ fun MessageMediaPanel(metadata: String) {
                     )
                 }
                 if (bitmap == null && avatar == null) BeaconText(
-                    hint.ifBlank { stringResource(R.string.msg_media_load) },
+                    when {
+                        load -> loadingText
+                        hint == failedText -> stringResource(R.string.action_retry)
+                        else -> loadLabel ?: "点按加载图片"
+                    },
                     Modifier.padding(BeaconUiMetrics.CardInset),
                 )
             }

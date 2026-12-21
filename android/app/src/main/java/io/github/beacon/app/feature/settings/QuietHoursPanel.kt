@@ -107,7 +107,7 @@ internal fun QuietHoursPanel(
                     BeaconFilterChip(customDays, { customDays = true },
                         { BeaconText(stringResource(R.string.settings_custom_days)) }, enabled = editable)
                 }
-                ActionFlow {
+                if (customDays) ActionFlow {
                     labels.forEachIndexed { index, label ->
                         val bit = 1 shl index
                         BeaconFilterChip(
@@ -127,9 +127,16 @@ internal fun QuietHoursPanel(
                     onStartChange = { start = it },
                     onEndChange = { end = it },
                 )
-                SettingsOverviewField(stringResource(R.string.settings_time_validation_title),
+                if (!scheduleValid) SettingsOverviewField(stringResource(R.string.settings_time_validation_title),
                     stringResource(if (scheduleValid) R.string.settings_validation_ready else R.string.quiet_invalid),
                     error = !scheduleValid)
+            }
+            if (scheduleOnly) {
+                SettingsPreferences("免打扰") {
+                    BeaconPreferenceToggle(stringResource(R.string.quiet_enable), "", draft.enabled, enabled = editable) {
+                        draft = draft.copy(enabled = it)
+                    }
+                }
             }
             if (scheduleOnly || onSchedule == null) {
                 SettingsSection(stringResource(R.string.settings_time_range_heading)) {

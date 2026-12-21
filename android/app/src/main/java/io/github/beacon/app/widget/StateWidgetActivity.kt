@@ -109,7 +109,8 @@ private fun StateWidgetEditorContent(id:Int, detail:Boolean, source:String?, ide
     LaunchedEffect(sourceIds){if(sourceFilter !in sourceIds)sourceFilter="*"}
     val sourceNames=sourceIds.map{key->if(key=="*")"全部应用"else if(key.isBlank())"未关联应用"else rows.firstOrNull{it.optString("application_id")==key}?.optString("application_name").orEmpty().ifBlank{key}}
     val choices=(rows.filter{!it.optBoolean("_topic_deleted")}.filter{sourceFilter=="*"||it.optString("application_id")==sourceFilter}+listOfNotNull(row)).distinctBy{it.optString("local_source")+":"+it.optString("local_identity")}
-    var moreSettings by rememberSaveable{mutableStateOf(false)}
+    var section by rememberSaveable { mutableIntStateOf(0) }
+    var compactPreview by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable{mutableStateOf(!detail)}
     val defaultFormat=remember{requestedFormat?:WidgetInstances.format(context,id).name}
     val formatName=config.optString("format",defaultFormat)
@@ -177,7 +178,7 @@ private fun StateWidgetEditorContent(id:Int, detail:Boolean, source:String?, ide
         BeaconTopBar(if(editing)"小组件设置"else"内容详情",false,bar,
             navigationIcon={BeaconIconButton(onClick={back()}){Icon(BeaconIcons.Back,"返回")}},
             actions={if(editing){
-                BeaconIconButton(onClick={scope.launch{scroll.animateScrollToItem(0)}}){Icon(BeaconIcons.Info,"查看预览")}
+                BeaconIconButton(onClick={compactPreview=false;scope.launch{scroll.animateScrollToItem(0)}}){Icon(BeaconIcons.Widget,"查看预览")}
                 if(existing)BeaconSaveAction("保存设置",dirty,saving,!saving&&error==null&&dirty,save)
                 else BeaconActionIcon(BeaconIcons.Info,"桌面添加说明",onClick={feedback="请长按桌面空白处，从小组件列表选择 Beacon。"})
             }})
@@ -192,8 +193,18 @@ private fun StateWidgetEditorContent(id:Int, detail:Boolean, source:String?, ide
                 top=BeaconUiMetrics.PageTopInset + if (underTopBar) padding.calculateTopPadding() else 0.dp,
                 bottom=BeaconUiMetrics.PageBottomInset)) {
             if(editing){
-                item { WidgetPreview(row,JSONObject(config.toString()).put("format",format.name).put("_offline",!WidgetHealth.online(context)),previewSize,existing,format,error) }
-                item { SettingsGroup("数据主题"){
+                item {
+                    if (!compactPreview) WidgetPreview(row,JSONObject(config.toString()).put("format",format.name).put("_offline",!WidgetHealth.online(context)),previewSize,existing,format,error)
+                    BeaconTextButton({ compactPreview = !compactPreview }) {
+                        BeaconText(if (compactPreview) error ?: "展开桌面预览" else "收起预览")
+                    }
+                }
+                item {
+                    BeaconListSwitch(listOf("内容", "样式", "行为"),
+                        listOf(BeaconIcons.Topics, BeaconIcons.Palette, BeaconIcons.Tune),
+                        section, enabled = row != null, onSelected = { section = it })
+                }
+                if (section == 0 || row == null) item { SettingsGroup("数据主题"){
                     if(!existing)BeaconDropdownPreference("组件规格",WidgetFormat.entries.map{it.label},format.ordinal,settingsRow=true,icon=BeaconIcons.Applications){index->update{it.put("format",WidgetFormat.entries[index].name)}}
                     if(sourceIds.size>2)BeaconDropdownPreference("发送应用",sourceNames,sourceIds.indexOf(sourceFilter).coerceAtLeast(0),settingsRow=true,icon=BeaconIcons.Applications){index->sourceFilter=sourceIds[index]}
                     BeaconDropdownPreference("数据主题",choices.map{it.optString("title").ifBlank{it.optString("topic_key")}+" · "+(if(it.optString("application_id").isBlank())"未关联应用"else it.optString("application_name").ifBlank{it.optString("application_id")})},choices.indexOf(row),enabled=choices.isNotEmpty(),settingsRow=true,icon=BeaconIcons.Topics){index->
@@ -214,25 +225,27 @@ private fun StateWidgetEditorContent(id:Int, detail:Boolean, source:String?, ide
                     }
                 }}
                 if(row!=null){
-                    if(!row.optBoolean("_waiting"))item { WidgetMetricSelector(row,WidgetConfigRules.resolved(row,config)){next->draft=next.toString()} }
+                    if(section == 0 && !row.optBoolean("_waiting"))item { WidgetMetricSelector(row,WidgetConfigRules.resolved(row,config)){next->draft=next.toString()} }
+                    if (section == 1) {
                     if(row.optBoolean("_waiting"))item{SettingsGroup(androidx.compose.ui.res.stringResource(io.github.beacon.app.R.string.widget_display_style)){Column(Modifier.padding(BeaconUiMetrics.CardInset)){SettingsHint("收到数据后自动匹配样式。")}}}
                     else item { WidgetTemplateSelector(row,WidgetConfigRules.resolved(row,config),previewSize){value->update{val suggested=WidgetConfigRules.resolved(row,it);it.put("template",value);if(!it.has("metrics"))it.put("metrics",suggested.optJSONArray("metrics")?:JSONArray(WidgetConfigRules.defaults(row,it).map{block->block.optString("id")}))}} }
                     item { WidgetSimpleAppearance(row,config){next->draft=next.toString()} }
-                    item { BeaconCard(Modifier.fillMaxWidth()){
-                        SettingsRow("更多设置","名称、排版、点击行为与刷新",BeaconIcons.Tune,iconTint=MaterialTheme.colorScheme.onSurface,
-                            onClick={moreSettings=!moreSettings},expanded=moreSettings)
-                    }}
-                    if(moreSettings){
+                    }
+                    if (section == 0) {
                     item { SettingsGroup("名称与标题") { Column(Modifier.padding(BeaconUiMetrics.CardInset)){
                         BeaconTextField(config.optString("instance_name"),{value->update{it.put("instance_name",WidgetTextLimits.cap(value,24))}},Modifier.fillMaxWidth(),label={BeaconText("组件名称")},labelText="组件名称",singleLine=true,placeholder="仅在管理页显示")
                         BeaconTextField(config.optString("title"),{value->update{it.put("title",if(value.codePointCount(0,value.length)>12)value.substring(0,value.offsetByCodePoints(0,12))else value)}},Modifier.fillMaxWidth(),label={BeaconText("桌面标题")},labelText="桌面标题",singleLine=true,placeholder="留空使用主题名称")
                         SettingsHint("桌面标题最多12字，留空使用主题名称。")
                     }}}
+                    }
+                    if (section == 1) {
                     if(!row.optBoolean("_waiting") && WidgetConfigRules.resolved(row,config).optString("template")=="text_list")
                         item { WidgetListSettings(WidgetConfigRules.resolved(row,config)){next->draft=next.toString()} }
                     if(!row.optBoolean("_waiting"))item { WidgetTuningSettings(WidgetConfigRules.resolved(row,config)){next->draft=next.toString()} }
                     if(!row.optBoolean("_waiting") && WidgetConfigRules.resolved(row,config).optString("template") !in listOf("text","countdown"))
                         item { WidgetMoreSettings(row,WidgetConfigRules.resolved(row,config)){next->draft=next.toString()} }
+                    }
+                    if (section == 2) {
                     item { WidgetDisplaySettings(row,config){next->draft=next.toString()} }
                     item { SettingsGroup(androidx.compose.ui.res.stringResource(io.github.beacon.app.R.string.widget_update_hints)){
                         BeaconDropdownPreference("刷新策略",listOf("及时 · 约5秒","均衡 · 任务约5秒，其他约15秒","省电 · 约1分钟"),listOf("fast","balanced","economy").indexOf(config.optString("refresh","balanced")).coerceAtLeast(0),settingsRow=true,icon=BeaconIcons.Sync){index->update{it.put("refresh",listOf("fast","balanced","economy")[index])}}

@@ -91,6 +91,10 @@ fun BeaconTimePreference(
         if (miuix()) {
             var hour by rememberSaveable { mutableIntStateOf(minute / 60) }
             var selectedMinute by rememberSaveable { mutableIntStateOf(minute % 60) }
+            val pickerStyle = MaterialTheme.typography.headlineMedium
+            val itemHeight = with(androidx.compose.ui.platform.LocalDensity.current) {
+                maxOf(48.dp, pickerStyle.fontSize.toDp() * 1.4f + BeaconUiMetrics.Gap8)
+            }
             val hourLabel = stringResource(R.string.time_picker_hour)
             val minuteLabel = stringResource(R.string.time_picker_minute)
             val colors = NumberPickerDefaults.colors(
@@ -103,7 +107,7 @@ fun BeaconTimePreference(
                 text = {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Surface(
-                            Modifier.fillMaxWidth().height(48.dp),
+                            Modifier.fillMaxWidth().height(itemHeight),
                             shape = RoundedCornerShape(12.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         ) {}
@@ -120,7 +124,7 @@ fun BeaconTimePreference(
                                 wrapAround = true,
                                 visibleItemCount = 3,
                                 colors = colors,
-                                itemHeight = 48.dp,
+                                itemHeight = itemHeight,
                                 textStyle = MaterialTheme.typography.headlineMedium,
                                 modifier = Modifier.weight(1f).semantics { contentDescription = hourLabel },
                             )
@@ -133,7 +137,7 @@ fun BeaconTimePreference(
                                 wrapAround = true,
                                 visibleItemCount = 3,
                                 colors = colors,
-                                itemHeight = 48.dp,
+                                itemHeight = itemHeight,
                                 textStyle = MaterialTheme.typography.headlineMedium,
                                 modifier = Modifier.weight(1f).semantics { contentDescription = minuteLabel },
                             )

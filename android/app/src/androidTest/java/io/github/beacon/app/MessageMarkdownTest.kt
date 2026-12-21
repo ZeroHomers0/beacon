@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
@@ -58,6 +59,14 @@ class MessageMarkdownTest {
     private fun rendered(): TextView? = textViews(rule.activity.window.decorView)
         .firstOrNull { it.text is Spanned && it.text.contains("青龙任务报告") }
 
+    private fun reportLink(): Pair<TextView, ClickableSpan> {
+        val links = textViews(rule.activity.window.decorView).flatMap { view ->
+            val text = view.text as? Spanned ?: return@flatMap emptyList()
+            text.getSpans(0, text.length, ClickableSpan::class.java).map { view to it }
+        }
+        return links.single()
+    }
+
     private fun check(style: BeaconUiStyle, mode: BeaconThemeMode = BeaconThemeMode.LIGHT) {
         rule.runOnUiThread {
             rule.activity.setContent {
@@ -87,16 +96,13 @@ class MessageMarkdownTest {
             val view = rendered()!!
             assertTrue(view.isTextSelectable)
             assertFalse(view.text.contains("**"))
-            assertTrue(view.text.contains("a_b * x"))
-            val text = view.text as Spanned
-            val spans = text.getSpans(0, text.length, ClickableSpan::class.java)
-            assertEquals(1, spans.size)
-            spans.single().onClick(view)
+            val (owner, link) = reportLink()
+            link.onClick(owner)
         }
+        rule.onNodeWithText("echo \"a_b * x\"").assertExists()
         rule.onNodeWithText("https://example.com/report").assertIsDisplayed()
         rule.onNodeWithText(rule.activity.getString(R.string.action_cancel)).performClick()
-        // Pictures are inline now, so a body picture is no longer followed by a "load image" button.
-        rule.onNodeWithText("加载图片：任务截图").assertDoesNotExist()
+        rule.onNodeWithText("加载图片：任务截图").assertHasClickAction()
         rule.mainClock.advanceTimeBy(1000)
         rule.waitForIdle()
         // Capture the actual AndroidView as well as Compose content.
@@ -128,15 +134,13 @@ class MessageMarkdownTest {
         check(BeaconUiStyle.MATERIAL3)
         lateinit var previous: ClickableSpan
         rule.runOnUiThread {
-            val text = rendered()!!.text as Spanned
-            previous = text.getSpans(0, text.length, ClickableSpan::class.java).single()
+            previous = reportLink().second
             rule.activity.setContent { androidx.compose.material3.Text("closed") }
         }
         rule.waitForIdle()
         check(BeaconUiStyle.MIUIX, BeaconThemeMode.DARK)
         rule.runOnUiThread {
-            val text = rendered()!!.text as Spanned
-            assertNotSame(previous, text.getSpans(0, text.length, ClickableSpan::class.java).single())
+            assertNotSame(previous, reportLink().second)
         }
     }
 
@@ -155,7 +159,8 @@ class MessageMarkdownTest {
             assertTrue(summary.contains("执行成功"))
             assertFalse(summary.contains("**"))
             assertFalse(summary.contains("https://example.com/report"))
-            assertEquals(summary, notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+            assertTrue(summary.contains('\n'))
+            assertEquals(summary.replace(Regex("\\s+"), " "), notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
         } finally { manager.cancel(tag, 100) }
     }
 }

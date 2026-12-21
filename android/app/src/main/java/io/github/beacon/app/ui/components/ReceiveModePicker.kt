@@ -44,6 +44,7 @@ internal fun ReceiveModeButton(
     onClick: () -> Unit,
     serverIssue: Boolean = false,
     paused: Boolean = false,
+    connecting: Boolean = false,
 ) {
     val layer = LocalHeaderLayer.current
     val colors = MaterialTheme.colorScheme
@@ -81,6 +82,12 @@ internal fun ReceiveModeButton(
                     Box {
                         Icon(receiveModeIcon(current), null, Modifier.size(18.dp),
                             tint = if (paused && !serverIssue) colors.onSurfaceVariant else receiveModeColor(current))
+                        if (connecting && !serverIssue) Box(
+                            Modifier.align(Alignment.TopEnd).offset(2.dp, (-2).dp)
+                                .size(9.dp).background(colors.surface, CircleShape).padding(1.dp)
+                                .background(colors.primary, CircleShape).padding(2.dp)
+                                .background(colors.surface, CircleShape)
+                        )
                         if (serverIssue) Box(Modifier.align(Alignment.TopEnd).offset(2.dp, (-2).dp)
                             .size(8.dp).background(colors.surface, CircleShape).padding(1.dp)
                             .background(colors.error, CircleShape))
@@ -112,6 +119,7 @@ internal fun ReceiveModePicker(
     onExpand: (Boolean) -> Unit,
     onSelect: (ReceiveMode) -> Unit,
     onSettings: (SettingsScreen) -> Unit,
+    connecting: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val haptic = LocalHapticFeedback.current
@@ -119,7 +127,7 @@ internal fun ReceiveModePicker(
         var anchorBounds by remember { mutableStateOf(Rect.Zero) }
         val themed = glassEnabled()
         val trigger: @Composable () -> Unit = {
-            ReceiveModeButton(mode, status, expanded, { onExpand(!expanded) }, serverIssue, paused)
+            ReceiveModeButton(mode, status, expanded, { onExpand(!expanded) }, serverIssue, paused, connecting)
         }
         Box(Modifier.onGloballyPositioned {
             anchorBounds = it.boundsInWindow()

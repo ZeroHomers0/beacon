@@ -42,6 +42,18 @@ object MessageQuerySql {
             clauses += "server=?"
             args += query.serverId
         }
+        if (query.since > 0) {
+            clauses += "received>=?"
+            args += query.since.toString()
+        }
+        if (query.appId.isNotEmpty()) {
+            clauses += "application_id=?"
+            args += query.appId
+        }
+        if (query.group.isNotEmpty()) {
+            clauses += "message_group=?"
+            args += query.group
+        }
         // `group:` and `app:` are the same column filters as the chip row, just typed as text.
         with(query.groupFilter) {
             if (isNotEmpty()) {

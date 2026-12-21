@@ -33,8 +33,9 @@ fun MessageMenuItems(
     onShare?.let { action ->
         BeaconDropdownMenuItem({ BeaconText(stringResource(R.string.message_share)) }, action)
     }
+    androidx.compose.material3.HorizontalDivider()
     onRemind?.let { action ->
         BeaconDropdownMenuItem({ BeaconText(stringResource(R.string.message_remind)) }, action)
     }
-    BeaconDropdownMenuItem({ BeaconText(stringResource(R.string.action_delete_message)) }, onDelete)
+    BeaconDropdownMenuItem({ BeaconText(stringResource(R.string.action_delete_message), color = androidx.compose.material3.MaterialTheme.colorScheme.error) }, onDelete)
 }

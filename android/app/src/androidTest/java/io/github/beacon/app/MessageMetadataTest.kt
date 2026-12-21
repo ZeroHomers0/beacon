@@ -25,6 +25,19 @@ class MessageMetadataTest {
     }
     private fun message(id: String, group: String, app: String = "a".repeat(64)) = IncomingMessage("server", id, "build complete", "body", 1000, 2000, applicationId = app, applicationName = "自动构建", group = group, expiresAtMs = 60000)
 
+    @Test fun combinedFiltersUseReceivedTimeAndExactSource() = withContext { context ->
+        RuntimeMessageStore(context).use { store ->
+            store.save(message("match", "NAS"))
+            store.save(message("group", "NAS2"))
+            store.save(message("app", "NAS", "b".repeat(64)))
+            val received = store.detail("server", "match")!!.receivedAtMs
+            val query = MessageQuery("build", appId = "a".repeat(64), group = "NAS", since = received)
+            assertTrue(store.page(query.copy(since = received + 1)).items.isEmpty())
+            assertEquals(listOf("match"), store.page(query).items.map { it.id })
+            assertTrue(store.page(query.copy(search = "absent")).items.isEmpty())
+        }
+    }
+
     @Test fun metadataSurvivesStorageArchiveAndExactFiltering() = withContext { context ->
         RuntimeMessageStore(context).use { store ->
             val one = message("one", "NAS' OR 1=1 --")
@@ -63,8 +76,7 @@ class MessageMetadataTest {
         val original = message("one", "CI")
         val parcel = Parcel.obtain()
         try {
-            val write = RuntimeProbeService::class.java.getDeclaredMethod("writeMessage", Parcel::class.java, IncomingMessage::class.java).apply { isAccessible = true }
-            write.invoke(RuntimeProbeService(), parcel, original)
+            RuntimeProbeService().writeMessage(parcel, original)
             parcel.setDataPosition(0)
             assertEquals(original, parcel.readMessage())
             assertEquals(0, parcel.dataAvail())

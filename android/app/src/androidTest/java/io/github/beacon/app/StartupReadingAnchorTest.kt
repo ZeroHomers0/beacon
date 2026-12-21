@@ -60,6 +60,23 @@ class StartupReadingAnchorTest {
             }
             await("changed revision settled") { repository.state.value.deliveryRevision != -1L && !repository.state.value.messageBusy }
             assertEquals(anchor.id, repository.state.value.messages.first().id)
+            assertEquals(0L, repository.state.value.newMessageCount)
+            main {
+                repository.close()
+                repository = RuntimeRepository().also {
+                    it.restoreList("Anchor", io.github.beacon.app.domain.model.MessageReadFilter.UNREAD, anchor, MessageKey(server, "message-44"))
+                    it.start(context)
+                }
+            }
+            await("fresh repository loads the filtered, anchored first page") {
+                repository.state.value.messagesLoaded && !repository.state.value.messageBusy
+            }
+            val restored = repository.state.value
+            assertEquals("Anchor", restored.messageQuery.search)
+            assertEquals(io.github.beacon.app.domain.model.MessageReadFilter.UNREAD, restored.messageQuery.readFilter)
+            assertEquals(anchor.id, restored.messages.first().id)
+            assertEquals(server, restored.messages.first().server)
+            assertTrue(restored.anchoredHistory)
         } finally {
             main { repository.close() }
         }

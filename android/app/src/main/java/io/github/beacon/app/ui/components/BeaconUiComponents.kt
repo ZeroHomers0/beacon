@@ -2,6 +2,8 @@
 
 package io.github.beacon.app.ui.components
 
+import top.yukonga.miuix.kmp.basic.verticalScrollBar
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -41,6 +43,7 @@ import io.github.beacon.app.ui.icons.BeaconIcons
  */
 enum class SettingsScreen(val titleRes: Int) {
     HOME(R.string.ui_nav_settings_title),
+    DEVELOPER(R.string.developer_tools),
     CONNECTION(R.string.ui_v2_server_config_title),
     RECEPTION(R.string.settings_reception_page_title),
     NOTIFICATIONS(R.string.settings_notifications_section_title),
@@ -289,7 +292,7 @@ fun BeaconSettingsList(
 ) {
     LazyColumn(
         state = state,
-        modifier = modifier.imePadding().testTag(listTag),
+        modifier = modifier.imePadding().testTag(listTag).readingScroll(state),
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(itemSpacing),
         content = content,
@@ -436,6 +439,7 @@ fun MessageItem(
     onRemind: (() -> Unit)? = null,
     onFilterGroup: (() -> Unit)? = null,
     onFilterApplication: (() -> Unit)? = null,
+    highlight: String = "",
 ) {
     var menu by remember { mutableStateOf(false) }
     val unreadLabel = stringResource(R.string.msg_unread_label)
@@ -450,7 +454,7 @@ fun MessageItem(
                     onLongClickLabel = longPressLabel,
                     onClick = { if (selectionMode) onSelect(!selected) else onOpen() },
                     onLongClick = {
-                        onLongPress()
+                        if (selectionMode) onSelect(!selected) else menu = true
                     },
                 ),
         shape = RoundedCornerShape(BeaconUiMetrics.CardRadius),
@@ -462,6 +466,13 @@ fun MessageItem(
             ),
     ) {
         BeaconListCardColumn(verticalInset = BeaconUiMetrics.MessageCardVerticalInset) {
+            MessageCardFooter(
+                message,
+                busy,
+                selectionMode,
+                onFilterApplication,
+                onFilterGroup,
+            )
             // Top-aligned, and the trailing controls are pinned to the height of one title line:
             // the action belongs to the first line of the title, so it must not travel down when
             // the title wraps to two.
@@ -473,15 +484,16 @@ fun MessageItem(
                     Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap2),
                 ) {
-                    BeaconText(
+                    MessageMatch(highlight,
                         message.title.ifBlank { stringResource(R.string.msg_untitled_message) },
                         style =
                             MaterialTheme.typography.titleMedium.copy(
                                 fontSize = BeaconListText.TitleSize,
                                 lineHeight = BeaconListText.TitleLineHeight,
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                fontWeight = if (message.isRead) androidx.compose.ui.text.font.FontWeight.Medium
+                                    else androidx.compose.ui.text.font.FontWeight.Bold,
                             ),
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = if (message.isRead) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -514,9 +526,11 @@ fun MessageItem(
                                     BeaconIcons.More,
                                     stringResource(R.string.ui_message_more_action),
                                     Modifier.size(BeaconUiMetrics.MessageCardActionIconSize),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .7f),
                                 )
                             }
                             BeaconDropdownMenu(menu && !busy, { menu = false }) {
+                                BeaconDropdownMenuItem({ BeaconText("多选") }) { menu = false; onLongPress() }
                                 MessageMenuItems(
                                     message.isRead,
                                     onShare =
@@ -551,7 +565,7 @@ fun MessageItem(
                     }
             }
             if (message.subtitle.isNotBlank())
-                BeaconText(
+                MessageMatch(highlight,
                     message.subtitle,
                     style =
                         MaterialTheme.typography.titleSmall.copy(
@@ -565,9 +579,19 @@ fun MessageItem(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-            if (message.body.isNotBlank()) BeaconText(
+            val code = remember(message.title, message.body) {
+                io.github.beacon.app.feature.messages.verificationCode(message.title, message.body)
+            }
+            if (code != null && !selectionMode) {
+                io.github.beacon.app.feature.messages.ArticleCode(code)
+            } else if (message.body.isNotBlank()) MessageMatch(highlight,
                 remember(message.body) {
-                    io.github.beacon.app.domain.policy.MessageMarkdown.summary(message.body)
+                    val text = io.github.beacon.app.domain.policy.MessageMarkdown.summary(message.body)
+                    when {
+                        message.body.contains("![") && message.body.contains("](https://") -> "图片 · $text"
+                        message.body.trimStart().startsWith("{") && message.body.trimEnd().endsWith("}") -> "JSON · $text"
+                        else -> text
+                    }
                 },
                 style =
                     MaterialTheme.typography.bodyMedium.copy(
@@ -578,13 +602,7 @@ fun MessageItem(
                 maxLines = BeaconListText.PreviewLines,
                 overflow = TextOverflow.Ellipsis,
             )
-            MessageCardFooter(
-                message,
-                busy,
-                selectionMode,
-                onFilterApplication,
-                onFilterGroup,
-            )
+
         }
     }
 }
@@ -649,3 +667,36 @@ internal fun MessageFilterTag(
         }
     }
 }
+
+@Composable
+private fun MessageMatch(
+    query: String,
+    text: String,
+    style: androidx.compose.ui.text.TextStyle,
+    color: androidx.compose.ui.graphics.Color,
+    maxLines: Int,
+    overflow: TextOverflow,
+) {
+    val term = query.trim()
+    if (term.isEmpty() || term.startsWith("app:") || term.startsWith("group:") || !text.contains(term, true)) {
+        BeaconText(text, color = color, style = style, maxLines = maxLines, overflow = overflow)
+        return
+    }
+    val colors = MaterialTheme.colorScheme
+    val marked = remember(text, term, colors) {
+        androidx.compose.ui.text.buildAnnotatedString {
+            append(text)
+            var start = text.indexOf(term, ignoreCase = true)
+            while (start >= 0) {
+                addStyle(androidx.compose.ui.text.SpanStyle(color = colors.onPrimaryContainer,
+                    background = colors.primaryContainer), start, start + term.length)
+                start = text.indexOf(term, start + term.length, ignoreCase = true)
+            }
+        }
+    }
+    androidx.compose.material3.Text(marked, color = color, style = style, maxLines = maxLines, overflow = overflow)
+}
+
+@Composable
+internal fun Modifier.readingScroll(state: androidx.compose.foundation.gestures.ScrollableState): Modifier =
+    if (miuix()) verticalScrollBar(state).scrollEndHaptic() else this

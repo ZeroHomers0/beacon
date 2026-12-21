@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -37,11 +36,8 @@ import io.github.beacon.app.ui.components.BeaconUiMetrics
 import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.Markwon
 import io.noties.markwon.MarkwonConfiguration
-import io.noties.markwon.MarkwonSpansFactory
 import io.noties.markwon.MarkwonVisitor
 import io.noties.markwon.core.MarkwonTheme
-import io.noties.markwon.image.AsyncDrawableScheduler
-import io.noties.markwon.image.ImageSpanFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.commonmark.node.HtmlBlock
@@ -53,6 +49,8 @@ private data class RenderedBody(
     val links: List<String>,
     val bareLinks: List<String>,
     val failed: Boolean = false,
+    val pictures: List<Pair<String, String>> = emptyList(),
+    val parts: List<Pair<Spanned?, org.commonmark.node.FencedCodeBlock?>> = emptyList(),
 )
 
 /**
@@ -89,14 +87,13 @@ internal fun MessageMarkdownBody(body: String, raw: Boolean, modifier: Modifier 
     // Markwon bakes colours into the spans it creates, so the instance — and therefore the rendered
     // text — has to be rebuilt when the scheme flips.
     val darker = scheme.surface.luminance() < .5f
-    val (markwon, images) = remember(context, resources, darker) {
+    val markwon = remember(context, resources, darker) {
         val metrics = resources.displayMetrics
         fun px(value: Dp) = (value.value * metrics.density).toInt()
         fun textPx(value: TextUnit) =
             TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, value.value, metrics).toInt()
         val codeBackground = scheme.onSurface.copy(alpha = .06f).compositeOver(scheme.surfaceContainerLow)
-        val loader = MessageMarkdownImageLoader(resources)
-        val built = Markwon.builder(context)
+        Markwon.builder(context)
             .usePlugin(object : AbstractMarkwonPlugin() {
                 override fun configureTheme(builder: MarkwonTheme.Builder) {
                     builder.headingTextSizeMultipliers(BeaconDetailText.HeadingMultipliers.copyOf())
@@ -112,14 +109,6 @@ internal fun MessageMarkdownBody(body: String, raw: Boolean, modifier: Modifier 
 
                 override fun configureConfiguration(builder: MarkwonConfiguration.Builder) {
                     builder.linkResolver { _, link -> onLink(link) }
-                    builder.asyncDrawableLoader(loader)
-                }
-
-                override fun configureSpansFactory(builder: MarkwonSpansFactory.Builder) {
-                    // CorePlugin drops an Image node entirely when no factory is registered for it,
-                    // so the picture used to survive only as its alt text down in a media panel.
-                    // This is what puts it back where the author wrote it.
-                    builder.setFactory(Image::class.java, ImageSpanFactory())
                 }
 
                 override fun configureVisitor(builder: MarkwonVisitor.Builder) {
@@ -134,22 +123,8 @@ internal fun MessageMarkdownBody(body: String, raw: Boolean, modifier: Modifier 
                     }
                 }
 
-                // Inline pictures load only while the view is attached. Markwon 4.6.2 ships the
-                // scheduler but no plugin that drives it, so the two ends are wired by hand.
-                override fun beforeSetText(textView: TextView, markdown: Spanned) {
-                    AsyncDrawableScheduler.unschedule(textView)
-                }
-
-                override fun afterSetText(textView: TextView) {
-                    AsyncDrawableScheduler.schedule(textView)
-                }
             })
             .build()
-        built to loader
-    }
-    // A body that leaves the screen must not keep downloading in the background.
-    DisposableEffect(images) {
-        onDispose { images.release() }
     }
     // Parsing and rendering a full 64 KiB body happens only here, off the UI thread.
     val rendered by produceState<RenderedBody?>(null, body, markwon) {
@@ -157,10 +132,46 @@ internal fun MessageMarkdownBody(body: String, raw: Boolean, modifier: Modifier 
         value = withContext(Dispatchers.Default) {
             runCatching {
                 val document = messageMarkdownDocuments.get(body)
+                val pictures = document.render { root ->
+                    val found = linkedMapOf<String, String>()
+                    val pending = java.util.ArrayDeque<org.commonmark.node.Node>()
+                    pending.add(root)
+                    while (pending.isNotEmpty() && found.size < 5) {
+                        val node = pending.removeLast()
+                        if (node is Image) {
+                            val url = MessageMarkdown.webUrl(node.destination)
+                            if (url != null && url.startsWith("https://", true)) {
+                                val alt = (node.firstChild as? org.commonmark.node.Text)?.literal.orEmpty()
+                                found.putIfAbsent(url, alt.take(32))
+                            }
+                        }
+                        var child = node.lastChild
+                        while (child != null) {
+                            pending.add(child)
+                            child = child.previous
+                        }
+                    }
+                    found.toList()
+                }
+                val parts = document.render { root ->
+                    val blocks = generateSequence(root.firstChild) { it.next }.toList()
+                    if (blocks.size <= 80 && blocks.any { it is org.commonmark.node.FencedCodeBlock }) {
+                        blocks.map { node ->
+                            if (node is org.commonmark.node.FencedCodeBlock) null to node
+                            else {
+                                // Markwon appends paragraph spacing for siblings; the Column owns that gap.
+                                val span = markwon.render(node)
+                                val end = span.indexOfLast { it != '\n' } + 1
+                                SpannableString(span.subSequence(0, end)) to null
+                            }
+                        }
+                    } else emptyList()
+                }
                 RenderedBody(
-                    document.render { markwon.render(it) },
+                    if (parts.isEmpty()) document.render { markwon.render(it) } else SpannableString(""),
                     document.links,
                     document.bareLinks,
+                    parts = parts, pictures = pictures,
                 )
             }.getOrElse {
                 RenderedBody(SpannableString(body), emptyList(), emptyList(), failed = true)
@@ -190,27 +201,38 @@ internal fun MessageMarkdownBody(body: String, raw: Boolean, modifier: Modifier 
                 val density = LocalDensity.current
                 val textSize = with(density) { BeaconDetailText.BodySize.toPx() }
                 val lineHeight = with(density) { BeaconDetailText.BodyLineHeight.toPx() }
-                AndroidView(
-                    modifier = Modifier.fillMaxWidth(),
-                    factory = { TextView(it).apply { setTextIsSelectable(true); setPadding(0, 0, 0, 0) } },
-                    update = { view ->
-                        view.setTextColor(textColor)
-                        view.setLinkTextColor(linkColor)
-                        view.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize)
-                        // A TextView has no line-height property, only extra leading on top of the
-                        // font's own metrics, so the wanted height is turned into a lead at the
-                        // current size. Doing it here — rather than with a multiplier — keeps the
-                        // rhythm [BeaconDetailText.BodyLineHeight] promises whatever the font is.
-                        val metrics = view.paint.fontMetrics
-                        view.setLineSpacing(lineHeight - (metrics.descent - metrics.ascent), 1f)
-                        if (view.tag !== result.text) {
-                            markwon.setParsedMarkdown(view, result.text)
-                            view.tag = result.text
-                        }
-                    },
-                )
+                for ((part, code) in result.parts.ifEmpty { listOf(result.text to null) }) {
+                    if (code != null) {
+                        CodeBlock(code.literal, code.info.orEmpty())
+                        continue
+                    }
+                    val renderedText = requireNotNull(part)
+                    AndroidView(
+                        modifier = Modifier.fillMaxWidth(),
+                        factory = { TextView(it).apply { setTextIsSelectable(true); setPadding(0, 0, 0, 0) } },
+                        update = { view ->
+                            view.setTextColor(textColor)
+                            view.setLinkTextColor(linkColor)
+                            view.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize)
+                            // A TextView has no line-height property, only extra leading on top of the
+                            // font's own metrics, so the wanted height is turned into a lead at the
+                            // current size. Doing it here — rather than with a multiplier — keeps the
+                            // rhythm [BeaconDetailText.BodyLineHeight] promises whatever the font is.
+                            val metrics = view.paint.fontMetrics
+                            view.setLineSpacing(lineHeight - (metrics.descent - metrics.ascent), 1f)
+                            if (view.tag !== renderedText) {
+                                markwon.setParsedMarkdown(view, renderedText)
+                                view.tag = renderedText
+                            }
+                        },
+                    )
+                }
             }
         }
+    }
+    if (!showingSource) result?.pictures?.forEachIndexed { index, (url, alt) ->
+        MessageMediaPanel(remember(url) { org.json.JSONObject().put("image", url).toString() },
+            "加载图片：" + alt.ifBlank { (index + 1).toString() })
     }
     result?.let { MessageLinksPanel(if (raw) it.links else it.bareLinks) }
     selectedLink?.let { link -> MessageLinkDialog(link) { selectedLink = null } }

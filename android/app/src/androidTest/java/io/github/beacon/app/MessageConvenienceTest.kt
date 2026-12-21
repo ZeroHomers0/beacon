@@ -155,8 +155,8 @@ class MessageConvenienceTest {
                     }
                 }
             }
-            rule.onNodeWithText(LocalDate.now(ZoneId.systemDefault()).toString()).assertIsDisplayed()
-            rule.onNodeWithText(LocalDate.now(ZoneId.systemDefault()).minusDays(1).toString()).performScrollTo().assertIsDisplayed()
+            rule.onNodeWithText("今天").assertIsDisplayed()
+            rule.onNodeWithText("昨天").performScrollTo().assertIsDisplayed()
         } finally {
             rule.runOnUiThread {
                 repository.close()

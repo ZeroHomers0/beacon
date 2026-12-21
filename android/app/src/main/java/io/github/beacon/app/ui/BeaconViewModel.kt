@@ -32,8 +32,14 @@ class BeaconViewModel(
     /** Page state, backed by [SavedStateHandle] and the appearance preferences. */
     val uiState = BeaconUiState(handle, UiStyleStore(application))
 
+    init {
+        repository.restoreList(uiState.search, uiState.readFilter, uiState.readingKey, uiState.windowStart,
+            uiState.appId, uiState.group, uiState.since)
+        uiState.restoreReadingPosition = uiState.readingKey != null
+    }
+
     fun releaseBackgroundDetail() {
-        repository.saveReadingAnchor(uiState.readingKey)
+        repository.saveReadingAnchor(uiState.readingKey, uiState.windowStart)
         uiState.restoreReadingPosition = uiState.readingKey != null
         state.value.selectedMessage?.let {
             val key = io.github.beacon.app.domain.model.MessageKey(it.server, it.id)

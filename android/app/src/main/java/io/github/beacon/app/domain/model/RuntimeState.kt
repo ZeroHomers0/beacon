@@ -13,6 +13,7 @@ data class RuntimeState(
     val messageTotal: Long = 0L,
     val messageUnread: Long = 0L,
     val newMessageCount: Long = 0L,
+    val anchoredHistory: Boolean = false,
     val messageQuery: MessageQuery = MessageQuery(),
     val messagePageIndex: Int = 0,
     val dataBusy: Boolean = false,

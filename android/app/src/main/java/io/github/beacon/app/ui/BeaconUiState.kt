@@ -30,6 +30,7 @@ class BeaconUiState(
     private val styleStore: UiStyleStore,
 ) {
     /** Page titles as resource ids; the composable that renders them resolves the text. */
+    internal val detailOffsets = android.util.LruCache<MessageKey, Int>(24)
     val pages =
         listOf(
             R.string.ui_nav_messages_title,
@@ -110,6 +111,15 @@ class BeaconUiState(
             handle[READING_SERVER] = value?.server
             handle[READING_ID] = value?.id
         }
+    // New arrivals are measured from the newest loaded row, independently of the row being read.
+    var windowStart: MessageKey?
+        get() = handle.get<String>("window_server")?.let { server ->
+            handle.get<String>("window_id")?.let { MessageKey(server, it) }
+        }
+        set(value) {
+            handle["window_server"] = value?.server
+            handle["window_id"] = value?.id
+        }
     var readingOffset: Int
         get() = handle.get<Int>(READING_OFFSET) ?: 0
         set(value) {
@@ -128,7 +138,17 @@ class BeaconUiState(
     }
 
     var page: Int by savedState(handle, "page", 0)
-    var search: String by savedState(handle, "search", "")
+    private var searchText: String by savedState(handle, "search", "")
+    var search: String
+        get() = searchText
+        set(value) {
+            if (value != searchText) {
+                readingKey = null
+                readingOffset = 0
+                restoreReadingPosition = false
+            }
+            searchText = value
+        }
     var statesShowHidden: Boolean by savedState(handle, "statesShowHidden", false)
     var readFilter: MessageReadFilter by savedState(handle, "readFilter", MessageReadFilter.ALL)
     var selectionMode: Boolean by savedState(handle, "selectionMode", false)
@@ -208,11 +228,17 @@ class BeaconUiState(
      * first wins and the other sees nothing pending. It starts at the restored search so a process
      * death does not look like pending input and trigger a redundant read on every restore.
      */
+    var appId: String by savedState(handle, "message_app", "")
+    var appLabel: String by savedState(handle, "message_app_label", "")
+    var group: String by savedState(handle, "message_group", "")
+    var since: Long by savedState(handle, "message_since", 0L)
+    var combineSources: Boolean by savedState(handle, "combine_sources", false)
+    private var appliedScope = Triple(appId, group, since)
     private var appliedSearch: String = search
     private var appliedReadFilter = readFilter
 
     /** True while the text box holds text the runtime has not been asked for yet. */
-    fun searchPending(): Boolean = search != appliedSearch || readFilter != appliedReadFilter
+    fun searchPending(): Boolean = search != appliedSearch || readFilter != appliedReadFilter || appliedScope != Triple(appId, group, since)
 
     fun applyFilter(
         actions: RuntimeActions,
@@ -222,13 +248,21 @@ class BeaconUiState(
         selectedKeys = emptyList()
         selectionMode = false
         selectionHint = ""
+        if (text != appliedSearch || filter != appliedReadFilter || appliedScope != Triple(appId, group, since)) {
+            readingKey = null
+            windowStart = null
+            readingOffset = 0
+            restoreReadingPosition = false
+        }
         search = text
         readFilter = filter
         // loadPage ignores requests during an active read. Keep the new query pending for BeaconApp.
         if (actions.state.value.messageBusy) return
         appliedSearch = text
         appliedReadFilter = filter
-        actions.readMessages(search = text, readFilter = filter)
+        appliedScope = Triple(appId, group, since)
+        actions.readFilteredMessages(actions.state.value.messageQuery.copy(search = text, readFilter = filter,
+            appId = appId, group = group, since = since, before = Long.MAX_VALUE, anchor = null))
     }
 
     fun connectionDirty(runtime: RuntimeState): Boolean =

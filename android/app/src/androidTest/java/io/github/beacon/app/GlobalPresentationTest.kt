@@ -72,7 +72,7 @@ class GlobalPresentationTest {
                 }
                 rule.onNodeWithText(rule.activity.getString(title)).assertIsDisplayed()
                 val action = when (kind) {
-                    0 -> R.string.settings_connection_section_title
+                    0 -> R.string.ui_v2_server_config_title
                     1 -> R.string.action_sync_now
                     else -> R.string.msg_clear_filters_action
                 }
@@ -124,11 +124,20 @@ class GlobalPresentationTest {
                 }
             }
         }
-        rule.onNode(hasContentDescription("时 22") and isSelected()).assertIsDisplayed()
-        rule.onNode(hasContentDescription("分 00") and isSelected()).assertIsDisplayed()
-        val wheel = rule.onNodeWithTag("开始时间-hour-wheel").getUnclippedBoundsInRoot()
-        assertTrue("The wheel grows for system font scale", (wheel.bottom - wheel.top).value > 96f)
+        val value = rule.onNode(hasText("22:00") and hasClickAction())
+        value.assertIsDisplayed().performClick()
+        if (style == BeaconUiStyle.MIUIX) {
+            val hour = rule.onNodeWithContentDescription(rule.activity.getString(R.string.time_picker_hour))
+            val minute = rule.onNodeWithContentDescription(rule.activity.getString(R.string.time_picker_minute))
+            hour.assertIsDisplayed()
+            minute.assertIsDisplayed()
+            val bounds = hour.getUnclippedBoundsInRoot()
+            assertTrue(bounds.bottom - bounds.top > 144.dp)
+        }
+        rule.onNodeWithText(rule.activity.getString(R.string.settings_confirm)).assertIsDisplayed()
         capture("global-largefont-$style")
+        rule.onNodeWithText(rule.activity.getString(R.string.settings_confirm)).performClick()
+        value.assertIsDisplayed()
     }
 
     @Test fun emptyStatesMaterial() = emptyStates(BeaconUiStyle.MATERIAL3)

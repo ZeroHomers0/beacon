@@ -1,7 +1,7 @@
 package io.github.beacon.app.ui
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
+import io.github.beacon.app.ui.components.*
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
@@ -105,7 +105,7 @@ internal fun BeaconTopBarArea(
                                     ),
                                 )
                             }
-                        else if (barPage == 2 || (barPage == 1 && displayedSettingsScreen != SettingsScreen.HOME))
+                        else if (barPage == 1 && displayedSettingsScreen != SettingsScreen.HOME)
                             BeaconIconButton(onClick = { navigate(1) }) {
                                 Icon(BeaconIcons.Back, stringResource(R.string.ui_back_to_settings_action))
                             }
@@ -124,11 +124,16 @@ internal fun BeaconTopBarArea(
                                 else -> "正在接收"
                             }
                             ReceiveModePicker(
-                                mode = ui.receivePlan.mode, status = status,
+                                mode = ui.receivePlan.mode, status = if (polling.lastSuccessMs > 0 && !issue)
+                                    "$status · 上次同步 " + io.github.beacon.app.domain.policy.DisplayTime.compact(polling.lastSuccessMs)
+                                    else status,
                                 intervalMinutes = polling.config.intervalMinutes,
                                 expanded = ui.receiveModesOpen && ui.page == 0 && pager.currentPage == 0,
                                 enabled = runtimeState.runtimeConnected && runtimeState.receivePlanLoaded && !busy && !ui.savingSettings,
                                 serverIssue = issue, paused = !polling.shouldSchedule,
+                                connecting = runtimeState.serverChecking || !runtimeState.runtimeConnected ||
+                                    !runtimeState.receivePlanLoaded || (polling.config.enabled &&
+                                    ui.receivePlan.mode == ReceiveMode.REALTIME && !runtimeState.realtimeRunning),
                                 onExpand = { ui.receiveModesOpen = it },
                                 onSelect = { ui.selectReceiveMode(runtimeState, actions, it) },
                                 onSettings = {
@@ -149,29 +154,50 @@ internal fun BeaconTopBarArea(
                             }
                         } else if (barPage == 0) {
                             androidx.compose.runtime.CompositionLocalProvider(io.github.beacon.app.ui.components.LocalCompactActions provides true) {
-                                BeaconActionIcon(
-                                    BeaconIcons.ReadAll,
-                                    stringResource(
-                                        R.string.ui_mark_all_read_action
-                                    ),
-                                    enabled =
-                                        runtimeState.runtimeConnected &&
-                                            runtimeState.messagesLoaded &&
-                                            !busy,
-                                ) {
-                                    actions.markAllRead()
-                                }
-                                io.github.beacon.app.ui.components.BeaconRefreshAction(
-                                    stringResource(R.string.action_sync_now),
-                                    runtimeState.runtimeConnected && !busy,
-                                    runtimeState.transportBusy,
-                                ) {
-                                    actions.transport()
-                                }
-                                io.github.beacon.app.ui.components.MessageFilter(ui.readFilter,
-                                    runtimeState.messageTotal, runtimeState.messageUnread, !busy) {
+                                var advanced by remember { mutableStateOf(false) }
+                                MessageFilter(ui.readFilter, runtimeState.messageTotal, runtimeState.messageUnread,
+                                    !busy, onAdvanced = { advanced = true },
+                                    scoped = ui.appId.isNotBlank() || ui.group.isNotBlank() || ui.since > 0) {
                                     ui.applyFilter(actions, ui.search, it)
                                 }
+                                if (advanced) MessageScopeDialog(runtimeState, ui, actions) { advanced = false }
+                                var more by remember { mutableStateOf(false) }
+                                var confirm by remember { mutableStateOf(false) }
+                                Box {
+                                    BeaconActionIcon(BeaconIcons.More, "消息操作", !busy) { more = true }
+                                    BeaconDropdownMenu(more, { more = false }) {
+                                        BeaconDropdownMenuItem({ BeaconText(if (ui.combineSources) "取消合并来源" else "合并连续来源") }) {
+                                            more = false
+                                            ui.combineSources = !ui.combineSources
+                                        }
+                                        BeaconDropdownMenuItem({ BeaconText("立即同步") }) {
+                                            more = false
+                                            actions.transport()
+                                        }
+                                        if (runtimeState.messages.isNotEmpty()) {
+                                            BeaconDropdownMenuItem({ BeaconText("多选消息") }) {
+                                                more = false
+                                                ui.selectionMode = true
+                                            }
+                                            BeaconDropdownMenuItem({ BeaconText("全部标为已读") }) {
+                                                more = false
+                                                confirm = true
+                                            }
+                                        }
+                                        BeaconDropdownMenuItem({ BeaconText("存储与清理") }) {
+                                            more = false
+                                            ui.page = 1
+                                            ui.navigateSettings(SettingsScreen.STORAGE)
+                                        }
+                                    }
+                                }
+                                if (confirm) BeaconAlertDialog(
+                                    onDismissRequest = { confirm = false },
+                                    title = { BeaconText("全部标为已读？") },
+                                    text = { BeaconText("将本机所有未读消息标为已读，包括当前筛选范围以外的消息。") },
+                                    confirmButton = { BeaconButton({ confirm = false; actions.markAllRead() }, enabled = !busy) { BeaconText("确认") } },
+                                    dismissButton = { BeaconCancelButton(onClick = { confirm = false }) },
+                                )
                             }
                         } else if (
                             barPage == 1 &&

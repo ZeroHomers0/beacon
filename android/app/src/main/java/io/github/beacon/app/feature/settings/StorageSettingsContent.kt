@@ -187,7 +187,7 @@ internal fun StorageSettingsPanel(
                 SettingsTextAction(stringResource(R.string.storage_custom),
                     io.github.beacon.app.ui.icons.BeaconIcons.Tune, enabled = editable) { custom = true }
             }
-            SettingsHint(stringResource(R.string.settings_saved_automatically))
+
         }
 
         SettingsMetricSection(stringResource(R.string.storage_preview_title), action = {

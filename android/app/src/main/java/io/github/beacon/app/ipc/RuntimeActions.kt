@@ -86,6 +86,10 @@ interface RuntimeActions {
 
     fun refreshConnectionSummary()
 
+    fun readFilteredMessages(query: io.github.beacon.app.domain.model.MessageQuery) {
+        readMessages(search = query.search, readFilter = query.readFilter)
+    }
+
     fun readMessages(
         injectTest: Boolean = false,
         delete: IncomingMessage? = null,

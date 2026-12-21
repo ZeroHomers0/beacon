@@ -20,6 +20,8 @@ internal data class MessageListState(
     val runtimeConnected: Boolean,
     val configuredEndpoint: String,
     val newMessageCount: Long,
+    val anchoredHistory: Boolean,
+    val messagePageIndex: Int,
 )
 
 @Composable
@@ -28,12 +30,12 @@ internal fun rememberMessageListState(state: RuntimeState): MessageListState =
         state.messages, state.messagesLoaded, state.messageTotal, state.messageUnread,
         state.messageQuery, state.messageBusy, state.dataBusy, state.messageLoadFailed,
         state.nextMessageCursor, state.runtimeConnected, state.configuredEndpoint,
-        state.newMessageCount,
+        state.newMessageCount, state.anchoredHistory, state.messagePageIndex,
     ) {
         MessageListState(
             state.messages, state.messagesLoaded, state.messageTotal, state.messageUnread,
             state.messageQuery, state.messageBusy, state.dataBusy, state.messageLoadFailed,
             state.nextMessageCursor, state.runtimeConnected, state.configuredEndpoint,
-            state.newMessageCount,
+            state.newMessageCount, state.anchoredHistory, state.messagePageIndex,
         )
     }

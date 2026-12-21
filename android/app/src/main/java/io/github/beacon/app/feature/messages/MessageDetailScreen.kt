@@ -3,6 +3,7 @@
 package io.github.beacon.app.feature.messages
 
 import androidx.compose.foundation.layout.*
+import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -48,6 +49,7 @@ fun MessageDetailScreen(
     onToggleRead: () -> Unit,
     onShare: (() -> Unit)? = null,
     onRemind: (() -> Unit)? = null,
+    offsets: android.util.LruCache<MessageKey, Int>? = null,
     topBar: @Composable (@Composable () -> Unit) -> Unit = { menu ->
         BeaconTopBar(LocalArticleTitle.current ?: stringResource(R.string.ui_message_detail_title), compact = true,
             behavior = rememberBeaconBarBehavior(), navigationIcon = {}, actions = { menu() })
@@ -132,9 +134,18 @@ fun MessageDetailScreen(
             }, bottomBar = {
                 MessageActionsPanel(message.actions, barkUrl, grouped = false)
             }) { contentInsets ->
+                val readingKey = MessageKey(message.server, message.id)
+                val reading = rememberScrollState(offsets?.get(readingKey) ?: 0)
+                DisposableEffect(readingKey, reading) {
+                    onDispose { offsets?.put(readingKey, reading.value) }
+                }
+                val scope = rememberCoroutineScope()
+                val longArticle by remember { derivedStateOf {
+                    reading.viewportSize > 0 && reading.maxValue > reading.viewportSize && reading.value > 0
+                } }
                 val barBottom = with(LocalDensity.current) { contentInsets.calculateTopPadding().toPx() }
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentInsets),
+                    Modifier.fillMaxSize().readingScroll(reading).verticalScroll(reading).padding(contentInsets),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Column(
@@ -142,7 +153,7 @@ fun MessageDetailScreen(
                             .padding(horizontal = BeaconDetailText.PageInset,
                                 vertical = BeaconUiMetrics.Gap12)
                             .padding(bottom = BeaconDetailText.PageBottom - BeaconUiMetrics.Gap12),
-                        verticalArrangement = Arrangement.spacedBy(BeaconDetailText.SectionGap),
+                        verticalArrangement = Arrangement.spacedBy(if (message.body.length < 100) BeaconUiMetrics.Gap12 else BeaconDetailText.SectionGap),
                     ) {
                         Column(
                             Modifier.fillMaxWidth().testTag("message-detail-header"),
@@ -165,6 +176,8 @@ fun MessageDetailScreen(
                                         lineHeight = BeaconDetailText.SubtitleLineHeight))
                             }
                         }
+                        ArticleSource(message, rawInfo) { rawInfo = !rawInfo }
+                        AnimatedVisibility(rawInfo) { ArticleInfoCard(message, missing) }
                         val code = remember(message.title, message.body) { verificationCode(message.title, message.body) }
                         if (!raw && code != null) ArticleCode(code)
                         val hasBlocks = remember(message.structuredBlocks) {
@@ -174,7 +187,10 @@ fun MessageDetailScreen(
                             Modifier.fillMaxWidth().testTag("message-detail-body"),
                         ) {
                             if (!raw && remember(message.body) { isJsonDocument(message.body) }) ArticleJson(message.body) { onCopy(true) }
-                            else MessageMarkdownBody(message.body, raw)
+                            else if (raw || code == null || message.body.trim() != code) {
+                                val plain = !raw && code != null && !message.body.contains("http") && !message.body.contains("`")
+                                MessageMarkdownBody(if (plain) message.body.replace(Regex("(?<![0-9])$code(?![0-9])"), "••••") else message.body, raw)
+                            }
                         }
                         if (hasBlocks) BeaconCard(Modifier.fillMaxWidth().testTag("message-detail-data"),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
@@ -190,13 +206,17 @@ fun MessageDetailScreen(
                         if (hasMedia) {
                             MessageMediaPanel(message.bark)
                         }
-                        // Kept after the article so expanding the details never shifts the body.
-                        ArticleSource(message, rawInfo) { rawInfo = !rawInfo }
-                        AnimatedVisibility(rawInfo) {
-                            ArticleInfoCard(message, missing)
-                        }
                         if (shareFailed) BeaconFailureDialog(stringResource(R.string.message_share_failed)) { shareFailed = false }
                     }
+                }
+                if (longArticle) Box(Modifier.fillMaxSize().padding(contentInsets)) {
+                    LinearProgressIndicator(progress = { reading.value.toFloat() / reading.maxValue.coerceAtLeast(1) },
+                        modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter))
+                    val showTop by remember { derivedStateOf { reading.value > reading.viewportSize } }
+                    if (showTop) SmallFloatingActionButton(
+                        { scope.launch { reading.animateScrollTo(0) } },
+                        Modifier.align(Alignment.BottomEnd).padding(BeaconUiMetrics.PageInset),
+                    ) { Icon(BeaconIcons.Arrow, "回到顶部", Modifier.rotate(-90f)) }
                 }
             }
         }
@@ -215,8 +235,12 @@ private fun ArticleInfoCard(message: IncomingMessage, missing: String) {
             verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.SectionGap),
         ) {
             if (message.group.isNotBlank()) DiagnosticRow(stringResource(R.string.detail_group), message.group)
-            SettingsHint(stringResource(R.string.msg_detail_reminder_hint))
-            SettingsHint(stringResource(R.string.msg_detail_timezone_hint))
+            var help by remember { mutableStateOf(false) }
+            BeaconTextButton({ help = !help }) { BeaconText(if (help) "收起说明" else "时间与提醒说明") }
+            if (help) {
+                SettingsHint(stringResource(R.string.msg_detail_reminder_hint))
+                SettingsHint(stringResource(R.string.msg_detail_timezone_hint))
+            }
             SettingsFieldGroup(
                 {
                     DiagnosticRow(stringResource(R.string.ui_v2_priority), message.priority.toString())
@@ -252,14 +276,8 @@ private fun ArticleInfoCard(message: IncomingMessage, missing: String) {
             )
             SelectionContainer {
                 Column(verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
-                    BeaconText(
-                        stringResource(R.string.msg_detail_id_desc, message.id),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    BeaconText(
-                        stringResource(R.string.msg_detail_source_desc, message.server),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+                    CopyField("消息 ID", message.id)
+                    CopyField("服务器标识", message.server)
                 }
             }
         }

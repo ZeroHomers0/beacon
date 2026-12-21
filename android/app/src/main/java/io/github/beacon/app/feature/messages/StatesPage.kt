@@ -78,8 +78,11 @@ internal fun StatesPage(
     LaunchedEffect(refreshing,busy) {
         if(refreshing&&!busy) { version++;refreshing=false }
     }
-    val visible=remember(rows,search) {
-        rows.sortedByDescending { it.optLong("accepted_at_ms") }.filter {
+    val pins = remember(context) { context.getSharedPreferences("topic_pins", 0) }
+    var pinned by remember { mutableStateOf(pins.getStringSet("ids", emptySet()).orEmpty().toSet()) }
+    fun identity(row: JSONObject) = row.optString("local_source") + ":" + row.optString("local_identity")
+    val visible=remember(rows,search,pinned) {
+        rows.sortedWith(compareByDescending<JSONObject> { identity(it) in pinned }.thenByDescending { it.optLong("accepted_at_ms") }).filter {
             search.isBlank() || listOf("title","topic_key","application_name").any { key -> it.optString(key).contains(search,true) }
         }
     }
@@ -102,11 +105,15 @@ internal fun StatesPage(
                 error={Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(BeaconUiMetrics.PageInset)){SettingsHint("数据加载失败，请重试。");BeaconButton(onClick={version++}){BeaconText("重试")}}},
             ) {
                 BeaconSettingsList(resultScroll,Modifier.fillMaxSize().testTag("states-list"),
-                    contentPadding=PaddingValues(start=BeaconUiMetrics.PageInset,end=BeaconUiMetrics.PageInset,top=BeaconUiMetrics.Gap4,bottom=BeaconUiMetrics.PageBottomInset),
+                    contentPadding=PaddingValues(start=BeaconUiMetrics.PageInset,end=BeaconUiMetrics.PageInset,top=BeaconUiMetrics.Gap4,bottom=BeaconUiMetrics.PageBottomInset + io.github.beacon.app.ui.HomeClearance),
                     itemSpacing=BeaconUiMetrics.MessageCardGap,
                 ) {
                     items(visible,key={it.optString("local_source")+":"+it.optString("local_identity")}) { row ->
-                        StateListCard(row) {
+                        val id = identity(row)
+                        StateListCard(row, id in pinned, {
+                            pinned = if (id in pinned) pinned - id else pinned + id
+                            pins.edit().putStringSet("ids", pinned).apply()
+                        }) {
                             context.startActivity(Intent(context,StateWidgetActivity::class.java)
                                 .putExtra("source",row.optString("local_source")).putExtra("identity",row.optString("local_identity")).putExtra("detail",true))
                         }
@@ -118,7 +125,7 @@ internal fun StatesPage(
 }
 
 @Composable
-internal fun StateListCard(row: JSONObject, onOpen: () -> Unit) {
+internal fun StateListCard(row: JSONObject, pinned: Boolean = false, onPin: (() -> Unit)? = null, onOpen: () -> Unit) {
     val now = System.currentTimeMillis()
     val dataStatus = row.topicSnapshot().status(now)
     val status = androidx.compose.ui.res.stringResource(dataStatus.labelResource)
@@ -145,6 +152,7 @@ internal fun StateListCard(row: JSONObject, onOpen: () -> Unit) {
                     Modifier.weight(1f),style=MaterialTheme.typography.bodySmall.copy(
                         fontSize=BeaconListText.MetadataSize,lineHeight=BeaconListText.MetadataLineHeight),
                     color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
+                if (onPin != null) BeaconTextButton(onPin) { BeaconText(if (pinned) "取消置顶" else "置顶") }
                 MessageFilterTag(if(row.optBoolean("local_imported"))"离线数据"else status,
                     tone=if(row.optBoolean("local_imported")) BeaconTagTone.NEUTRAL else when(dataStatus) {
                         io.github.beacon.app.domain.model.DataStatus.ACTIVE -> BeaconTagTone.SUCCESS

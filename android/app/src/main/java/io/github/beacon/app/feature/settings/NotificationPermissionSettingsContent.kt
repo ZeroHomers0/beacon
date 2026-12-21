@@ -85,7 +85,7 @@ internal fun LazyListScope.notificationPermissionSettingsItems(
             if (loadFailed) SettingsRetryFeedback(
                 stringResource(R.string.settings_reminders_failed), true,
                 onRetry = if (connected && !busy && !loading) onRetry else null)
-            SettingsActions {
+            if ((pendingReminderCount ?: 0) > 0 && !loadFailed) SettingsActions {
                 SettingsPrimaryButton(
                     stringResource(R.string.settings_reminders_send),
                     enabled = connected && !busy && !loading && !loadFailed && (pendingReminderCount ?: 0) > 0) {

@@ -46,8 +46,13 @@ class SettingsToolbarSaveTest {
             rule.onNodeWithText("有未保存的更改").assertDoesNotExist()
             rule.onNodeWithText("设置已保存").assertDoesNotExist()
             val target = if (originalPolling.intervalMinutes == 30) 15 else 30
-            rule.onNodeWithText(rule.activity.getString(R.string.receive_interval)).performScrollTo().performClick()
-            rule.onAllNodesWithText(rule.activity.getString(R.string.settings_interval_minutes_option, target)).onLast().performClick()
+            val interval = rule.onNodeWithText(rule.activity.getString(R.string.receive_interval))
+            interval.performScrollTo()
+            rule.waitForIdle()
+            interval.assertIsEnabled().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            val option = rule.activity.getString(R.string.settings_interval_minutes_option, target)
+            rule.waitUntil(5000) { rule.onAllNodesWithText(option).fetchSemanticsNodes().isNotEmpty() }
+            rule.onAllNodesWithText(option).onLast().performClick()
             save.assertIsEnabled().performClick()
             rule.waitUntil(20_000) { !model.state.value.messageBusy && model.state.value.pollingState.config.intervalMinutes == target }
             rule.waitForIdle()
@@ -64,6 +69,9 @@ class SettingsToolbarSaveTest {
             save.assertIsNotEnabled()
             rule.onNodeWithText(rule.activity.getString(R.string.action_cancel)).assertDoesNotExist()
             val day = if (originalQuiet!!.weekdays == 1) "周二" else "周一"
+            if (rule.onAllNodesWithText(day).fetchSemanticsNodes().isEmpty()) {
+                rule.onNodeWithText(rule.activity.getString(R.string.settings_custom_days)).performScrollTo().performClick()
+            }
             rule.onNodeWithText(day).performScrollTo().performClick()
             save.assertIsEnabled()
             val weekday = rule.onNodeWithText(day).getUnclippedBoundsInRoot()

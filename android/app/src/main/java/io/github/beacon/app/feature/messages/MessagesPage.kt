@@ -2,6 +2,8 @@
 
 package io.github.beacon.app.feature.messages
 
+import androidx.compose.foundation.background
+import io.github.beacon.app.ui.components.readingScroll
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
@@ -77,9 +79,10 @@ fun MessagesPage(
     onSelectionHint: (String) -> Unit,
     onRequestDelete: (List<MessageKey>) -> Unit,
     onCopyText: (String, Boolean) -> Unit,
-    restore: MessagePositionRestore,
-    onRestored: () -> Unit,
-    onReadingAnchor: (MessageKey, Int) -> Unit,
+    ui: io.github.beacon.app.ui.BeaconUiState? = null,
+    restore: MessagePositionRestore = MessagePositionRestore(null, 0, false),
+    onRestored: () -> Unit = {},
+    onReadingAnchor: (MessageKey?, Int) -> Unit = { _, _ -> },
 ) {
     val zone = java.time.ZoneId.systemDefault()
     val today = java.time.LocalDate.now(zone)
@@ -91,7 +94,7 @@ fun MessagesPage(
         search, readFilter, selectionMode, selectedKeys, selectionHint, scrollModifier,
         topInset, onSearch, onApplyFilter, onConnectionSettings,
         onEnterSelection, onSelectionChange, onSelectionHint, onRequestDelete, onCopyText, calendar,
-        restore, onRestored, onReadingAnchor,
+        restore, onRestored, onReadingAnchor, ui,
     )
 }
 
@@ -109,7 +112,7 @@ private fun MessagesContent(
     defaultScroll: androidx.compose.foundation.lazy.LazyListState,
     modifier: Modifier,
     padding: PaddingValues,
-    runtimeState: MessageListState,
+    source: MessageListState,
     actions: RuntimeActions,
     search: String,
     readFilter: MessageReadFilter,
@@ -129,53 +132,95 @@ private fun MessagesContent(
     calendar: Pair<java.time.ZoneId, java.time.LocalDate>,
     restore: MessagePositionRestore,
     onRestored: () -> Unit,
-    onReadingAnchor: (MessageKey, Int) -> Unit,
+    onReadingAnchor: (MessageKey?, Int) -> Unit,
+    ui: io.github.beacon.app.ui.BeaconUiState?,
 ) {
+    val query = source.messageQuery
+    val filtered = query.search.isNotBlank() || query.appId.isNotBlank() || query.group.isNotBlank() ||
+        query.since > 0 || query.readFilter != MessageReadFilter.ALL
+    val combine = ui?.combineSources == true && !selectionMode
+    var expanded by remember(query, combine) { mutableStateOf(emptySet<MessageKey>()) }
+    val runs = remember(source.messages, combine, calendar) {
+        buildMap<MessageKey, Int> {
+            if (!combine) return@buildMap
+            var i = 0
+            while (i < source.messages.size) {
+                val first = source.messages[i]
+                var end = i + 1
+                while (first.applicationId.isNotEmpty() && end < source.messages.size) {
+                    val next = source.messages[end]
+                    if (next.server != first.server || next.applicationId != first.applicationId ||
+                        MessagePresentation.receivedDate(first, calendar.first) != MessagePresentation.receivedDate(next, calendar.first)) break
+                    end++
+                }
+                if (end > i + 1) put(MessageKey(first.server, first.id), end - i)
+                i = end
+            }
+        }
+    }
+    val runtimeState = remember(source, runs, expanded) {
+        if (runs.isEmpty()) source else {
+            var skip = 0
+            source.copy(messages = source.messages.filter { row ->
+                if (skip > 0) { skip--; false } else {
+                    val key = MessageKey(row.server, row.id)
+                    if (key !in expanded) skip = (runs[key] ?: 1) - 1
+                    true
+                }
+            })
+        }
+    }
     val scroll = io.github.beacon.app.ui.components.rememberScopedListState(
-        "${runtimeState.messageQuery.search}:${runtimeState.messageQuery.readFilter}", defaultScroll)
+        query.toString(), defaultScroll)
     // `rememberScopedListState` may hand back a fresh state after the composition is rebuilt, so
     // the restore has to run on the state the list actually uses, not on the one the shell holds.
-    LaunchedEffect(scroll, restore.requested, runtimeState.messages, runtimeState.messageBusy) {
-        if (!restore.requested || runtimeState.messageBusy || runtimeState.messages.isEmpty())
+    val dates =
+        remember(runtimeState.messages, calendar.first) {
+            runtimeState.messages.map { MessagePresentation.receivedDate(it, calendar.first) }
+        }
+    LaunchedEffect(scroll, restore.requested, runtimeState.messages, runtimeState.messageBusy, runtimeState.messagesLoaded) {
+        if (!restore.requested || runtimeState.messageBusy || !runtimeState.messagesLoaded) return@LaunchedEffect
+        if (runtimeState.messages.isEmpty()) {
+            onRestored()
             return@LaunchedEffect
+        }
         if (scroll.layoutInfo.totalItemsCount == 0) {
             snapshotFlow { scroll.layoutInfo.totalItemsCount }.first { it > 0 }
         }
         val index = runtimeState.messages.indexOfFirst { MessageKey(it.server, it.id) == restore.key }
         if (index >= 0) {
-            val dates = runtimeState.messages.map { MessagePresentation.receivedDate(it, calendar.first) }
-            val leading = if (selectionHint.isNotBlank()) 1 else 0
+            val leading = (if (selectionHint.isNotBlank()) 1 else 0) + (if (filtered) 1 else 0)
             val headers = (0..index).count { it == 0 || dates[it] != dates[it - 1] }
             scroll.scrollToItem(leading + index + headers, restore.offset)
         }
         onRestored()
     }
-    LaunchedEffect(scroll) {
+    val record by androidx.compose.runtime.rememberUpdatedState(onReadingAnchor)
+    LaunchedEffect(scroll, restore.requested, runtimeState.messages.isEmpty(), runtimeState.anchoredHistory) {
+        if (restore.requested || runtimeState.messages.isEmpty()) return@LaunchedEffect
         snapshotFlow {
-            val visible = scroll.layoutInfo.visibleItemsInfo.firstOrNull { it.key is MessageKey }
-            val key = visible?.key as? MessageKey
-            key to (visible?.let { (-it.offset).coerceAtLeast(0) / 24 } ?: 0)
-        }.distinctUntilChanged().collect { (key, slot) ->
-            if (key != null) onReadingAnchor(key, slot * 24)
+            val visible = scroll.layoutInfo.visibleItemsInfo.firstOrNull { it.key is MessageKey && it.offset + it.size > 0 }
+            if (scroll.layoutInfo.totalItemsCount == 0) null
+            else if (!scroll.canScrollBackward && !runtimeState.anchoredHistory) null to 0
+            else visible?.let { (it.key as MessageKey) to -it.offset }
+        }.distinctUntilChanged().collect { anchor ->
+            anchor?.let { record(it.first, it.second) }
         }
     }
     val context = androidx.compose.ui.platform.LocalContext.current
-    val zone = calendar.first
-    val dates =
-        remember(runtimeState.messages, zone) {
-            runtimeState.messages.map { MessagePresentation.receivedDate(it, zone) }
-        }
     val focus = LocalFocusManager.current
     val layoutDirection = LocalLayoutDirection.current
     val busy = runtimeState.messageBusy
-    val hasNewMessages = runtimeState.newMessageCount > 0 && !selectionMode
+    val deep by remember(scroll) { derivedStateOf { scroll.firstVisibleItemIndex >= 10 } }
+    val hasNewMessages = (runtimeState.newMessageCount > 0 || runtimeState.anchoredHistory || deep ||
+        runtimeState.messagePageIndex > 0 && scroll.canScrollBackward) && !selectionMode && runtimeState.messages.isNotEmpty()
     val density = androidx.compose.ui.platform.LocalDensity.current
     var entryHeight by remember { mutableStateOf(BeaconUiMetrics.NewMessagesMinHeight) }
     val headerHeight = padding.calculateTopPadding() + topInset
     var jumpToLatest by remember { mutableStateOf(false) }
     LaunchedEffect(jumpToLatest,busy,runtimeState.newMessageCount,runtimeState.messageLoadFailed) {
         if(jumpToLatest && !busy) {
-            if(runtimeState.newMessageCount==0L) {
+            if(!runtimeState.messageLoadFailed && runtimeState.newMessageCount==0L) {
                 scroll.scrollToItem(0)
                 jumpToLatest=false
             } else if(runtimeState.messageLoadFailed)jumpToLatest=false
@@ -212,7 +257,7 @@ private fun MessagesContent(
             refreshing = false
         }
     }
-    val nearEnd by remember {
+    val nearEnd by remember(scroll) {
         derivedStateOf {
             scroll.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let {
                 it >= scroll.layoutInfo.totalItemsCount - 3
@@ -257,17 +302,36 @@ private fun MessagesContent(
                     modifier =
                         Modifier.fillMaxSize().then(scrollModifier).beaconFilterChange(applied.readFilter.ordinal)
                             .then(if (arrivalsLayer != null) Modifier.layerBackdrop(arrivalsLayer) else Modifier)
-                            .testTag(MESSAGE_LIST_TAG),
+                            .testTag(MESSAGE_LIST_TAG)
+                            .padding(top = headerHeight).readingScroll(scroll),
                     contentPadding =
                         PaddingValues(
                             start = padding.calculateStartPadding(layoutDirection),
                             end = padding.calculateEndPadding(layoutDirection),
-                            top = headerHeight + BeaconUiMetrics.Gap4,
+                            top = BeaconUiMetrics.Gap4,
                             bottom = padding.calculateBottomPadding() + if (hasNewMessages)
                                 entryHeight + BeaconUiMetrics.Gap16 * 2 else 0.dp,
                         ),
                     verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.MessageCardGap),
                 ) {
+                    if (filtered) item(key = "result-count") {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap6)) {
+                            if (ui != null) {
+                                @Composable fun chip(value: String, clear: () -> Unit) {
+                                    io.github.beacon.app.ui.components.MessageFilterTag("$value ×", enabled = !busy, onClick = {
+                                        clear()
+                                        ui.applyFilter(actions, ui.search, ui.readFilter)
+                                    })
+                                }
+                                if (query.appId.isNotEmpty()) chip(ui.appLabel.ifBlank { query.appId.take(12) }) { ui.appId = ""; ui.appLabel = "" }
+                                if (query.group.isNotEmpty()) chip(query.group) { ui.group = "" }
+                                if (query.since > 0) chip(java.time.Instant.ofEpochMilli(query.since).atZone(calendar.first).toLocalDate().toString() + " 起") { ui.since = 0 }
+                                if (query.readFilter != MessageReadFilter.ALL) chip(if (query.readFilter == MessageReadFilter.READ) "已读" else "未读") { ui.readFilter = MessageReadFilter.ALL }
+                            }
+                        }
+                        BeaconText("匹配 ${runtimeState.messageTotal} 条消息", style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     if (selectionHint.isNotBlank())
                         item(key = "selection-hint", contentType = "hint") {
                             io.github.beacon.app.ui.components.SettingsNotice(selectionHint)
@@ -296,13 +360,23 @@ private fun MessagesContent(
                                 label = "message-empty-state",
                             ) { key ->
                                 when (key) {
-                                    "loading" ->
+                                    "loading" -> Column(verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.MessageCardGap)) {
+                                        repeat(3) {
+                                            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow,
+                                                MaterialTheme.shapes.large).padding(BeaconUiMetrics.CardInset),
+                                                verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap12)) {
+                                                for (fraction in listOf(.5f, .9f, .3f))
+                                                    Spacer(Modifier.fillMaxWidth(fraction).height(BeaconUiMetrics.Gap12)
+                                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.small))
+                                            }
+                                        }
                                         BeaconEmptyState(
                                             BeaconIcons.Messages,
                                             stringResource(R.string.msg_loading),
                                             stringResource(R.string.msg_loading_local_list),
                                             loading = true,
                                         )
+                                    }
 
                                     "failed" ->
                                         BeaconEmptyState(
@@ -319,7 +393,7 @@ private fun MessagesContent(
 
                                     else -> {
                                         val filtered =
-                                            search.isNotBlank() ||
+                                            filtered || search.isNotBlank() ||
                                                 readFilter != MessageReadFilter.ALL ||
                                                 runtimeState.messageQuery.serverId.isNotBlank()
                                         val unconfigured = runtimeState.configuredEndpoint.isBlank()
@@ -341,9 +415,17 @@ private fun MessagesContent(
                                                 }
                                             ),
                                         ) {
+                                            if (search.isNotBlank() && readFilter != MessageReadFilter.ALL) {
+                                                BeaconTextButton(onClick = { onApplyFilter("", readFilter) }) {
+                                                    BeaconText("清除关键词")
+                                                }
+                                            }
                                             BeaconTextButton(onClick = {
                                                 when {
-                                                    filtered -> onApplyFilter("", MessageReadFilter.ALL)
+                                                    filtered -> {
+                                                        ui?.let { it.appId = ""; it.appLabel = ""; it.group = ""; it.since = 0 }
+                                                        onApplyFilter("", MessageReadFilter.ALL)
+                                                    }
                                                     unconfigured -> onConnectionSettings()
                                                     else -> actions.transport()
                                                 }
@@ -367,16 +449,19 @@ private fun MessagesContent(
                     runtimeState.messages.forEachIndexed { index, message ->
                         val date = dates[index]
                         if (index == 0 || date != dates[index - 1]) {
-                            item(key = "date.${message.server.length}:${message.server}${message.id}", contentType = "date") {
+                            stickyHeader(key = "date.${message.server.length}:${message.server}${message.id}", contentType = "date") {
                                 BeaconText(
                                     when (date) {
                                         null -> stringResource(R.string.message_unknown_date)
-                                        else -> date.toString()
+                                        calendar.second -> "今天"
+                                        calendar.second.minusDays(1) -> "昨天"
+                                        else -> if (date.isAfter(calendar.second.minusDays(7)) && date.isBefore(calendar.second))
+                                            date.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.CHINA)
+                                            else date.toString()
                                     },
-                                    Modifier.padding(start = BeaconUiMetrics.Gap4, top = BeaconUiMetrics.Gap4)
+                                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(BeaconUiMetrics.Gap4)
                                     .semantics { heading() },
-                                    // A date is a divider, not a heading competing with the cards under
-                                    // it; at labelLarge it read as loudly as a message title.
+                                    // Keep the pinned date quieter than the message titles.
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -384,10 +469,16 @@ private fun MessagesContent(
                         }
                         item(key = MessageKey(message.server, message.id), contentType = "message") {
                             val key = MessageKey(message.server, message.id)
+                            runs[key]?.let { size ->
+                                BeaconTextButton({
+                                    expanded = if (key in expanded) expanded - key else expanded + key
+                                }) { BeaconText(if (key in expanded) "收起 $size 条消息" else "展开同一应用的 $size 条消息") }
+                            }
                             MessageItem(
                                 message,
                                 selectionMode,
                                 key in selectedKeys,
+                                highlight = applied.search,
                                 // Arriving, read and selection changes settle into place instead of
                                 // snapping, which is what made a synced batch look like a redraw.
                                 modifier = Modifier.animateItem(placementSpec = null),
@@ -416,11 +507,21 @@ private fun MessagesContent(
                                 },
                                 onRemind = { actions.remindMessage(key) },
                                 onFilterGroup = {
+                                    if (ui != null) {
+                                        ui.group = message.group
+                                        ui.applyFilter(actions, ui.search, readFilter)
+                                        return@MessageItem
+                                    }
                                     val value = "group:${message.group}"
                                     onSearch(value)
                                     onApplyFilter(value, readFilter)
                                 },
                                 onFilterApplication = {
+                                    if (ui != null) {
+                                        ui.appId = message.applicationId; ui.appLabel = message.applicationName
+                                        ui.applyFilter(actions, ui.search, readFilter)
+                                        return@MessageItem
+                                    }
                                     val value = "app:${message.applicationId}"
                                     onSearch(value)
                                     onApplyFilter(value, readFilter)
@@ -480,7 +581,7 @@ private fun MessagesContent(
                         ) {
                             Icon(BeaconIcons.Arrow, null, Modifier.size(BeaconUiMetrics.IconMedium).rotate(-90f))
                             Spacer(Modifier.width(BeaconUiMetrics.Gap8))
-                            BeaconText(stringResource(R.string.msg_new_arrivals, runtimeState.newMessageCount),
+                            BeaconText(if (runtimeState.newMessageCount > 0) stringResource(R.string.msg_new_arrivals, runtimeState.newMessageCount) else "回到最新",
                                 style = MaterialTheme.typography.titleMedium)
                         }
                     }

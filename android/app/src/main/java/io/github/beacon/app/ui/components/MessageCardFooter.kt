@@ -1,6 +1,8 @@
 package io.github.beacon.app.ui.components
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,9 +27,29 @@ internal fun MessageCardFooter(
         horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val name = message.applicationName.trim()
+        if (name.isNotEmpty()) SourceAvatar(name, message.applicationId, 24)
+        FooterTags(Modifier.weight(1f)) {
+            if (message.applicationId.isNotBlank() || message.applicationName.isNotBlank()) MessageFilterTag(
+                label = message.applicationName.ifBlank { stringResource(R.string.message_application_short, message.applicationId.take(8)) },
+                compact = true,
+                enabled = message.applicationId.isNotBlank() && !busy && !selectionMode && onFilterApplication != null,
+                onClick = { onFilterApplication?.invoke() },
+            )
+            if (message.group.isNotBlank()) MessageFilterTag(
+                label = message.group,
+                compact = true,
+                enabled = !busy && !selectionMode && onFilterGroup != null,
+                onClick = { onFilterGroup?.invoke() },
+            )
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap4)) {
             BeaconText(
-                if (message.createdAtMs <= 0) stringResource(R.string.ui_unknown_label) else DisplayTime.clock(message.createdAtMs),
+                when {
+                    message.createdAtMs > 0 -> DisplayTime.clock(message.createdAtMs)
+                    message.receivedAtMs > 0 -> "收于 " + DisplayTime.clock(message.receivedAtMs)
+                    else -> stringResource(R.string.ui_unknown_label)
+                },
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = BeaconListText.MetadataSize, lineHeight = BeaconListText.MetadataLineHeight),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -37,20 +59,6 @@ internal fun MessageCardFooter(
                     stringResource(R.string.msg_reminder_pending_label), Modifier.size(14.dp),
                     tint = MaterialTheme.colorScheme.onSurface)
             }
-        }
-        FooterTags(Modifier.weight(1f)) {
-            if (message.applicationId.isNotBlank()) MessageFilterTag(
-                label = message.applicationName.ifBlank { stringResource(R.string.message_application_short, message.applicationId.take(8)) },
-                compact = true,
-                enabled = !busy && !selectionMode && onFilterApplication != null,
-                onClick = { onFilterApplication?.invoke() },
-            )
-            if (message.group.isNotBlank()) MessageFilterTag(
-                label = message.group,
-                compact = true,
-                enabled = !busy && !selectionMode && onFilterGroup != null,
-                onClick = { onFilterGroup?.invoke() },
-            )
         }
     }
 }
@@ -76,11 +84,28 @@ private fun FooterTags(modifier: Modifier, content: @Composable () -> Unit) {
         }
         val height = placeables.maxOfOrNull { it.height } ?: 0
         layout(constraints.maxWidth, height) {
-            var x = constraints.maxWidth - placeables.sumOf { it.width } - gap
+            var x = 0
             placeables.forEach { child ->
                 child.placeRelative(x, (height - child.height) / 2)
                 x += child.width + gap
             }
         }
+    }
+}
+
+@Composable
+internal fun SourceAvatar(name: String, id: String, size: Int) {
+    val colors = MaterialTheme.colorScheme
+    val (base, ink) = when (Math.floorMod(id.ifBlank { name }.hashCode(), 3)) {
+        0 -> colors.primaryContainer to colors.onPrimaryContainer
+        1 -> colors.secondaryContainer to colors.onSecondaryContainer
+        else -> colors.tertiaryContainer to colors.onTertiaryContainer
+    }
+    Box(Modifier.size(size.dp).background(androidx.compose.ui.graphics.lerp(colors.surface, base, .32f), CircleShape),
+        contentAlignment = Alignment.Center) {
+        BeaconText(name.takeIf { it.isNotBlank() }?.let { it.substring(0, it.offsetByCodePoints(0, 1)) }.orEmpty(),
+            color = androidx.compose.ui.graphics.lerp(ink, colors.onSurface, .65f),
+            style = if (size < 32) MaterialTheme.typography.labelSmall else MaterialTheme.typography.titleMedium,
+            maxLines = 1)
     }
 }

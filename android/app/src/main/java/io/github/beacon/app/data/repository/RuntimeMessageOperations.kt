@@ -16,12 +16,9 @@ internal fun RuntimeRepository.performReadMessages(
     readFilter: MessageReadFilter,
     showStatus: Boolean,
 ) {
-    if (!state.value.messageBusy) {
-        preserveReadingWindow = false
-        newMessageAnchor = null
-    }
     loadPage(
-        MessageQuery(search, serverId, readFilter = readFilter),
+        state.value.messageQuery.copy(search = search, serverId = serverId, readFilter = readFilter,
+            before = Long.MAX_VALUE, anchor = null),
         listOf(Long.MAX_VALUE),
         0,
         injectTest,
@@ -75,7 +72,10 @@ internal fun RuntimeRepository.loadPage(
         },
         { result ->
             if (!retainWindow) pageHistory = history
-            if (!retainWindow && index==0)newMessageAnchor=null
+            if (!retainWindow && index == 0 && query.anchor == null) {
+                preserveReadingWindow = false
+                newMessageAnchor = null
+            }
             mutableState.update {
                 it.copy(
                     messages =
@@ -92,6 +92,8 @@ internal fun RuntimeRepository.loadPage(
                                 }
                                 .takeLast(500)
                         else result.page.items,
+                    anchoredHistory = if (retainWindow || index > 0) it.anchoredHistory
+                        else query.anchor != null && result.page.newerCount > 0,
                     messageTotal = result.page.total,
                     messageUnread = result.page.unread,
                     newMessageCount = if(retainWindow)result.page.newerCount else if(index>it.messagePageIndex)it.newMessageCount else 0L,

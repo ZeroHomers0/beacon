@@ -208,12 +208,78 @@ fun SettingsPage(
             stringResource(R.string.settings_data_failed),
             notificationForm.rulesFailure?.let { stringResource(it) }.orEmpty(), failed = true)
     }
+    var find by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    val settingsTerm = find.trim()
+    val searchingSettings = screen == SettingsScreen.HOME && settingsTerm.isNotEmpty()
+    androidx.activity.compose.BackHandler(searchingSettings) {
+        focus.clearFocus()
+        find = ""
+    }
     BeaconSettingsList(state = scroll, modifier = modifier, contentPadding = padding) {
         when (screen) {
             SettingsScreen.HOME,
             SettingsScreen.APPEARANCE -> {
+                item(key = "settings-search") {
+                    io.github.beacon.app.ui.components.BeaconSearchBox(find, { find = it.take(80) }, "搜索设置") {
+                        focus.clearFocus()
+                    }
+                }
+                if (settingsTerm.isNotEmpty()) {
+                    item {
+                        val destinations = SettingsScreen.entries.filter {
+                            it != SettingsScreen.HOME && it != SettingsScreen.APPEARANCE &&
+                                (resources.getString(it.titleRes).contains(settingsTerm, true) ||
+                                    when (it) {
+                                        SettingsScreen.RECEPTION -> "即时 省电 规则 轮询 间隔 心跳 充电 网络"
+                                        SettingsScreen.CONNECTION -> "地址 绑定 设备 服务器"
+                                        SettingsScreen.STORAGE -> "历史 清理 清理天数 删除 存储 保留"
+                                        SettingsScreen.BACKUP -> "导入 导出 恢复"
+                                        SettingsScreen.QUIET_HOURS -> "免打扰 静音 勿扰"
+                                        SettingsScreen.DEVELOPER -> "Bark 加密 API 示例 密钥"
+                                        SettingsScreen.ABOUT -> "检查更新 版本 文档"
+                                        SettingsScreen.WIDGETS -> "桌面 小部件"
+                                        else -> ""
+                                    }.contains(settingsTerm, true))
+                        }
+                        val data = onOpenData != null && "本机数据".contains(settingsTerm)
+                        val appearance = listOf("外观", "主题", "深色", "风格", "浅色").any { it.contains(settingsTerm) }
+                        SettingsGroup(if (destinations.isEmpty() && !data && !appearance) "未找到相关设置" else "搜索结果") {
+                            destinations.forEach { target ->
+                                SettingsRow(stringResource(target.titleRes), "", BeaconIcons.Search) {
+                                    focus.clearFocus()
+                                    onNavigate(target)
+                                }
+                            }
+                            if (data) SettingsRow("本机数据", "", BeaconIcons.Topics) { onOpenData() }
+                            if (appearance) SettingsRow("外观与主题", "界面风格与深色模式", BeaconIcons.ThemeMode) {
+                                find = ""
+                                scroll.requestScrollToItem(4)
+                                focus.clearFocus()
+                            }
+                        }
+                    }
+                    return@BeaconSettingsList
+                }
                 item {
-                    SettingsGroup(stringResource(R.string.settings_receive_section_title)) {
+                    val issue = runtimeState.configuredEndpoint.isBlank() || runtimeState.serverReachable == false
+                    val summary = when {
+                        runtimeState.configuredEndpoint.isBlank() -> "尚未绑定服务器"
+                        runtimeState.serverReachable == false -> "服务器连接异常"
+                        !polling.config.enabled -> "接收已暂停"
+                        runtimeState.serverReachable == true -> "服务器已连接"
+                        else -> "等待连接检查"
+                    }
+                    SettingsGroup("") {
+                        val last = if (polling.lastSuccessMs > 0)
+                            " · 上次同步 " + io.github.beacon.app.domain.policy.DisplayTime.compact(polling.lastSuccessMs) else ""
+                        SettingsRow(summary, stringResource(receiveModeTitle(receivePlan.mode)) + last,
+                            if (issue) BeaconIcons.Warning else BeaconIcons.Sync) {
+                            onNavigate(if (issue) SettingsScreen.CONNECTION else SettingsScreen.RECEPTION)
+                        }
+                    }
+                }
+                item {
+                    SettingsGroup("连接与接收") {
                         SettingsRow(
                             stringResource(R.string.ui_v2_server_config_title),
                             runtimeState.configuredEndpoint.ifBlank { stringResource(R.string.settings_first_setup_hint) },
@@ -238,6 +304,10 @@ fun SettingsPage(
                         ) {
                             onNavigate(SettingsScreen.BACKGROUND)
                         }
+                    }
+                }
+                item {
+                    SettingsGroup("通知") {
                         SettingsRow(
                             stringResource(R.string.settings_notifications_section_title),
                             notificationHint?.let { stringResource(it) }
@@ -261,6 +331,9 @@ fun SettingsPage(
                             BeaconIcons.ReceiveRules,
                         ) {
                             onNavigate(SettingsScreen.NOTIFICATION_RULES)
+                        }
+                        SettingsRow("免打扰时段", "开关、重复日期与起止时间", BeaconIcons.Notifications) {
+                            onNavigate(SettingsScreen.QUIET_HOURS)
                         }
 
                     }
@@ -295,10 +368,7 @@ fun SettingsPage(
                     }
                 }
                 item {
-                    SettingsGroup(stringResource(R.string.settings_misc_section_title)) {
-                        if (onOpenData != null) {
-                            SettingsRow("本机数据", "查看已同步的主题与离线数据", BeaconIcons.Topics, onClick = onOpenData)
-                        }
+                    SettingsGroup("数据与存储") {
                         SettingsRow(stringResource(R.string.settings_widgets_title),"管理桌面小组件",BeaconIcons.Widget){onNavigate(SettingsScreen.WIDGETS)}
                         SettingsRow(
                             stringResource(R.string.settings_storage_title),
@@ -313,6 +383,13 @@ fun SettingsPage(
                             BeaconIcons.Backup,
                         ) {
                             onNavigate(SettingsScreen.BACKUP)
+                        }
+                    }
+                }
+                item {
+                    SettingsGroup("高级功能") {
+                        SettingsRow("开发者工具", "API 示例与 Bark 加密", BeaconIcons.Tune) {
+                            onNavigate(SettingsScreen.DEVELOPER)
                         }
                         SettingsRow(
                             stringResource(R.string.admin_title),
@@ -331,29 +408,8 @@ fun SettingsPage(
                             onClick={onNavigate(SettingsScreen.GUIDE)},
                         )
                         SettingsRow(
-                            title = stringResource(R.string.settings_update_title),
-                            compact = true,
-                            subtitle = "",
-                            icon = BeaconIcons.Update,
-                            iconTint = MaterialTheme.colorScheme.onSurface,
-                            onClick = {
-                                updateState.acknowledge()
-                                when {
-                                    // A check is already running; report it instead of starting
-                                    // another.
-                                    updateState.checking ->
-                                        onFeedback(
-                                            resources.getString(R.string.settings_update_checking)
-                                        )
-                                    updateState.release != null -> updateState.openDialog()
-                                    else -> onCheckUpdate()
-                                }
-                            },
-                            badge = updateState.hasUnreadUpdate,
-                        )
-                        SettingsRow(
                             stringResource(R.string.settings_about_title), "", BeaconIcons.Info,
-                            iconTint=MaterialTheme.colorScheme.onSurface, compact=true,
+                            iconTint=MaterialTheme.colorScheme.onSurface, compact=true, badge=updateState.hasUnreadUpdate,
                             onClick={onNavigate(SettingsScreen.ABOUT)},
                         )
 
@@ -493,7 +549,35 @@ fun SettingsPage(
                     loading = reminderLoading,
                 )
             }
+            SettingsScreen.DEVELOPER -> {
+                item { PushExamplesPanel(actions, runtimeState.runtimeConnected && !busy && runtimeState.configuredEndpoint.isNotBlank(),
+                    runtimeState.configuredEndpoint, onFeedback) }
+                item { BarkEncryptionPanel(runtimeState, actions, onFeedback) }
+            }
             SettingsScreen.ABOUT -> {
+                item { SettingsGroup("版本更新") {
+                        SettingsRow(
+                            title = stringResource(R.string.settings_update_title),
+                            compact = true,
+                            subtitle = "",
+                            icon = BeaconIcons.Update,
+                            iconTint = MaterialTheme.colorScheme.onSurface,
+                            onClick = {
+                                updateState.acknowledge()
+                                when {
+                                    // A check is already running; report it instead of starting
+                                    // another.
+                                    updateState.checking ->
+                                        onFeedback(
+                                            resources.getString(R.string.settings_update_checking)
+                                        )
+                                    updateState.release != null -> updateState.openDialog()
+                                    else -> onCheckUpdate()
+                                }
+                            },
+                            badge = updateState.hasUnreadUpdate,
+                        )
+                } }
                 aboutSettingsItems(resources, context, onOperationDetails)
             }
             SettingsScreen.WIDGETS -> Unit

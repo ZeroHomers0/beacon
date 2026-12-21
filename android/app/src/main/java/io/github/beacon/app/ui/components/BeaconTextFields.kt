@@ -5,6 +5,7 @@
 
 package io.github.beacon.app.ui.components
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -54,9 +55,9 @@ internal fun BeaconSelectionAction(checked: Boolean, onChange: (Boolean) -> Unit
         contentAlignment = androidx.compose.ui.Alignment.Center) {
         if (miuix()) top.yukonga.miuix.kmp.basic.Checkbox(
             state = androidx.compose.ui.state.ToggleableState(checked), onClick = null,
-            modifier = Modifier.size(BeaconUiMetrics.MessageCardActionIconSize), enabled = enabled,
+            modifier = Modifier.size(BeaconUiMetrics.MessageCardActionIconSize).clearAndSetSemantics { }, enabled = enabled,
         ) else androidx.compose.material3.Checkbox(checked = checked, onCheckedChange = null,
-            modifier = Modifier.size(BeaconUiMetrics.MessageCardActionIconSize), enabled = enabled)
+            modifier = Modifier.size(BeaconUiMetrics.MessageCardActionIconSize).clearAndSetSemantics { }, enabled = enabled)
     }
 }
 

@@ -63,8 +63,8 @@ class BeaconListInteractionTest {
         val expand=rule.onNodeWithContentDescription(rule.activity.getString(R.string.msg_detail_expand_raw_action))
         expand.performScrollTo()
         rule.onNodeWithTag("message-detail-raw-header").assertHasClickAction()
-        org.junit.Assert.assertTrue("Source precedes title",
-            expand.fetchSemanticsNode().boundsInRoot.bottom <= header.top)
+        org.junit.Assert.assertTrue("Source follows title and precedes body",
+            expand.fetchSemanticsNode().boundsInRoot.bottom <= rule.onNodeWithTag("message-detail-body").fetchSemanticsNode().boundsInRoot.top)
         expand.performClick()
         rule.onNodeWithTag("message-detail-raw-content").assertExists()
         rule.onNodeWithContentDescription(rule.activity.getString(R.string.msg_detail_collapse_raw_action)).performScrollTo().performClick()
@@ -73,7 +73,7 @@ class BeaconListInteractionTest {
         rule.onNodeWithText("消息 ID：not-a-number-id").assertExists()
         rule.onNodeWithText("查看来源消息").assertDoesNotExist()
         rule.onNodeWithText("复制正文").assertDoesNotExist()
-        rule.onNodeWithContentDescription("详情更多操作").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("详情更多操作").assertIsDisplayed().performClick()
         rule.onNodeWithText("复制正文").performClick()
         rule.waitUntil { copied.get() == 1 }
     }
@@ -108,6 +108,7 @@ class BeaconListInteractionTest {
         val body = rule.onNodeWithText("正文回归", useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertTrue(title.top < subtitle.top && subtitle.top < body.top)
         rule.onNodeWithText("标题回归", useUnmergedTree = true).performTouchInput { longClick() }
+        rule.onNodeWithText("多选").performClick()
         rule.onNode(isToggleable()).assertIsOn()
     }
 

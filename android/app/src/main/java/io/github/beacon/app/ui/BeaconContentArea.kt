@@ -92,6 +92,7 @@ BeaconMessageTransition(
         MessageDetailScreen(
             detail,
             Modifier.fillMaxSize(),
+            offsets = ui.detailOffsets,
             topBar = { menu -> detailTopBar(detail, menu) },
             onCopy = { body ->
                 copyToClipboard(
@@ -130,7 +131,7 @@ BeaconMessageTransition(
             beyondViewportPageCount = 1,
             overscrollEffect = null,
         ) { visiblePage ->
-            when (visiblePage) {
+            when (homeRoutes[visiblePage]) {
                 2 -> io.github.beacon.app.ui.components.BeaconScaffold(
                     glassHeader = true, topBar = { pageTopBar(2, null) }, bottomBar = {},
                 ) { pageInsets ->
@@ -192,6 +193,7 @@ BeaconMessageTransition(
                                 text,
                             )
                         },
+                        ui = ui,
                         restore = MessagePositionRestore(
                             ui.readingKey,
                             ui.readingOffset,
@@ -199,8 +201,16 @@ BeaconMessageTransition(
                         ),
                         onRestored = { ui.restoreReadingPosition = false },
                         onReadingAnchor = { key, offset ->
-                            ui.readingKey = key
-                            ui.readingOffset = offset
+                            if (ui.search == runtimeState.messageQuery.search && ui.readFilter == runtimeState.messageQuery.readFilter &&
+                                ui.appId == runtimeState.messageQuery.appId && ui.group == runtimeState.messageQuery.group &&
+                                ui.since == runtimeState.messageQuery.since) {
+                                if (runtimeState.messagePageIndex == 0 && !runtimeState.anchoredHistory) {
+                                    val first = runtimeState.messages.firstOrNull()?.let { MessageKey(it.server, it.id) }
+                                    if (ui.windowStart != first) ui.windowStart = first
+                                }
+                                if (ui.readingKey != key) ui.readingKey = key
+                                ui.readingOffset = offset
+                            }
                         },
                     )
                 }

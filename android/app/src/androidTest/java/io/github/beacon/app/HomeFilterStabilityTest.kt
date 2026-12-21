@@ -56,8 +56,8 @@ class HomeFilterStabilityTest {
         rule.runOnIdle { assertEquals("", query) }
         rule.onNodeWithText("设置").performClick()
         rule.runOnIdle { assertEquals(1, page) }
-        rule.onNodeWithContentDescription("搜索消息").assertDoesNotExist()
-        rule.onNodeWithText("消息").performClick()
+        rule.onNodeWithContentDescription("搜索消息").assertIsDisplayed().performClick()
+        rule.onNodeWithTag(SEARCH_BOX_TAG).assertIsDisplayed()
         rule.runOnIdle { assertEquals(0, page) }
     }
     @Test fun cancelDuringReadKeepsLatestQueryPending() {
@@ -66,10 +66,9 @@ class HomeFilterStabilityTest {
             try {
                 val calls = mutableListOf<Pair<String, MessageReadFilter>>()
                 val actions = object : RuntimeActions by repository {
-                    override fun readMessages(
-                        injectTest: Boolean, delete: IncomingMessage?, search: String,
-                        serverId: String, readFilter: MessageReadFilter, showStatus: Boolean,
-                    ) { calls.add(search to readFilter) }
+                    override fun readFilteredMessages(query: io.github.beacon.app.domain.model.MessageQuery) {
+                        calls.add(query.search to query.readFilter)
+                    }
                 }
                 val ui = BeaconUiState(SavedStateHandle(), UiStyleStore(rule.activity))
                 ui.applyFilter(actions, "日报", MessageReadFilter.READ)

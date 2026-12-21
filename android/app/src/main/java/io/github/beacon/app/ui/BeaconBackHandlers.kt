@@ -79,7 +79,7 @@ internal fun BeaconBackHandlers(
         }
     }
     val predictivePageBack =
-        ui.page == 1 &&
+        ui.page == 2 &&
             ui.settingsScreen == SettingsScreen.HOME &&
             runtimeState.selectedMessage == null
     PredictiveBackHandler(enabled = predictivePageBack) { events ->
@@ -93,7 +93,7 @@ internal fun BeaconBackHandlers(
             }
             navigate(0)
         } catch (_: CancellationException) {
-            uiScope.launch { pager.animateScrollToPage(ui.page, animationSpec = pageNavigationMotion) }
+            uiScope.launch { pager.animateScrollToPage(homeRoutes.indexOf(ui.page), animationSpec = pageNavigationMotion) }
         }
     }
     BackHandler(
@@ -111,7 +111,7 @@ internal fun BeaconBackHandlers(
         when {
             runtimeState.selectedMessage != null -> ui.closeDetail(actions)
             ui.page == 1 && ui.settingsScreen != SettingsScreen.HOME -> navigate(1)
-            ui.page == 2 -> navigate(1)
+            ui.page == 2 -> navigate(0)
             ui.page != 0 -> navigate(0)
             ui.selectionMode -> {
                 ui.selectionMode = false

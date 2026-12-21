@@ -80,7 +80,10 @@ internal fun RuntimeProbeService.handleQueryCommands(code: Int, data: Parcel, re
                 val anchor = anchorServer?.let {
                     MessageKey(it, requireNotNull(anchorId))
                 }
-                MessageQuery(search, serverId, before, filter, anchor).also {
+                val app = if (data.dataAvail() > 0) data.readString().orEmpty() else ""
+                val group = if (data.dataAvail() > 0) data.readString().orEmpty() else ""
+                val since = if (data.dataAvail() >= 8) data.readLong() else 0L
+                MessageQuery(search, serverId, before, filter, anchor, app, group, since).also {
                     it.validate()
                 }
             } else null

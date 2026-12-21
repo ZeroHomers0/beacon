@@ -6,6 +6,9 @@ data class MessageQuery(
     val before: Long = Long.MAX_VALUE,
     val readFilter: MessageReadFilter = MessageReadFilter.ALL,
     val anchor: MessageKey? = null,
+    val appId: String = "",
+    val group: String = "",
+    val since: Long = 0,
 ) {
     val groupFilter: String
         get() = search.takeIf { it.startsWith("group:") }?.removePrefix("group:") ?: ""
@@ -18,6 +21,7 @@ data class MessageQuery(
 
     fun validate() {
         require(search.length <= 256 && serverId.length <= 128 && before > 0)
+        require(appId.length <= 256 && group.length <= 256 && since >= 0)
         anchor?.validate()
     }
 

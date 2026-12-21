@@ -22,5 +22,23 @@ internal fun topicListPreview(row: JSONObject, status: DataStatus): TopicListPre
         return TopicListPreview(listOf(block.optString("label"), number + block.optString("unit"))
             .filter { it.isNotBlank() }.joinToString(" · "), progress, true)
     }
+    if (blocks != null) for (i in 0 until blocks.length()) {
+        val item = blocks.optJSONObject(i) ?: continue
+        when (item.optString("kind")) {
+            "countdown" -> item.optLong("target_at_ms").takeIf { it > 0 }?.let {
+                return TopicListPreview("倒计时 · " + io.github.beacon.app.domain.policy.DisplayTime.compact(it))
+            }
+            "sparkline" -> {
+                val points = item.optJSONArray("points") ?: continue
+                val numbers = (0 until points.length()).mapNotNull { points.optJSONObject(it)?.optDouble("value")?.takeIf { v -> v.isFinite() } }
+                if (numbers.size > 1) {
+                    val low = numbers.min()
+                    val range = (numbers.max() - low).takeIf { it > 0 } ?: 1.0
+                    val chart = numbers.takeLast(20).joinToString("") { "▁▂▃▄▅▆▇█"[(((it - low) / range) * 7).toInt().coerceIn(0,7)].toString() }
+                    return TopicListPreview("$chart  ${numbers.last()}")
+                }
+            }
+        }
+    }
     return TopicListPreview(MessageMarkdown.summary(row.optString("body")))
 }

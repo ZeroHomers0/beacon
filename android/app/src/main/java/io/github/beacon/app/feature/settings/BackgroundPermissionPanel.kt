@@ -67,10 +67,7 @@ fun BackgroundPermissionPanel() {
         Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.SettingsGroupGap),
     ) {
-        SettingsGroup("") {
-            SettingsRow(stringResource(R.string.background_autostart_title),
-                stringResource(R.string.settings_background_autostart_hint), io.github.beacon.app.ui.icons.BeaconIcons.BackgroundTasks,
-                iconTint = MaterialTheme.colorScheme.onSurface, external = true, onClick = { appDetails() })
+        SettingsGroup(if (restricted == true || exempt == false) "建议检查" else "后台权限") {
             SettingsRow(stringResource(R.string.background_system_restriction),
                 stringResource(when (restricted) {
                     true -> R.string.background_restricted
@@ -86,6 +83,11 @@ fun BackgroundPermissionPanel() {
                 }), io.github.beacon.app.ui.icons.BeaconIcons.PowerSaving,
                 iconTint = MaterialTheme.colorScheme.onSurface, external = true,
                 onClick = { openSettings(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) })
+        }
+        SettingsGroup("需在系统中确认") {
+            SettingsRow(stringResource(R.string.background_autostart_title),
+                stringResource(R.string.settings_background_autostart_hint), io.github.beacon.app.ui.icons.BeaconIcons.BackgroundTasks,
+                iconTint = MaterialTheme.colorScheme.onSurface, external = true, onClick = { appDetails() })
         }
         SettingsOperationFeedback(stringResource(R.string.settings_background_permissions_title),
             if (unavailable) stringResource(R.string.background_settings_unavailable) else "", failed = true)

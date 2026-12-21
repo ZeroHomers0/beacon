@@ -54,7 +54,7 @@ object BeaconUiMetrics {
      * between cards barely exceeds the inset inside one.
      */
     val MessageCardVerticalInset = 10.dp
-    val MessageCardGap = 8.dp
+    val MessageCardGap = 6.dp
 
     /** The glyph shrinks; the button keeps its 32dp hit area rather than following it down. */
     val MessageCardActionSize = 32.dp

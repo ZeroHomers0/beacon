@@ -33,6 +33,8 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.*
 
+// Keep persisted page ids stable while placing data between messages and settings.
+internal val homeRoutes = listOf(0, 2, 1)
 internal val HomeClearance = GlassNavigationBarDefaults.Height + 28.dp
 
 @Composable
@@ -48,6 +50,15 @@ internal fun HomeNavigation(
     val layer = if (glass && blurEnabled() && (visible || selection != null)) rememberLayerBackdrop(backgroundColor = MaterialTheme.colorScheme.background) else null
     var searching by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
+    val recent = remember { mutableStateListOf<String>() }
+    val commitSearch: (String) -> Unit = { value ->
+        value.trim().takeIf { it.isNotEmpty() }?.let {
+            recent.remove(it)
+            recent.add(0, it)
+            if (recent.size > 5) recent.removeAt(recent.lastIndex)
+        }
+        submit(value)
+    }
     val close = {
         focus.clearFocus()
         searching = false
@@ -74,21 +85,23 @@ internal fun HomeNavigation(
         if (!visible) return@Box
         val expanded = page == 0 && (searching || query.isNotEmpty())
         BackHandler(expanded, close)
-        val labels = listOf(stringResource(R.string.ui_nav_messages_title), stringResource(R.string.ui_nav_settings_title))
-        val icons = listOf(BeaconIcons.Messages, BeaconIcons.Settings)
-        val select: (Int) -> Unit = { if (it != page) navigate(it) }
+        val routes = homeRoutes
+        val activeTab = routes.indexOf(page)
+        val labels = listOf("消息", "数据", "设置")
+        val icons = listOf(BeaconIcons.Messages, BeaconIcons.Topics, BeaconIcons.Settings)
+        val select: (Int) -> Unit = { if (routes[it] != page) navigate(routes[it]) }
         // The search button is always visible, so leaving the messages tab must not keep the bar
         // expanded on the next visit.
         LaunchedEffect(page) { if (page != 0) searching = false }
         val openSearch = { if (page != 0) navigate(0); searching = true }
         val diameter = GlassNavigationBarDefaults.Height
         val navItems = labels.mapIndexed { index, label ->
-            GlassNavigationItem(icons[index], label, badge = if (index == 1 && update) {
+            GlassNavigationItem(icons[index], label, badge = if (index == 2 && update) {
                 { Badge() }
             } else null)
         }
         if (rail) {
-            GlassNavigationRail(items = navItems, selectedIndex = page, onSelect = select,
+            GlassNavigationRail(items = navItems, selectedIndex = activeTab, onSelect = select,
                 backdrop = null, showToggle = false, expandedWidth = railWidth,
                 modifier = Modifier.align(Alignment.CenterStart))
             if (!expanded) {
@@ -108,6 +121,30 @@ internal fun HomeNavigation(
                 .background(Brush.verticalGradient(listOf(Color.Transparent, background.copy(alpha = .82f), background)))
                 .navigationBarsPadding().height(HomeClearance + 20.dp)
         )
+        if (expanded && query.isEmpty() && recent.isNotEmpty()) {
+            Surface(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding()
+                .padding(horizontal = BeaconUiMetrics.PageInset).padding(bottom = HomeClearance)
+                .heightIn(max = 240.dp), shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().padding(horizontal = BeaconUiMetrics.CardInset)) {
+                    item {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("最近搜索", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                            TextButton({ recent.clear() }) { Text("清空") }
+                        }
+                    }
+                    items(recent.size) { index ->
+                        val term = recent[index]
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton({ commitSearch(term); focus.clearFocus() }, Modifier.weight(1f)) {
+                                Text(when { term.startsWith("app:") -> "应用 · " + term.drop(4).take(12); term.startsWith("group:") -> "分组 · " + term.drop(6); else -> term }, Modifier.fillMaxWidth(), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            }
+                            IconButton({ recent.remove(term) }) { Icon(BeaconIcons.Close, "删除搜索记录") }
+                        }
+                    }
+                }
+            }
+        }
         AnimatedContent(
             targetState = expanded,
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding()
@@ -134,7 +171,7 @@ internal fun HomeNavigation(
                                 insideMargin = DpSize(14.dp, 10.dp), cornerRadius = diameter / 2,
                                 singleLine = true, textStyle = MaterialTheme.typography.bodyMedium,
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                keyboardActions = KeyboardActions(onSearch = { submit(query); focus.clearFocus() }),
+                                keyboardActions = KeyboardActions(onSearch = { commitSearch(query); focus.clearFocus() }),
                                 leadingIcon = { Icon(BeaconIcons.Search, null,
                                     Modifier.padding(start = 16.dp, end = 8.dp).size(20.dp)) },
                                 trailingIcon = if (query.isEmpty()) null else {
@@ -149,7 +186,7 @@ internal fun HomeNavigation(
                             BeaconSearchBox(query, { if (it.length <= 256) onQuery(it) },
                                 stringResource(R.string.msg_search_hint), Modifier.focusRequester(requester),
                                 hintVisible = false) {
-                                submit(query)
+                                commitSearch(query)
                                 focus.clearFocus()
                             }
                         }
@@ -167,15 +204,15 @@ internal fun HomeNavigation(
                     if (glass) {
                         GlassNavigationBar(
                             items = navItems,
-                            selectedIndex = page, onSelect = select, backdrop = layer,
+                            selectedIndex = activeTab, onSelect = select, backdrop = layer,
                             modifier = Modifier.weight(1f), defaultWindowInsetsPadding = false,
                         )
                     } else {
                         Surface(Modifier.weight(1f), shape = CircleShape, shadowElevation = 5.dp) {
                             Row(Modifier.height(64.dp)) {
                                 labels.forEachIndexed { i, label ->
-                                    NavigationBarItem(page == i, { select(i) }, {
-                                        BadgedBox({ if (i == 1 && update) Badge() }) { Icon(icons[i], null) }
+                                    NavigationBarItem(activeTab == i, { select(i) }, {
+                                        BadgedBox({ if (i == 2 && update) Badge() }) { Icon(icons[i], null) }
                                     }, label = { Text(label) })
                                 }
                             }

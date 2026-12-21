@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
@@ -37,7 +38,7 @@ internal object WidgetColors {
 
     fun resolve(config:JSONObject,id:String=""):Int? {
         val raw=config.optJSONObject("content_colors")?.optString(id).orEmpty().ifBlank{config.optString("global_color")}
-        return values.drop(1).firstOrNull{it.equals(raw,true)}?.let{android.graphics.Color.parseColor(it)}
+        return raw.takeIf { it.matches(Regex("#[0-9a-fA-F]{6}")) }?.let { android.graphics.Color.parseColor(it) }
     }
 }
 
@@ -86,15 +87,39 @@ internal fun WidgetColorSettings(row:JSONObject,config:JSONObject,onChange:(JSON
                 }
             }
             if (textOnly || segmented || WidgetColors.defaultMode(config)==2) {
+                val raw = config.optString("global_color")
+                val custom = raw.isNotBlank() && raw !in WidgetColors.values
+                var picking by remember { mutableStateOf(false) }
+                if (picking) {
+                    var color by remember { mutableStateOf(Color(WidgetColors.resolve(config) ?: 0xff3478f6.toInt())) }
+                    val hex = "#%06X".format(color.toArgb() and 0xffffff)
+                    BeaconAlertDialog(onDismissRequest = { picking = false },
+                        title = { BeaconText("自定义颜色") },
+                        text = {
+                            Column {
+                                Box(Modifier.fillMaxWidth().height(32.dp).background(color, MaterialTheme.shapes.small))
+                                BeaconText(hex)
+                                if (miuix()) top.yukonga.miuix.kmp.basic.ColorPalette(color, { color = it.copy(alpha = 1f) })
+                                else {
+                                    androidx.compose.material3.Slider(color.red, { color = color.copy(red = it) })
+                                    androidx.compose.material3.Slider(color.green, { color = color.copy(green = it) })
+                                    androidx.compose.material3.Slider(color.blue, { color = color.copy(blue = it) })
+                                }
+                            }
+                        },
+                        confirmButton = { BeaconButton({ onChange(JSONObject(config.toString()).put("global_color", hex)); picking = false }) { BeaconText("应用") } },
+                        dismissButton = { BeaconCancelButton(onClick = { picking = false }) })
+                }
                 BeaconDropdownPreference(if(textOnly) "默认文字颜色" else "默认颜色",
-                    if(textOnly) listOf("跟随背景")+WidgetColors.names.drop(1)
+                    (if(textOnly) listOf("跟随背景")+WidgetColors.names.drop(1)
                     else if (segmented) listOf("按区段自动配色")+WidgetColors.names.drop(1)
-                    else listOf("自动分色")+WidgetColors.names.drop(1),
-                    WidgetColors.values.indexOf(config.optString("global_color")).coerceAtLeast(0),
+                    else listOf("自动分色")+WidgetColors.names.drop(1)) + if (custom) raw else "自定义颜色",
+                    if (custom) WidgetColors.values.size else WidgetColors.values.indexOf(raw).coerceAtLeast(0),
                     settingsRow=true,icon=BeaconIcons.Palette,itemLeading={ColorDot(it)}) { index ->
-                    onChange(if (!textOnly && !segmented && index == 0) WidgetColors.withDefaultMode(config, 0)
+                    if (index == WidgetColors.values.size) picking = true else onChange(if (!textOnly && !segmented && index == 0) WidgetColors.withDefaultMode(config, 0)
                         else JSONObject(config.toString()).put("global_color",WidgetColors.values[index]))
                 }
+                if (custom) SettingsTextAction("调整自定义颜色", BeaconIcons.Palette) { picking = true }
                 if (segmented) SettingsPreferenceRows { SettingsHint("手动选色后，各区段使用该颜色的不同深浅。") }
             }
             val overrides = config.optJSONObject("content_colors")

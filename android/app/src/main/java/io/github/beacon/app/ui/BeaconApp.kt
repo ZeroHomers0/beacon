@@ -127,7 +127,7 @@ fun BeaconApp(
     }
 
     BeaconTheme(ui.uiStyle, ui.themeMode) {
-        val pager = rememberPagerState(initialPage = ui.page) { 3 }
+        val pager = rememberPagerState(initialPage = homeRoutes.indexOf(ui.page)) { 3 }
         val pageNavigationMotion =
             spring<Float>(
                 stiffness = 322.2f,
@@ -136,7 +136,9 @@ fun BeaconApp(
                 visibilityThreshold = 0.5f,
             )
         LaunchedEffect(ui.page) {
-            pager.animateScrollToPage(ui.page, animationSpec = pageNavigationMotion)
+            val destination = homeRoutes.indexOf(ui.page)
+            if (kotlin.math.abs(pager.currentPage - destination) > 1) pager.scrollToPage(destination)
+            else pager.animateScrollToPage(destination, animationSpec = pageNavigationMotion)
         }
         LaunchedEffect(runtimeState.configuredEndpoint, runtimeState.connectionSummaryLoaded) {
             if (!ui.connectionForm.connectionEdited)
@@ -338,7 +340,7 @@ fun BeaconApp(
                     HomeNavigation(
                         page = ui.page,
                         visible = detail == null && !ui.selectionMode &&
-                            (ui.page == 0 || (ui.page == 1 && ui.settingsScreen == SettingsScreen.HOME)),
+                            (ui.page != 1 || ui.settingsScreen == SettingsScreen.HOME),
                         glass = io.github.beacon.app.ui.components.glassEnabled(),
                         selection = if (detail == null && ui.page == 0 && ui.selectionMode &&
                             io.github.beacon.app.ui.components.glassEnabled()) {

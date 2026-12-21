@@ -87,7 +87,7 @@ internal fun LazyListScope.receptionSettingsItems(
                 else stringResource(R.string.settings_sync_never),
             )
             var syncRequested by io.github.beacon.app.ui.components.rememberActionProgress(runtimeState.transportBusy)
-            io.github.beacon.app.ui.components.SettingsActions {
+            if (failed || !healthy) io.github.beacon.app.ui.components.SettingsActions {
                 BeaconButton(onClick = { syncRequested = true; actions.transport() }, modifier = Modifier.fillMaxWidth(),
                     enabled = !busy && !runtimeState.transportBusy && !syncRequested && runtimeState.runtimeConnected) {
                     io.github.beacon.app.ui.components.BeaconLoadingIcon(

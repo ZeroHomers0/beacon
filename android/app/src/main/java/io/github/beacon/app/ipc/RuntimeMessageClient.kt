@@ -125,6 +125,9 @@ internal class RuntimeMessageClient(private val binder: IBinder) {
                 it.writeInt(query.readFilter.wireId)
                 it.writeString(query.anchor?.server)
                 it.writeString(query.anchor?.id)
+                it.writeString(query.appId)
+                it.writeString(query.group)
+                it.writeLong(query.since)
             },
         ) { reply ->
             val total = reply.readLong()

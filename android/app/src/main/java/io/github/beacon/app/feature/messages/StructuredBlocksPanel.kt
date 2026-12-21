@@ -38,7 +38,7 @@ internal fun StructuredBlocksPanel(payload: String) {
                 BeaconText(block.optString("label", block.optString("id")), modifier = Modifier.weight(1f))
                 if (!unknown && value.isFinite()) {
                     val number = if (value == value.toLong().toDouble()) value.toLong().toString() else value.toString()
-                    BeaconText(number + block.optString("unit"),modifier=Modifier.weight(1f),maxLines=2,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    CopyField(block.optString("label"), number + block.optString("unit"), showLabel = false, modifier = Modifier.weight(1f))
                 }
             }
             if (unknown) {
@@ -61,7 +61,7 @@ private fun RichBlock(block: org.json.JSONObject) {
             if(points.length()>1){val values=(0 until points.length()).map{points.getJSONObject(it).optDouble("value")};val low=values.min();val high=values.max();val span=(high-low).coerceAtLeast(1.0);val path=androidx.compose.ui.graphics.Path();values.forEachIndexed{i,v->val x=size.width*i/(values.size-1);val y=(size.height*(1-(v-low)/span)).toFloat();if(i==0)path.moveTo(x,y)else path.lineTo(x,y)};drawPath(path,color,style=androidx.compose.ui.graphics.drawscope.Stroke(width=4f))}
         }}
         "segments"->{val items=block.optJSONArray("items")?:org.json.JSONArray();for(i in 0 until items.length()){val item=items.getJSONObject(i);BeaconText(item.optString("label")+" · "+item.optDouble("value")+block.optString("unit"));LinearProgressIndicator(progress={ (item.optDouble("value")/block.optDouble("total")).toFloat().coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth())}}
-        else->{val items=block.optJSONArray("items")?:org.json.JSONArray();for(i in 0 until items.length()){val item=items.getJSONObject(i);val text=when(kind){"kv"->item.optString("label")+" · "+item.optString("text");"list"->"• "+item.optString("text")+(item.optString("label").takeIf{it.isNotEmpty()}?.let{" · $it"}.orEmpty());"timeline"->item.optString("label")+" · "+item.optString("status")+" · "+java.text.DateFormat.getDateTimeInstance().format(java.util.Date(item.optLong("at_ms")));else->item.optString("label")+" · "+item.optString("status")};BeaconText(text)}}
+        else->{val items=block.optJSONArray("items")?:org.json.JSONArray();for(i in 0 until items.length()){val item=items.getJSONObject(i);val text=when(kind){"kv"->item.optString("label")+" · "+item.optString("text");"list"->"• "+item.optString("text")+(item.optString("label").takeIf{it.isNotEmpty()}?.let{" · $it"}.orEmpty());"timeline"->item.optString("label")+" · "+item.optString("status")+" · "+java.text.DateFormat.getDateTimeInstance().format(java.util.Date(item.optLong("at_ms")));else->item.optString("label")+" · "+item.optString("status")};CopyField(item.optString("label"), text, showLabel = false)}}
     }
 }
 

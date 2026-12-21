@@ -31,7 +31,7 @@ class RuntimeRepository : RuntimeActions {
 
     override fun setMessageReading(readingHistory: Boolean) {
         this.readingHistory=readingHistory
-        if(!readingHistory && state.value.newMessageCount==0L)newMessageAnchor=null
+        if (!readingHistory && !preserveReadingWindow && state.value.newMessageCount == 0L) newMessageAnchor = null
         if(readingHistory && newMessageAnchor==null)newMessageAnchor=state.value.messages.firstOrNull()?.let{MessageKey(it.server,it.id)}
     }
     internal var receivePlanInFlight = false
@@ -57,8 +57,25 @@ class RuntimeRepository : RuntimeActions {
         }
     }
 
-    fun saveReadingAnchor(key: MessageKey?) {
+    internal fun restoreList(
+        search: String,
+        filter: io.github.beacon.app.domain.model.MessageReadFilter,
+        key: MessageKey?,
+        windowStart: MessageKey? = null,
+        appId: String = "",
+        group: String = "",
+        since: Long = 0,
+    ) {
+        if (state.value.messagesLoaded) return
+        mutableState.update { it.copy(messageQuery = it.messageQuery.copy(search = search, readFilter = filter, appId = appId, group = group, since = since)) }
+        saveReadingAnchor(key, windowStart)
+        backgroundListReleased = key != null
+    }
+
+    fun saveReadingAnchor(key: MessageKey?, windowStart: MessageKey? = null) {
         backgroundAnchor = key
+        newMessageAnchor = if (key == null) null else windowStart ?: newMessageAnchor
+            ?: state.value.messages.firstOrNull()?.let { MessageKey(it.server, it.id) }
     }
 
     /**
@@ -269,6 +286,10 @@ class RuntimeRepository : RuntimeActions {
 
     override fun copyPushKey(onReady: (String) -> Unit) {
         performCopyPushKey(onReady)
+    }
+
+    override fun readFilteredMessages(query: io.github.beacon.app.domain.model.MessageQuery) {
+        loadPage(query, listOf(Long.MAX_VALUE), 0)
     }
 
     override fun readMessages(

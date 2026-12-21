@@ -7,7 +7,7 @@
     <string name="channel_important">重要消息</string>
     <string name="ui_power_saving_mode">省电接收</string>
     <string name="ui_mode_running">已开启</string>
-    <string name="ui_message_long_press">长按选择消息</string>
+    <string name="ui_message_long_press">长按打开消息操作</string>
     <string name="app_name">Beacon</string>
     <string name="action_cancel">取消</string>
     <string name="action_save">保存</string>
@@ -552,4 +552,5 @@
     <string name="widget_restore_defaults">恢复默认</string>
     <string name="widget_restore_appearance_hint">背景跟随手机主题，颜色自动选择</string>
     <string name="widget_restore_appearance_confirm">仅恢复颜色、背景、字号与图形粗细。绑定内容、顺序、模板和更新策略保持不变，保存后应用到桌面。</string>
+    <string name="developer_tools">开发者工具</string>
 </resources>
