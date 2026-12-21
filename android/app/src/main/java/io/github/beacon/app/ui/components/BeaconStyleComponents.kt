@@ -175,7 +175,7 @@ fun BeaconIconButton(
     content: @Composable () -> Unit,
 ) {
     val compact = LocalCompactActions.current
-    val actionModifier = if (compact) modifier.width(44.dp) else modifier
+    val actionModifier = if (compact) modifier.width(48.dp) else modifier
     if (miuix()) {
         if (compact) {
             // Inside a glass control group the circular MIUIX ripple reads as a grey disc that does
@@ -183,7 +183,7 @@ fun BeaconIconButton(
             val interactions = remember { MutableInteractionSource() }
             val glass = glassEnabled()
             Box(
-                actionModifier.height(48.dp).clip(CircleShape)
+                actionModifier.height(50.dp).clip(CircleShape)
                     .glassPress(interactions, enabled = enabled && glass)
                     .clickable(interactionSource = interactions,
                         indication = if (glass) null else LocalIndication.current, enabled = enabled,
@@ -195,12 +195,14 @@ fun BeaconIconButton(
             Box(actionModifier.semantics(mergeDescendants = true) { if (!enabled) disabled() }) {
                 top.yukonga.miuix.kmp.basic.IconButton(
                     onClick, Modifier, enabled,
-                    minHeight = 48.dp, minWidth = 48.dp,
+                    minHeight = 50.dp, minWidth = 50.dp,
                     content = content,
                 )
             }
         }
-    } else androidx.compose.material3.IconButton(onClick, actionModifier, enabled, content = content)
+    } else androidx.compose.material3.IconButton(
+        onClick, actionModifier.sizeIn(minWidth = 50.dp, minHeight = 50.dp), enabled, content = content,
+    )
 }
 
 /** A control drawn beside its label owns no text, so the caller supplies the accessible name. */

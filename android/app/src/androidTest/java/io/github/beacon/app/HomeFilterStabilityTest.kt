@@ -50,15 +50,19 @@ class HomeFilterStabilityTest {
             }
         }
         rule.waitUntil(5000) { rule.onAllNodesWithText("全部", substring = true).fetchSemanticsNodes().isEmpty() }
-        rule.onNode(hasText("取消") or hasContentDescription("取消")).performClick()
+        rule.onNode(hasText("取消") or hasContentDescription("取消")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         rule.waitUntil(5000) { query.isEmpty() }
         rule.onNodeWithTag(SEARCH_BOX_TAG).assertDoesNotExist()
         rule.runOnIdle { assertEquals("", query) }
-        rule.onNodeWithText("设置").performClick()
-        rule.runOnIdle { assertEquals(1, page) }
-        rule.onNodeWithContentDescription("搜索消息").assertIsDisplayed().performClick()
-        rule.onNodeWithTag(SEARCH_BOX_TAG).assertIsDisplayed()
-        rule.runOnIdle { assertEquals(0, page) }
+        for ((tab, route) in listOf("设置" to 1, "数据" to 2)) {
+            rule.onNodeWithText(tab).performClick()
+            rule.onNodeWithContentDescription("搜索$tab").assertIsDisplayed().performClick()
+            rule.onNodeWithTag(SEARCH_BOX_TAG).assertIsDisplayed().performTextReplacement(tab)
+            rule.runOnIdle { assertEquals(route, page); assertEquals(tab, query) }
+            rule.onNode(hasText("取消") or hasContentDescription("取消")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            rule.waitUntil(5000) { query.isEmpty() }
+            rule.onNodeWithTag(SEARCH_BOX_TAG).assertDoesNotExist()
+        }
     }
     @Test fun cancelDuringReadKeepsLatestQueryPending() {
         rule.runOnIdle {

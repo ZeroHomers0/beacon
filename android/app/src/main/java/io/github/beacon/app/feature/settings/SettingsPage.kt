@@ -53,6 +53,8 @@ fun SettingsPage(
     updateState: UpdateCheckState,
     onCheckUpdate: () -> Unit,
     onOpenData: (() -> Unit)? = null,
+    search: String = "",
+    onClearSearch: () -> Unit = {},
     storageSettings: StorageSettingsState = androidx.compose.runtime.remember { StorageSettingsState() },
     notificationForm: NotificationFormState =
         androidx.compose.runtime.remember { NotificationFormState() },
@@ -208,22 +210,14 @@ fun SettingsPage(
             stringResource(R.string.settings_data_failed),
             notificationForm.rulesFailure?.let { stringResource(it) }.orEmpty(), failed = true)
     }
-    var find by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
-    val settingsTerm = find.trim()
-    val searchingSettings = screen == SettingsScreen.HOME && settingsTerm.isNotEmpty()
-    androidx.activity.compose.BackHandler(searchingSettings) {
-        focus.clearFocus()
-        find = ""
+    val settingsTerm = search.trim().takeIf { screen == SettingsScreen.HOME }.orEmpty()
+    androidx.compose.runtime.LaunchedEffect(settingsTerm) {
+        if (settingsTerm.isNotEmpty()) scroll.scrollToItem(0)
     }
     BeaconSettingsList(state = scroll, modifier = modifier, contentPadding = padding) {
         when (screen) {
             SettingsScreen.HOME,
             SettingsScreen.APPEARANCE -> {
-                item(key = "settings-search") {
-                    io.github.beacon.app.ui.components.BeaconSearchBox(find, { find = it.take(80) }, "搜索设置") {
-                        focus.clearFocus()
-                    }
-                }
                 if (settingsTerm.isNotEmpty()) {
                     item {
                         val destinations = SettingsScreen.entries.filter {
@@ -252,8 +246,8 @@ fun SettingsPage(
                             }
                             if (data) SettingsRow("本机数据", "", BeaconIcons.Topics) { onOpenData() }
                             if (appearance) SettingsRow("外观与主题", "界面风格与深色模式", BeaconIcons.ThemeMode) {
-                                find = ""
-                                scroll.requestScrollToItem(4)
+                                onClearSearch()
+                                scroll.requestScrollToItem(3)
                                 focus.clearFocus()
                             }
                         }
@@ -555,6 +549,7 @@ fun SettingsPage(
                 item { BarkEncryptionPanel(runtimeState, actions, onFeedback) }
             }
             SettingsScreen.ABOUT -> {
+                aboutSettingsItems(resources, context, onOperationDetails)
                 item { SettingsGroup("版本更新") {
                         SettingsRow(
                             title = stringResource(R.string.settings_update_title),
@@ -578,7 +573,6 @@ fun SettingsPage(
                             badge = updateState.hasUnreadUpdate,
                         )
                 } }
-                aboutSettingsItems(resources, context, onOperationDetails)
             }
             SettingsScreen.WIDGETS -> Unit
         }

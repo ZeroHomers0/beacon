@@ -342,12 +342,13 @@ fun SettingsRow(
             },
             leadingContent = { BadgedIcon(icon, iconTint, badge) },
             trailingContent = { Icon(BeaconIcons.Arrow, null) },
-            modifier = Modifier.heightIn(min = if (compact && subtitle.isBlank()) BeaconUiMetrics.ControlMinHeight else BeaconUiMetrics.NavigationMinHeight).clickable(enabled = enabled, onClick = onClick).alpha(if (enabled) 1f else .38f),
+            modifier = Modifier.heightIn(min = if (compact && subtitle.isBlank()) BeaconUiMetrics.ControlMinHeight else BeaconUiMetrics.NavigationMinHeight).clip(preferenceRowShape()).clickable(enabled = enabled, onClick = onClick).alpha(if (enabled) 1f else .38f),
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         )
         return
     }
-    Surface(onClick = onClick, enabled = enabled, color = Color.Transparent) {
+    Surface(onClick = onClick, enabled = enabled, color = Color.Transparent,
+        shape = preferenceRowShape()) {
         Row(
             Modifier.fillMaxWidth()
                 .alpha(if (enabled) 1f else .38f)
@@ -516,17 +517,8 @@ fun MessageItem(
                 if (!selectionMode)
                     FirstLineSlot(BeaconListText.TitleLineHeight) {
                         Box {
-                            BeaconIconButton(
-                                enabled = !busy,
-                                modifier = Modifier.size(BeaconUiMetrics.MessageCardActionSize),
-                                onClick = { menu = true },
-                            ) {
-                                Icon(
-                                    BeaconIcons.More,
-                                    stringResource(R.string.ui_message_more_action),
-                                    Modifier.size(BeaconUiMetrics.MessageCardActionIconSize),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .7f),
-                                )
+                            BeaconCardMoreAction(stringResource(R.string.ui_message_more_action), enabled = !busy) {
+                                menu = true
                             }
                             BeaconDropdownMenu(menu && !busy, { menu = false }) {
                                 BeaconDropdownMenuItem({ BeaconText("多选") }) { menu = false; onLongPress() }

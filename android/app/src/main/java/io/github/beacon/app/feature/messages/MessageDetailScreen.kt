@@ -4,7 +4,6 @@ package io.github.beacon.app.feature.messages
 
 import androidx.compose.foundation.layout.*
 import kotlinx.coroutines.launch
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -58,6 +57,7 @@ fun MessageDetailScreen(
     key(MessageKey(message.server, message.id)) {
         var raw by rememberSaveable { mutableStateOf(false) }
         var rawInfo by rememberSaveable { mutableStateOf(false) }
+
         var menu by remember { mutableStateOf(false) }
         var muteApplication by rememberSaveable { mutableStateOf(false) }
         var shareFailed by remember { mutableStateOf(false) }
@@ -65,22 +65,16 @@ fun MessageDetailScreen(
             io.github.beacon.app.domain.model.MuteScope(io.github.beacon.app.domain.model.MuteKind.APPLICATION,message.server,message.applicationId),
             stringResource(R.string.mute_application)){muteApplication=false}
         val missing = stringResource(R.string.msg_detail_not_provided_label)
+        if (rawInfo) io.github.beacon.app.ui.components.BeaconAlertDialog(
+            onDismissRequest = { rawInfo = false },
+            title = { BeaconText(stringResource(R.string.msg_detail_raw_heading)) },
+            text = { ArticleInfoCard(message, missing) },
+            confirmButton = { BeaconTextButton({ rawInfo = false }) { BeaconText(stringResource(R.string.action_close)) } },
+        )
         val menuContent: @Composable () -> Unit = {
             Box {
-                BeaconIconButton(
-                    enabled = !busy,
-                    modifier = Modifier.size(BeaconUiMetrics.ControlMinHeight),
-                    onClick = { menu = true },
-                ) {
-                    Icon(
-                        BeaconIcons.More,
-                        stringResource(R.string.msg_detail_more_action),
-                        Modifier.size(BeaconUiMetrics.IconMedium),
-                        tint =
-                            MaterialTheme.colorScheme.onSurface.copy(
-                                alpha = if (busy) 0.38f else 1f
-                            ),
-                    )
+                BeaconActionIcon(BeaconIcons.More, stringResource(R.string.msg_detail_more_action), !busy) {
+                    menu = true
                 }
                 BeaconDropdownMenu(menu && !busy, { menu = false }) {
                     if (message.body.isNotBlank()) BeaconDropdownMenuItem({
@@ -177,7 +171,7 @@ fun MessageDetailScreen(
                             }
                         }
                         ArticleSource(message, rawInfo) { rawInfo = !rawInfo }
-                        AnimatedVisibility(rawInfo) { ArticleInfoCard(message, missing) }
+
                         val code = remember(message.title, message.body) { verificationCode(message.title, message.body) }
                         if (!raw && code != null) ArticleCode(code)
                         val hasBlocks = remember(message.structuredBlocks) {
@@ -235,12 +229,6 @@ private fun ArticleInfoCard(message: IncomingMessage, missing: String) {
             verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.SectionGap),
         ) {
             if (message.group.isNotBlank()) DiagnosticRow(stringResource(R.string.detail_group), message.group)
-            var help by remember { mutableStateOf(false) }
-            BeaconTextButton({ help = !help }) { BeaconText(if (help) "收起说明" else "时间与提醒说明") }
-            if (help) {
-                SettingsHint(stringResource(R.string.msg_detail_reminder_hint))
-                SettingsHint(stringResource(R.string.msg_detail_timezone_hint))
-            }
             SettingsFieldGroup(
                 {
                     DiagnosticRow(stringResource(R.string.ui_v2_priority), message.priority.toString())
@@ -280,6 +268,8 @@ private fun ArticleInfoCard(message: IncomingMessage, missing: String) {
                     CopyField("服务器标识", message.server)
                 }
             }
+            SettingsHint(stringResource(R.string.msg_detail_reminder_hint))
+            SettingsHint(stringResource(R.string.msg_detail_timezone_hint))
         }
     }
 }

@@ -158,7 +158,7 @@ fun MessageMediaPanel(metadata: String, loadLabel: String? = null) {
         if (requested || image.isNotEmpty()) androidx.compose.material3.Surface(
             modifier = if (image.isNotEmpty()) Modifier.fillMaxWidth().aspectRatio(16f / 9f)
                 else Modifier.fillMaxWidth().height(64.dp),
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+            shape = articleBlockShape(),
             color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             Box(Modifier.then(if (!load && bitmap == null) Modifier.clickable { requested = true; load = true } else Modifier),

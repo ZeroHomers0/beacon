@@ -78,7 +78,9 @@ fun BeaconTopBar(
             title = title, expandable = !compact, progressiveBlur = layer != null, backdrop = layer,
             scrollBehavior = if (compact) null else behavior.miuix,
             navigationIcon = {
-                if (prioritizeTitle) navigationIcon() else GlassControlGroup(single = true, content = navigationIcon)
+                if (prioritizeTitle) navigationIcon() else GlassControlGroup(single = true) {
+                    CompositionLocalProvider(LocalCompactActions provides true, content = navigationIcon)
+                }
             }, actions = groupedActions,
         )
     } else if (miuix()) {
@@ -127,7 +129,7 @@ fun BeaconTopBar(
                 actions = groupedActions,
             )
         else
-            androidx.compose.material3.LargeTopAppBar(
+            androidx.compose.material3.MediumTopAppBar(
                 title = { BeaconText(title) },
                 navigationIcon = navigationIcon,
                 actions = groupedActions,

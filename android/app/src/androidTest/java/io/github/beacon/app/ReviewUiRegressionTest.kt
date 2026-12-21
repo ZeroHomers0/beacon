@@ -15,7 +15,7 @@ import io.github.beacon.app.domain.model.BeaconUiStyle
 import io.github.beacon.app.feature.messages.StateListCard
 import io.github.beacon.app.feature.messages.StructuredBlocksPanel
 import io.github.beacon.app.feature.messages.StatesPage
-import io.github.beacon.app.feature.messages.StatesFilterAction
+import io.github.beacon.app.ui.HomeNavigation
 import io.github.beacon.app.data.local.StateCache
 import io.github.beacon.app.ui.components.*
 import io.github.beacon.app.ui.theme.BeaconTheme
@@ -56,14 +56,14 @@ class ReviewUiRegressionTest {
         rule.runOnUiThread { rule.activity.setContent { BeaconTheme(BeaconUiStyle.MIUIX) {
             Column { WidgetMoreSettings(row,JSONObject("""{"template":"text_list","metrics":["news"]}""")){} }
         } } }
-        rule.onNodeWithText("单项颜色").assertExists()
+        rule.onNodeWithText("单项颜色覆盖").assertExists()
         rule.onNodeWithText("小数位数").assertDoesNotExist()
         rule.onNodeWithText("单位位置").assertDoesNotExist()
         rule.onNodeWithText("显示趋势箭头").assertDoesNotExist()
     }
 
-    @Test fun dataListSearchStaysPinnedAndFilterWorksInMaterial()=verifyList(BeaconUiStyle.MATERIAL3)
-    @Test fun dataListSearchStaysPinnedAndFilterWorksInMiuix()=verifyList(BeaconUiStyle.MIUIX)
+    @Test fun dataListUsesBottomSearchAndFilterInMaterial()=verifyList(BeaconUiStyle.MATERIAL3)
+    @Test fun dataListUsesBottomSearchAndFilterInMiuix()=verifyList(BeaconUiStyle.MIUIX)
     private fun verifyList(style: BeaconUiStyle) {
         val source="review-list-fixture"
         val context=rule.activity
@@ -71,22 +71,32 @@ class ReviewUiRegressionTest {
             JSONObject().put("schema_version",1).put("application_id","").put("topic_key","review-$index").put("revision",1)
                 .put("title","review:主题$index").put("body","新闻摘要内容".repeat(100)).put("blocks",org.json.JSONArray())
         },"review",true)}
+        var hidden by mutableStateOf(false)
         try {
             rule.runOnUiThread { rule.activity.setContent { BeaconTheme(style) {
-                var hidden by remember { mutableStateOf(false) }
-                val bar=rememberBeaconBarBehavior()
-                BeaconScaffold(topBar={BeaconTopBar("数据",false,bar,navigationIcon={},actions={StatesFilterAction(hidden){hidden=it}})},bottomBar={}) { padding ->
-                    StatesPage(Modifier.fillMaxSize().padding(padding),showHidden=hidden,onShowHidden={hidden=it})
+                var query by remember { mutableStateOf("") }
+                BeaconScaffold(topBar = {}, bottomBar = {}) { padding ->
+                    HomeNavigation(2, true, style == BeaconUiStyle.MIUIX, false,
+                        navigate = {}, query = query, onQuery = { query = it }, submit = { query = it }) {
+                        StatesPage(Modifier.fillMaxSize().padding(padding), showHidden = hidden,
+                            onShowHidden = { hidden = it }, search = query)
+                    }
                 }
             } } }
             rule.waitUntil(10000){rule.onAllNodesWithTag("states-list").fetchSemanticsNodes().isNotEmpty()}
-            rule.onNode(hasSetTextAction()).performTextInput("review:")
-            val before=rule.onNode(hasSetTextAction()).fetchSemanticsNode().boundsInRoot
-            rule.onNodeWithTag("states-list").performTouchInput{swipeUp()}
-            assertEquals(before,rule.onNode(hasSetTextAction()).fetchSemanticsNode().boundsInRoot)
+            rule.onNodeWithTag(SEARCH_BOX_TAG).assertDoesNotExist()
+            rule.onNodeWithContentDescription("搜索数据").performClick()
+            rule.onNodeWithTag(SEARCH_BOX_TAG).performTextReplacement("review:主题12")
+            rule.onNode(hasText("review:主题12") and !hasSetTextAction()).assertExists()
+            rule.onNodeWithText("review:主题11", substring = false).assertDoesNotExist()
+            rule.onNodeWithContentDescription("主题操作").performClick()
+            rule.onNodeWithText("置顶", substring = false).performClick()
+            rule.onNodeWithText("已置顶").assertExists()
+            rule.onNodeWithContentDescription("主题操作").performClick()
+            rule.onNodeWithText("取消置顶").performClick()
             rule.onNodeWithContentDescription("筛选数据").performClick()
             rule.onNodeWithText("包含已隐藏主题").performClick()
-            rule.onNodeWithText("包含已隐藏主题").assertExists()
+            rule.runOnIdle { assertTrue(hidden) }
             val folder=requireNotNull(rule.activity.getExternalFilesDir("review-fixed"));folder.mkdirs()
             val file=java.io.File(folder,"states_${style.name}.png")
             file.outputStream().use{rule.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG,100,it)}

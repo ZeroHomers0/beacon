@@ -79,7 +79,7 @@ internal fun BeaconBackHandlers(
         }
     }
     val predictivePageBack =
-        ui.page == 2 &&
+        ui.page == 2 && !ui.homeSearchVisible &&
             ui.settingsScreen == SettingsScreen.HOME &&
             runtimeState.selectedMessage == null
     PredictiveBackHandler(enabled = predictivePageBack) { events ->

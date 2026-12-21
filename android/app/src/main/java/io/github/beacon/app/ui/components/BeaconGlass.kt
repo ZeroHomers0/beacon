@@ -5,6 +5,8 @@ import android.content.Context
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -64,11 +66,13 @@ internal fun BeaconGlassHost(content: @Composable () -> Unit) {
 @Composable
 internal fun GlassControlGroup(single: Boolean = false, content: @Composable () -> Unit) {
     val layer = LocalHeaderLayer.current
-    val surface = MaterialTheme.colorScheme.surface
+    val colors = MaterialTheme.colorScheme
+    val radius = if (single) 22.dp else 24.dp
     Box {
-        Box(Modifier.matchParentSize().padding(vertical = BeaconUiMetrics.Gap6, horizontal = if (single) BeaconUiMetrics.Gap6 else BeaconUiMetrics.Gap4)
-            .then(if (layer != null) Modifier.glass(layer, GlassShape(18.dp), tint = surface.copy(alpha = .55f))
-                else Modifier.background(surface, CircleShape)))
+        Box(Modifier.matchParentSize().padding(vertical = BeaconUiMetrics.Gap4, horizontal = BeaconUiMetrics.Gap4)
+            .then(if (layer != null) Modifier.glass(layer, GlassShape(radius), tint = colors.surface.copy(alpha = .65f))
+                else Modifier.background(colors.surface, CircleShape))
+            .border(1.dp, colors.outlineVariant.copy(alpha = .32f), RoundedCornerShape(radius)))
         content()
     }
 }

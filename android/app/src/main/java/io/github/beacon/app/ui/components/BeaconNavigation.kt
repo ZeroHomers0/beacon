@@ -146,7 +146,7 @@ fun BeaconDropdownPreference(
                 leadingContent = icon?.let { image -> { androidx.compose.material3.Icon(image, null) } },
                 trailingContent = { androidx.compose.material3.Icon(BeaconIcons.Select, null) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = BeaconUiMetrics.NavigationMinHeight).alpha(if (enabled) 1f else .38f)
-                    .clickable(enabled = enabled) { expanded = true },
+                    .clip(preferenceRowShape()).clickable(enabled = enabled) { expanded = true },
                 colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
             )
         } else if (settingsRow) {
@@ -163,7 +163,7 @@ fun BeaconDropdownPreference(
             Row(
                 Modifier.fillMaxWidth()
                     .alpha(if (enabled) 1f else .38f)
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(BeaconUiMetrics.ActionRadius))
+                    .clip(preferenceRowShape())
                     .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button) { expanded = true }
                     .heightIn(min = BeaconUiMetrics.FieldMinHeight)
                     .padding(vertical = BeaconUiMetrics.FieldVerticalInset),

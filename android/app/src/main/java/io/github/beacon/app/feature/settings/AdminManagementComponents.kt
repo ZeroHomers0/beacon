@@ -102,12 +102,9 @@ internal fun AdminListCard(
             }
             FirstLineSlot(BeaconListText.TitleLineHeight) {
               Box {
-                BeaconIconButton(onClick = { menuOpen = true }, enabled = enabled,
-                    modifier = Modifier.size(BeaconUiMetrics.MessageCardActionSize)) {
-                    androidx.compose.material3.Icon(BeaconIcons.More,
-                        stringResource(R.string.admin_more_actions),
-                        Modifier.size(BeaconUiMetrics.MessageCardActionIconSize))
-                }
+                BeaconCardMoreAction(
+                    stringResource(R.string.admin_more_actions), enabled = enabled,
+                ) { menuOpen = true }
                 BeaconDropdownMenu(menuOpen && enabled, { menuOpen = false }) {
                     BeaconDropdownMenuItem({ BeaconText(stringResource(R.string.settings_view_details)) }) {
                         menuOpen = false; if(onDetails!=null)onDetails()else showingDetails = true

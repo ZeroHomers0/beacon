@@ -133,13 +133,12 @@ BeaconMessageTransition(
         ) { visiblePage ->
             when (homeRoutes[visiblePage]) {
                 2 -> io.github.beacon.app.ui.components.BeaconScaffold(
-                    glassHeader = true, topBar = { pageTopBar(2, null) }, bottomBar = {},
+                    topBar = {}, bottomBar = {},
                 ) { pageInsets ->
                     io.github.beacon.app.feature.messages.StatesPage(
-                        Modifier.fillMaxSize().padding(pageInsets)
-                            .nestedScroll(pageBarBehaviors.getValue(2).connection(ui.uiStyle)),
+                        Modifier.fillMaxSize().padding(pageInsets),
                         busy = runtimeState.messageBusy || runtimeState.transportBusy,
-                        connected = runtimeState.runtimeConnected, showHidden = ui.statesShowHidden,
+                        connected = runtimeState.runtimeConnected, showHidden = ui.statesShowHidden, search = ui.statesSearch,
                         onShowHidden = { ui.statesShowHidden = it }, onRefresh = { actions.transport() }, scroll = statesScroll)
                 }
                 0 -> io.github.beacon.app.ui.components.BeaconScaffold(
@@ -225,8 +224,9 @@ BeaconMessageTransition(
                             top=routeInsets.calculateTopPadding()+BeaconUiMetrics.PageTopInset,
                             bottom=BeaconUiMetrics.PageBottomInset + clearance) else PaddingValues(
                                 start=edge, end=edge, top=BeaconUiMetrics.PageTopInset, bottom=BeaconUiMetrics.PageBottomInset + clearance)
-                        BeaconSettingsPageFrame(displayedSettingsScreen,
-                            routeModifier.nestedScroll(settingsBarBehaviors.getValue(displayedSettingsScreen).connection(ui.uiStyle)), routePadding) { pageModifier, pagePadding ->
+                        val settingsModifier = if (displayedSettingsScreen == SettingsScreen.HOME) routeModifier
+                            else routeModifier.nestedScroll(settingsBarBehaviors.getValue(displayedSettingsScreen).connection(ui.uiStyle))
+                        BeaconSettingsPageFrame(displayedSettingsScreen, settingsModifier, routePadding) { pageModifier, pagePadding ->
                         SettingsPage(
                             displayedSettingsScreen,
                             settingsScrollStates.getValue(
@@ -243,7 +243,9 @@ BeaconMessageTransition(
                             ui.uiStyle,
                             ui.themeMode,
                             onNavigate = { ui.navigateSettings(it) },
-                        onOpenData = { ui.page = 2 },
+                            onOpenData = { ui.page = 2 },
+                            search = ui.settingsSearch,
+                            onClearSearch = { ui.settingsSearch = "" },
                             receivePlan = ui.receivePlan,
                             receptionForm = ui.receptionForm,
                             onSelectReceiveMode = { mode -> ui.selectReceiveMode(runtimeState, actions, mode) },
@@ -271,7 +273,8 @@ BeaconMessageTransition(
                     }
                     val renderRoute: @Composable (SettingsScreen) -> Unit = { screen ->
                         io.github.beacon.app.ui.components.BeaconScaffold(
-                            glassHeader = true, topBar = { pageTopBar(1, screen) }, bottomBar = {},
+                            glassHeader = screen != SettingsScreen.HOME,
+                            topBar = { if (screen != SettingsScreen.HOME) pageTopBar(1, screen) }, bottomBar = {},
                         ) { routeInsets -> renderSettings(screen, routeInsets) }
                     }
                     if (underTopBar) BeaconSettingsNavHost(ui, renderRoute)

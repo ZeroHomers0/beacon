@@ -40,35 +40,24 @@ internal fun WidgetPreview(row:JSONObject?,config:JSONObject,size:SizeF,actual:B
     val dark=when(config.optString("background","system")){"light"->false;"dark"->true;else->androidx.compose.foundation.isSystemInDarkTheme()}
     val density=LocalDensity.current.density
     val clock=rememberWidgetClock(row,config)
-    var sample by remember { mutableIntStateOf(0) }
-    val preview = when (sample) {
-        1 -> SizeF(160f, 160f)
-        2 -> SizeF(320f, 160f)
-        else -> size
-    }
-    SettingsGroup("桌面预览") {
-        Column(Modifier.fillMaxWidth().padding(BeaconUiMetrics.CardInset),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
-                listOf(if (actual) "桌面尺寸" else "当前规格", "模拟方形", "模拟横向").forEachIndexed { index, label ->
-                    FilterChip(sample == index, { sample = index }, { BeaconText(label) })
+    Column(Modifier.fillMaxWidth().padding(BeaconUiMetrics.CardInset),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
+        BoxWithConstraints(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center) {
+            val factor=minOf(1f,maxWidth.value/size.width,240f/size.height)
+            val bitmap=remember(WidgetPerformance.displayKey(row,config,clock),size,dark,density,factor){WidgetRenderer.render(row,config,size.width.toInt(),size.height.toInt(),dark,density*factor)}
+            Box(Modifier.width((size.width*factor).dp).height((size.height*factor).dp)){
+                if(config.optString("background")=="transparent")Canvas(Modifier.fillMaxSize()){
+                    val cell=12.dp.toPx()
+                    for(x in 0..(this.size.width/cell).toInt())for(y in 0..(this.size.height/cell).toInt())drawRect(if((x+y)%2==0)Color.LightGray.copy(alpha=.25f)else Color.Gray.copy(alpha=.08f),Offset(x*cell,y*cell),Size(cell,cell))
                 }
+                Image(bitmap.asImageBitmap(),"组件预览",Modifier.fillMaxSize().testTag("widget-preview"))
             }
-            BoxWithConstraints(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center) {
-                val factor=minOf(1f,maxWidth.value/preview.width,240f/preview.height)
-                val bitmap=remember(WidgetPerformance.displayKey(row,config,clock),preview,dark,density,factor){WidgetRenderer.render(row,config,preview.width.toInt(),preview.height.toInt(),dark,density*factor)}
-                Box(Modifier.width((preview.width*factor).dp).height((preview.height*factor).dp)){
-                    if(config.optString("background")=="transparent")Canvas(Modifier.fillMaxSize()){
-                        val cell=12.dp.toPx()
-                        for(x in 0..(this.size.width/cell).toInt())for(y in 0..(this.size.height/cell).toInt())drawRect(if((x+y)%2==0)Color.LightGray.copy(alpha=.25f)else Color.Gray.copy(alpha=.08f),Offset(x*cell,y*cell),Size(cell,cell))
-                    }
-                    Image(bitmap.asImageBitmap(),"组件预览",Modifier.fillMaxSize().testTag("widget-preview"))
-                }
-            }
-            BeaconText("${format.label} · ${preview.width.toInt()} × ${preview.height.toInt()} dp · ${if(sample != 0)"模拟尺寸" else if(actual)"桌面尺寸"else"默认尺寸"}",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1)
-            // The validation slot never inserts a row or pushes controls after a choice changes.
-            Box(Modifier.fillMaxWidth().height(44.dp),contentAlignment=Alignment.CenterStart){
-                BeaconText(error?:"保存后应用到桌面",style=MaterialTheme.typography.bodySmall,color=if(error!=null)MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,maxLines=2,overflow=TextOverflow.Ellipsis)
-            }
+        }
+        BeaconText("${format.label} · ${size.width.toInt()} × ${size.height.toInt()} dp · ${if(actual)"桌面尺寸"else"默认尺寸"}",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1)
+        // The validation slot never inserts a row or pushes controls after a choice changes.
+        Box(Modifier.fillMaxWidth().height(44.dp),contentAlignment=Alignment.CenterStart){
+            BeaconText(error?:"保存后应用到桌面",style=MaterialTheme.typography.bodySmall,color=if(error!=null)MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,maxLines=2,overflow=TextOverflow.Ellipsis)
         }
     }
 }

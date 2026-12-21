@@ -149,6 +149,9 @@ class BeaconUiState(
             }
             searchText = value
         }
+    var statesSearch by savedState(handle, "statesSearch", "")
+    var settingsSearch by savedState(handle, "settingsSearch", "")
+    var homeSearchVisible by mutableStateOf(false)
     var statesShowHidden: Boolean by savedState(handle, "statesShowHidden", false)
     var readFilter: MessageReadFilter by savedState(handle, "readFilter", MessageReadFilter.ALL)
     var selectionMode: Boolean by savedState(handle, "selectionMode", false)

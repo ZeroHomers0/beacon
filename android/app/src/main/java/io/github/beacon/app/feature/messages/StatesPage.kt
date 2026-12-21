@@ -8,7 +8,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -48,11 +47,11 @@ internal fun StatesPage(
     onShowHidden: (Boolean)->Unit={},
     onRefresh: ()->Unit={},
     scroll: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(),
+    search: String = "",
 ) {
     val context=LocalContext.current
     val repository=remember(context) { StateListRepository(context) }
     var rows by remember { mutableStateOf(emptyList<JSONObject>()) }
-    var search by rememberSaveable { mutableStateOf("") }
     var version by remember { mutableIntStateOf(0) }
     var loaded by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(true) }
@@ -89,15 +88,15 @@ internal fun StatesPage(
     val resultScroll = rememberScopedListState("$showHidden:$search", scroll)
     SettingsRetryFeedback("数据加载失败",failed&&loaded,onRetry={version++})
     Column(modifier) {
-        Column(
-            Modifier.fillMaxWidth().padding(start=BeaconUiMetrics.PageInset,end=BeaconUiMetrics.PageInset,top=BeaconUiMetrics.PageTopInset,bottom=BeaconUiMetrics.Gap8),
-            verticalArrangement=Arrangement.spacedBy(BeaconUiMetrics.Gap8),
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = BeaconUiMetrics.PageInset),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
-            val focus = androidx.compose.ui.platform.LocalFocusManager.current
-            BeaconSearchBox(search,{search=it},"搜索主题或应用",Modifier.fillMaxWidth(),onSearch={focus.clearFocus()})
-            BeaconListSummary("共 ${rows.size} 个主题",
-                if (visible.size != rows.size) "当前显示 ${visible.size} 个" else null)
-
+            Box(Modifier.weight(1f)) {
+                BeaconListSummary("共 ${rows.size} 个主题",
+                    if (visible.size != rows.size) "当前显示 ${visible.size} 个" else null)
+            }
+            StatesFilterAction(showHidden, onShowHidden)
         }
         BeaconPullToRefresh(refreshing,{if(!busy){refreshing=true;onRefresh();version++}},Modifier.fillMaxWidth().weight(1f),enabled=connected) {
             PageStateHost(AsyncPageState.resolve(loaded,loading,failed,visible.isEmpty()),Modifier.fillMaxSize(),
@@ -130,12 +129,27 @@ internal fun StateListCard(row: JSONObject, pinned: Boolean = false, onPin: (() 
     val dataStatus = row.topicSnapshot().status(now)
     val status = androidx.compose.ui.res.stringResource(dataStatus.labelResource)
     val preview = remember(row.toString(), dataStatus) { topicListPreview(row, dataStatus) }
+    var menu by remember { mutableStateOf(false) }
     BeaconCard(onClick=onOpen,modifier=Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainerLow)) {
         BeaconListCardColumn {
-            BeaconText(row.optString("title").ifBlank { row.optString("topic_key") },
-                style=MaterialTheme.typography.titleMedium.copy(fontSize=BeaconListText.TitleSize,
-                    lineHeight=BeaconListText.TitleLineHeight, fontWeight=androidx.compose.ui.text.font.FontWeight.SemiBold),
-                maxLines=2,overflow=TextOverflow.Ellipsis)
+            Row(verticalAlignment = androidx.compose.ui.Alignment.Top) {
+                BeaconText(row.optString("title").ifBlank { row.optString("topic_key") },
+                    Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = BeaconListText.TitleSize, lineHeight = BeaconListText.TitleLineHeight,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (onPin != null) FirstLineSlot(BeaconListText.TitleLineHeight) {
+                    Box {
+                        BeaconCardMoreAction("主题操作") { menu = true }
+                        BeaconDropdownMenu(menu, { menu = false }) {
+                            BeaconDropdownMenuItem({ BeaconText(if (pinned) "取消置顶" else "置顶") }) {
+                                menu = false
+                                onPin()
+                            }
+                        }
+                    }
+                }
+            }
             if (preview.summary.isNotBlank()) BeaconText(preview.summary,Modifier.testTag("state-preview"),
                 style=MaterialTheme.typography.bodyMedium.copy(
                     fontSize=if(preview.numeric) BeaconListText.ValueSize else BeaconListText.PreviewSize,
@@ -152,7 +166,7 @@ internal fun StateListCard(row: JSONObject, pinned: Boolean = false, onPin: (() 
                     Modifier.weight(1f),style=MaterialTheme.typography.bodySmall.copy(
                         fontSize=BeaconListText.MetadataSize,lineHeight=BeaconListText.MetadataLineHeight),
                     color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
-                if (onPin != null) BeaconTextButton(onPin) { BeaconText(if (pinned) "取消置顶" else "置顶") }
+                if (pinned) MessageFilterTag("已置顶")
                 MessageFilterTag(if(row.optBoolean("local_imported"))"离线数据"else status,
                     tone=if(row.optBoolean("local_imported")) BeaconTagTone.NEUTRAL else when(dataStatus) {
                         io.github.beacon.app.domain.model.DataStatus.ACTIVE -> BeaconTagTone.SUCCESS

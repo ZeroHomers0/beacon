@@ -79,16 +79,14 @@ internal fun QuietHoursPanel(
                             },
                         )
                         if (onSchedule != null) {
-                            androidx.compose.material3.Surface(
-                                onClick = onSchedule,
+                            SettingsRow(
+                                title = stringResource(R.string.quiet_schedule),
+                                subtitle = "$start – $end",
+                                icon = io.github.beacon.app.ui.icons.BeaconIcons.QuietHours,
+                                iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                                 enabled = editable && draft.enabled,
-                                color = androidx.compose.ui.graphics.Color.Transparent,
-                            ) {
-                                BeaconTimeSummary(
-                                    stringResource(R.string.quiet_schedule),
-                                    "$start – $end",
-                                )
-                            }
+                                onClick = onSchedule,
+                            )
                         }
                     }
                 }

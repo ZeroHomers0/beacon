@@ -96,7 +96,7 @@ internal fun ArticleCode(code: String) {
             result = null
         }
     }
-    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(18.dp))
+    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer, articleBlockShape())
         .padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         BeaconText(code, Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.onPrimaryContainer,
             style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Monospace))
@@ -191,7 +191,7 @@ internal fun ArticleJson(body: String, copy: () -> Unit) {
             }
         }
     }
-    Column(Modifier.fillMaxWidth().background(colors.surfaceContainerHigh, if (miuix()) RoundedCornerShape(16.dp) else MaterialTheme.shapes.medium)
+    Column(Modifier.fillMaxWidth().background(colors.surfaceContainerHigh, articleBlockShape())
         .padding(horizontal = 16.dp, vertical = 12.dp)) {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             BeaconText("JSON", Modifier.padding(vertical = 12.dp), style = MaterialTheme.typography.labelLarge)
@@ -215,9 +215,13 @@ internal fun ArticleJson(body: String, copy: () -> Unit) {
 }
 
 @Composable
+internal fun articleBlockShape() =
+    if (miuix()) RoundedCornerShape(BeaconUiMetrics.CardRadius) else MaterialTheme.shapes.medium
+
+@Composable
 internal fun CodeBlock(code: String, language: String) {
     val context = LocalContext.current
-    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(16.dp))
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, articleBlockShape())
         .padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BeaconText(language.ifBlank { "代码" }, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)

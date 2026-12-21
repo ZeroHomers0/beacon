@@ -347,10 +347,23 @@ fun BeaconApp(
                             { MessageSelectionActions(ui, runtimeState, actions) }
                         } else null,
                         update = updateState.hasUnreadUpdate,
-                        navigate = navigate, query = ui.search, onQuery = { ui.search = it },
-                        submit = { text ->
-                            if (text != ui.search || ui.searchPending()) ui.applyFilter(actions, text, ui.readFilter)
+                        navigate = navigate,
+                        query = when (ui.page) { 1 -> ui.settingsSearch; 2 -> ui.statesSearch; else -> ui.search },
+                        onQuery = { text ->
+                            when (ui.page) {
+                                1 -> ui.settingsSearch = text
+                                2 -> ui.statesSearch = text
+                                else -> ui.search = text
+                            }
                         },
+                        submit = { text ->
+                            when (ui.page) {
+                                1 -> ui.settingsSearch = text
+                                2 -> ui.statesSearch = text
+                                else -> if (text != ui.search || ui.searchPending()) ui.applyFilter(actions, text, ui.readFilter)
+                            }
+                        },
+                        onSearchVisibilityChange = { ui.homeSearchVisible = it },
                     ) {
                         BeaconContentArea(
                             ui = ui,

@@ -65,12 +65,15 @@ class BeaconListInteractionTest {
         rule.onNodeWithTag("message-detail-raw-header").assertHasClickAction()
         org.junit.Assert.assertTrue("Source follows title and precedes body",
             expand.fetchSemanticsNode().boundsInRoot.bottom <= rule.onNodeWithTag("message-detail-body").fetchSemanticsNode().boundsInRoot.top)
+        val beforeInfo = rule.onNodeWithTag("message-detail-body").fetchSemanticsNode().boundsInRoot
         expand.performClick()
         rule.onNodeWithTag("message-detail-raw-content").assertExists()
-        rule.onNodeWithContentDescription(rule.activity.getString(R.string.msg_detail_collapse_raw_action)).performScrollTo().performClick()
+        rule.onNodeWithText(rule.activity.getString(R.string.action_close)).performClick()
         rule.onNodeWithTag("message-detail-raw-content").assertDoesNotExist()
+        org.junit.Assert.assertEquals(beforeInfo, rule.onNodeWithTag("message-detail-body").fetchSemanticsNode().boundsInRoot)
         expand.performScrollTo().performClick()
         rule.onNodeWithText("消息 ID：not-a-number-id").assertExists()
+        rule.onNodeWithText(rule.activity.getString(R.string.action_close)).performClick()
         rule.onNodeWithText("查看来源消息").assertDoesNotExist()
         rule.onNodeWithText("复制正文").assertDoesNotExist()
         rule.onNodeWithContentDescription("详情更多操作").assertIsDisplayed().performClick()
@@ -268,6 +271,29 @@ class BeaconListInteractionTest {
         rule.onNodeWithContentDescription("接收模式 · 省电接收 · 接收已暂停").performClick()
         rule.onNodeWithText("接收设置").performClick()
         rule.waitUntil { settings.get() == SettingsScreen.RECEPTION.ordinal }
+    }
+
+    @Test fun receptionSettingsRowsStayEqualAtLargeFont() {
+        for (style in BeaconUiStyle.entries) {
+            rule.runOnUiThread {
+                rule.activity.setContent {
+                    val density = androidx.compose.ui.platform.LocalDensity.current
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density, 1.5f),
+                    ) {
+                        BeaconTheme(style = style) {
+                            io.github.beacon.app.feature.settings.ReceiveModeOptions(
+                                io.github.beacon.app.domain.model.ReceiveMode.POWER_SAVING, enabled = true, onSelect = {},
+                            )
+                        }
+                    }
+                }
+            }
+            val heights = io.github.beacon.app.domain.model.ReceiveMode.entries.map {
+                rule.onNodeWithTag("receive-mode-${it.name}").fetchSemanticsNode().size.height
+            }
+            org.junit.Assert.assertEquals("Mode descriptions must not change row height in $style. Heights: $heights", 1, heights.distinct().size)
+        }
     }
 
     @Test fun receptionModeSelectionAndSettingsMiuix() = receiveModes(BeaconUiStyle.MIUIX)

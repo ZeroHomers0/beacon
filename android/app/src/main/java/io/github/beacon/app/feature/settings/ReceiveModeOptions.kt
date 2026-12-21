@@ -17,9 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import io.github.beacon.app.R
 import io.github.beacon.app.domain.model.ReceiveMode
@@ -33,68 +35,58 @@ internal fun ReceiveModeOptions(
     onSelect: (ReceiveMode) -> Unit,
 ) {
     SettingsGroup(stringResource(R.string.settings_receive_mode_section)) {
-        Column(Modifier.selectableGroup()) {
-            listOf(ReceiveMode.REALTIME, ReceiveMode.POWER_SAVING, ReceiveMode.RULES)
-                .forEach { mode ->
-                    if (io.github.beacon.app.ui.theme.LocalBeaconUiStyle.current == io.github.beacon.app.domain.model.BeaconUiStyle.MIUIX) {
-                        top.yukonga.miuix.kmp.basic.BasicComponent(
-                            title = stringResource(receiveModeTitle(mode)),
-                            summary = stringResource(when (mode) {
-                                ReceiveMode.REALTIME -> R.string.receive_mode_realtime_description
-                                ReceiveMode.POWER_SAVING -> R.string.receive_mode_power_description
-                                ReceiveMode.RULES -> R.string.receive_mode_rules_description
-                            }), enabled = enabled, role = Role.RadioButton,
-                            onClick = { if (enabled) onSelect(mode) },
-                            insideMargin = PaddingValues(horizontal = BeaconUiMetrics.CardInset,
-                                vertical = BeaconUiMetrics.NavigationVerticalInset),
-                            modifier = Modifier.fillMaxWidth().heightIn(min = BeaconUiMetrics.ReceiveModeMinHeight).background(
-                                if (mode == selected) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
-                                RoundedCornerShape(BeaconUiMetrics.CardRadius)).semantics {
-                                    this.selected = mode == selected
-                                    if (!enabled) disabled()
-                                },
-                            startAction = {
-                                Box(Modifier.padding(end = BeaconUiMetrics.Gap12)
-                                    .size(BeaconUiMetrics.SearchFieldMinHeight)
-                                    .background(receiveModeColor(mode).copy(alpha = .14f)
-                                        .compositeOver(MaterialTheme.colorScheme.surface), CircleShape),
-                                    contentAlignment = Alignment.Center) {
-                                    Icon(receiveModeIcon(mode), null, Modifier.size(20.dp), tint = receiveModeColor(mode))
-                                }
-                            },
-                            endActions = {
-                                Box(Modifier.padding(start = BeaconUiMetrics.Gap12).size(BeaconUiMetrics.IconMedium),
-                                    contentAlignment = Alignment.Center) {
-                                    top.yukonga.miuix.kmp.basic.RadioButton(
-                                        selected = mode == selected, onClick = null, enabled = enabled,
-                                        modifier = Modifier.size(BeaconUiMetrics.IconMedium))
-                                }
-                            },
-                        )
-                    } else
+        val shape = RoundedCornerShape(BeaconUiMetrics.CardRadius)
+        val miuixStyle = miuix()
+        Layout(
+            modifier = Modifier.fillMaxWidth().padding(BeaconUiMetrics.Gap4).selectableGroup(),
+            content = {
+                listOf(ReceiveMode.REALTIME, ReceiveMode.POWER_SAVING, ReceiveMode.RULES).forEach { mode ->
+                    val active = mode == selected
+                    val colors = MaterialTheme.colorScheme
+                    val tone = receiveModeColor(mode)
+                    val description = when (mode) {
+                        ReceiveMode.REALTIME -> R.string.receive_mode_realtime_description
+                        ReceiveMode.POWER_SAVING -> R.string.receive_mode_power_description
+                        ReceiveMode.RULES -> R.string.receive_mode_rules_description
+                    }
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = BeaconUiMetrics.ReceiveModeMinHeight).alpha(if (enabled) 1f else .38f)
-                            .selectable(selected = mode == selected, enabled = enabled,
-                                role = Role.RadioButton, onClick = { onSelect(mode) })
+                        Modifier.fillMaxWidth().testTag("receive-mode-${mode.name}").heightIn(min = BeaconUiMetrics.ReceiveModeMinHeight)
+                            .clip(shape)
+                            .background(if (!active) Color.Transparent else if (miuixStyle)
+                                colors.surfaceContainerHigh else colors.secondaryContainer)
+                            .selectable(active, enabled = enabled, role = Role.RadioButton) { onSelect(mode) }
+                            .alpha(if (enabled) 1f else .45f)
                             .padding(BeaconUiMetrics.CardInset),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap10),
+                        horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap12),
                     ) {
-                        Icon(receiveModeIcon(mode), null, Modifier.size(20.dp),
-                            tint = receiveModeColor(mode))
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap4)) {
-                            BeaconText(stringResource(receiveModeTitle(mode)), Modifier.fillMaxWidth(),
-                                style = MaterialTheme.typography.titleSmall)
-                            BeaconText(stringResource(when (mode) {
-                                ReceiveMode.REALTIME -> R.string.receive_mode_realtime_description
-                                ReceiveMode.POWER_SAVING -> R.string.receive_mode_power_description
-                                ReceiveMode.RULES -> R.string.receive_mode_rules_description
-                            }), Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Box(Modifier.size(36.dp).background(tone.copy(alpha = .14f)
+                            .compositeOver(colors.surface), CircleShape), contentAlignment = Alignment.Center) {
+                            Icon(receiveModeIcon(mode), null, Modifier.size(20.dp), tint = tone)
                         }
-                        RadioButton(selected = mode == selected, onClick = null, enabled = enabled, modifier = Modifier.size(BeaconUiMetrics.IconMedium))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap4)) {
+                            BeaconText(stringResource(receiveModeTitle(mode)), style = MaterialTheme.typography.titleSmall)
+                            BeaconText(stringResource(description), style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant)
+                        }
+                        if (miuixStyle) {
+                            top.yukonga.miuix.kmp.basic.RadioButton(active, onClick = null, enabled = enabled,
+                                modifier = Modifier.size(BeaconUiMetrics.IconMedium))
+                        } else {
+                            RadioButton(active, onClick = null, enabled = enabled,
+                                modifier = Modifier.size(BeaconUiMetrics.IconMedium))
+                        }
                     }
                 }
+            },
+        ) { rows, constraints ->
+            val width = constraints.maxWidth
+            val gap = BeaconUiMetrics.Gap4.roundToPx()
+            val height = rows.maxOf { it.minIntrinsicHeight(width) }
+            val items = rows.map { it.measure(Constraints.fixed(width, height)) }
+            layout(width, constraints.constrainHeight(items.size * height + (items.size - 1) * gap)) {
+                items.forEachIndexed { index, row -> row.placeRelative(0, index * (height + gap)) }
+            }
         }
     }
 }

@@ -194,9 +194,19 @@ private fun StateWidgetEditorContent(id:Int, detail:Boolean, source:String?, ide
                 bottom=BeaconUiMetrics.PageBottomInset)) {
             if(editing){
                 item {
-                    if (!compactPreview) WidgetPreview(row,JSONObject(config.toString()).put("format",format.name).put("_offline",!WidgetHealth.online(context)),previewSize,existing,format,error)
-                    BeaconTextButton({ compactPreview = !compactPreview }) {
-                        BeaconText(if (compactPreview) error ?: "展开桌面预览" else "收起预览")
+                    SettingsGroup("桌面预览") {
+                        SettingsRow(
+                            if (compactPreview) "展开桌面预览" else "收起预览",
+                            if (compactPreview) error.orEmpty() else "",
+                            BeaconIcons.Applications,
+                            iconTint = MaterialTheme.colorScheme.onSurface,
+                            expanded = !compactPreview,
+                            onClick = { compactPreview = !compactPreview },
+                        )
+                        if (!compactPreview) {
+                            WidgetPreview(row, JSONObject(config.toString()).put("format", format.name)
+                                .put("_offline", !WidgetHealth.online(context)), previewSize, existing, format, error)
+                        }
                     }
                 }
                 item {

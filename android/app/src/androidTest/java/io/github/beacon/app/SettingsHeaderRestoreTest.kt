@@ -27,11 +27,16 @@ class SettingsHeaderRestoreTest {
             }
             rule.mainClock.advanceTimeBy(1000)
             rule.waitForIdle()
-            val header = rule.onNodeWithTag("settings-header-1-HOME")
+            rule.onNodeWithTag("settings-header-1-HOME").assertDoesNotExist()
+            rule.onNodeWithContentDescription("搜索设置").performClick()
+            rule.onNodeWithTag(io.github.beacon.app.ui.components.SEARCH_BOX_TAG).performTextReplacement("轮询")
+            rule.onNodeWithText("接收模式", substring = false).performClick()
+            rule.waitForIdle()
+            val header = rule.onNodeWithTag("settings-header-1-RECEPTION")
             val expanded = header.getUnclippedBoundsInRoot().let { (it.bottom - it.top).value }
             val expandedImage = header.captureToImage()
             capture("header-before-$style")
-            val body = rule.onNodeWithTag(if (style == BeaconUiStyle.MIUIX) "settings-body-HOME" else "settings-content-HOME")
+            val body = rule.onNodeWithTag(if (style == BeaconUiStyle.MIUIX) "settings-body-RECEPTION" else "settings-content-RECEPTION")
             body.assertIsDisplayed().performTouchInput {
                 swipe(androidx.compose.ui.geometry.Offset(5f, height * .85f),
                     androidx.compose.ui.geometry.Offset(5f, height * .2f), durationMillis = 500)
@@ -42,13 +47,13 @@ class SettingsHeaderRestoreTest {
             capture("header-collapsed-$style")
             assertTrue("The gesture must change the header presentation: $expanded -> $collapsed", imageDifference(expandedImage, collapsedImage) > .001f)
             if (style == BeaconUiStyle.MATERIAL3) assertTrue(collapsed < expanded - 10f)
-            rule.runOnUiThread { ui.navigateSettings(SettingsScreen.STORAGE) }
-            rule.onNodeWithTag("settings-header-1-STORAGE").assertExists()
+            rule.runOnUiThread { ui.navigateSettings(SettingsScreen.ABOUT) }
+            rule.onNodeWithTag("settings-header-1-ABOUT").assertExists()
             rule.runOnUiThread { ui.backSettings() }
             rule.waitForIdle()
             assertEquals("Returning must preserve the collapsed title", collapsed,
-                rule.onNodeWithTag("settings-header-1-HOME").getUnclippedBoundsInRoot().let { (it.bottom - it.top).value }, 1f)
-            val restored = rule.onNodeWithTag("settings-header-1-HOME").captureToImage()
+                rule.onNodeWithTag("settings-header-1-RECEPTION").getUnclippedBoundsInRoot().let { (it.bottom - it.top).value }, 1f)
+            val restored = rule.onNodeWithTag("settings-header-1-RECEPTION").captureToImage()
             assertTrue("Returning must restore the same title, not just the same header bounds",
                 imageDifference(collapsedImage, restored) < .005f)
         } finally {

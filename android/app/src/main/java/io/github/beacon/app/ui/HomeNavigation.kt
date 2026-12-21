@@ -39,15 +39,16 @@ import top.yukonga.miuix.kmp.glass.*
 
 // Keep persisted page ids stable while placing data between messages and settings.
 internal val homeRoutes = listOf(0, 2, 1)
+private val HomeNavigationLift = 8.dp
 internal val HomeClearance: androidx.compose.ui.unit.Dp
-    @Composable get() = if (LocalBeaconUiStyle.current == BeaconUiStyle.MATERIAL3) 80.dp
-        else GlassNavigationBarDefaults.Height + 28.dp
+    @Composable get() = if (LocalBeaconUiStyle.current == BeaconUiStyle.MATERIAL3) 80.dp + HomeNavigationLift
+        else GlassNavigationBarDefaults.Height + 28.dp + HomeNavigationLift
 
 @Composable
 internal fun HomeNavigation(
     page: Int, visible: Boolean, glass: Boolean, update: Boolean,
     navigate: (Int) -> Unit, query: String, onQuery: (String) -> Unit,
-    submit: (String) -> Unit, selection: (@Composable () -> Unit)? = null,
+    submit: (String) -> Unit, onSearchVisibilityChange: (Boolean) -> Unit = {}, selection: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val material = LocalBeaconUiStyle.current == BeaconUiStyle.MATERIAL3
@@ -55,11 +56,11 @@ internal fun HomeNavigation(
     val rail = glass && visible && config.screenWidthDp >= 600
     val railWidth = if (config.screenWidthDp >= 840) 196.dp else 146.dp
     val layer = if (glass && blurEnabled() && (visible || selection != null)) rememberLayerBackdrop(backgroundColor = MaterialTheme.colorScheme.background) else null
-    var searching by rememberSaveable { mutableStateOf(false) }
+    var searching by rememberSaveable(page) { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val recent = remember { mutableStateListOf<String>() }
     val commitSearch: (String) -> Unit = { value ->
-        value.trim().takeIf { it.isNotEmpty() }?.let {
+        value.trim().takeIf { page == 0 && it.isNotEmpty() }?.let {
             recent.remove(it)
             recent.add(0, it)
             if (recent.size > 5) recent.removeAt(recent.lastIndex)
@@ -71,6 +72,9 @@ internal fun HomeNavigation(
         searching = false
         if (query.isNotEmpty()) submit("")
     }
+    val expanded = visible && (searching || query.isNotEmpty())
+    LaunchedEffect(expanded) { onSearchVisibilityChange(expanded) }
+    LaunchedEffect(visible) { if (!visible) searching = false }
     Box(Modifier.fillMaxSize()) {
         val frame = Modifier.fillMaxSize().padding(start = if (rail) railWidth + 24.dp else 0.dp)
         Box(if (layer == null) frame else frame.layerBackdrop(layer)) { content() }
@@ -90,17 +94,23 @@ internal fun HomeNavigation(
             }
         }
         if (!visible) return@Box
-        val expanded = page == 0 && (searching || query.isNotEmpty())
         BackHandler(expanded, close)
         val routes = homeRoutes
         val activeTab = routes.indexOf(page)
         val labels = listOf("消息", "数据", "设置")
         val icons = listOf(BeaconIcons.Messages, BeaconIcons.Topics, BeaconIcons.Settings)
         val select: (Int) -> Unit = { if (routes[it] != page) navigate(routes[it]) }
-        // The search button is always visible, so leaving the messages tab must not keep the bar
-        // expanded on the next visit.
-        LaunchedEffect(page) { if (page != 0) searching = false }
-        val openSearch = { if (page != 0) navigate(0); searching = true }
+        val openSearch = { searching = true }
+        val searchHint = when (page) {
+            1 -> "搜索设置"
+            2 -> "搜索数据"
+            else -> stringResource(R.string.msg_search_hint)
+        }
+        val searchAction = when (page) {
+            1 -> "搜索设置"
+            2 -> "搜索数据"
+            else -> "搜索消息"
+        }
         val diameter = GlassNavigationBarDefaults.Height
         val navItems = labels.mapIndexed { index, label ->
             GlassNavigationItem(icons[index], label, badge = if (index == 2 && update) {
@@ -117,13 +127,13 @@ internal fun HomeNavigation(
                     modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(20.dp),
                     backdrop = layer, size = diameter,
                 ) {
-                    Icon(BeaconIcons.Search, "搜索消息")
+                    Icon(BeaconIcons.Search, searchAction)
                 }
                 return@Box
             }
         }
         if (material && !expanded) {
-            NavigationBar(Modifier.align(Alignment.BottomCenter)) {
+            NavigationBar(Modifier.align(Alignment.BottomCenter).padding(bottom = HomeNavigationLift)) {
                 labels.forEachIndexed { index, label ->
                     NavigationBarItem(
                         selected = activeTab == index,
@@ -138,7 +148,7 @@ internal fun HomeNavigation(
                     selected = false,
                     onClick = openSearch,
                     icon = { Icon(BeaconIcons.Search, null) },
-                    modifier = Modifier.semantics { contentDescription = "搜索消息" },
+                    modifier = Modifier.semantics { contentDescription = searchAction },
                     label = { Text("搜索") },
                 )
             }
@@ -150,7 +160,7 @@ internal fun HomeNavigation(
                 .background(Brush.verticalGradient(listOf(Color.Transparent, background.copy(alpha = .82f), background)))
                 .navigationBarsPadding().height(HomeClearance + 20.dp)
         )
-        if (expanded && query.isEmpty() && recent.isNotEmpty()) {
+        if (page == 0 && expanded && query.isEmpty() && recent.isNotEmpty()) {
             Surface(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding()
                 .padding(horizontal = BeaconUiMetrics.PageInset).padding(bottom = HomeClearance)
                 .heightIn(max = 240.dp), shape = MaterialTheme.shapes.extraLarge,
@@ -177,7 +187,7 @@ internal fun HomeNavigation(
         AnimatedContent(
             targetState = expanded,
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding()
-                .padding(horizontal = 20.dp, vertical = 12.dp).widthIn(max = 400.dp).fillMaxWidth(),
+                .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 12.dp + HomeNavigationLift).widthIn(max = 400.dp).fillMaxWidth(),
             contentAlignment = Alignment.CenterEnd,
             transitionSpec = {
                 if (glass) {
@@ -201,7 +211,7 @@ internal fun HomeNavigation(
                                 singleLine = true, textStyle = MaterialTheme.typography.bodyMedium,
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                                 keyboardActions = KeyboardActions(onSearch = { commitSearch(query); focus.clearFocus() }),
-                                leadingIcon = { Icon(BeaconIcons.Search, null,
+                                leadingIcon = { Icon(BeaconIcons.Search, searchHint,
                                     Modifier.padding(start = 16.dp, end = 8.dp).size(20.dp)) },
                                 trailingIcon = if (query.isEmpty()) null else {
                                     { IconButton(onClick = { onQuery("") }) {
@@ -214,7 +224,7 @@ internal fun HomeNavigation(
                         color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = if (material) 0.dp else 5.dp) {
                         Box(Modifier.heightIn(min = diameter).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
                             BeaconSearchBox(query, { if (it.length <= 256) onQuery(it) },
-                                stringResource(R.string.msg_search_hint), Modifier.focusRequester(requester),
+                                searchHint, Modifier.focusRequester(requester),
                                 hintVisible = false) {
                                 commitSearch(query)
                                 focus.clearFocus()
@@ -250,7 +260,7 @@ internal fun HomeNavigation(
                     }
                     // Keep the search button in the row on every tab; removing it resized the
                     // navigation bar and made the tab switch look like a horizontal zoom.
-                    val icon: @Composable () -> Unit = { Icon(BeaconIcons.Search, "搜索消息") }
+                    val icon: @Composable () -> Unit = { Icon(BeaconIcons.Search, searchAction) }
                     if (glass) GlassIconButton(openSearch, backdrop = layer, size = diameter, content = icon)
                     else FloatingActionButton(openSearch, Modifier.size(diameter), shape = CircleShape, content = icon)
                 }

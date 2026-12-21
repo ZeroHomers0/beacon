@@ -216,13 +216,27 @@ fun BeaconActionIcon(
             Icon(
                 icon,
                 description,
-                Modifier.size(if (LocalGlassHeader.current) 20.dp else 24.dp),
+                Modifier.size(24.dp),
                 tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f),
             )
         }
     }
     }
 }
+
+/** Compact overflow trigger shared by message, topic and management cards. */
+@Composable
+internal fun BeaconCardMoreAction(description: String, enabled: Boolean = true, onClick: () -> Unit) {
+    BeaconIconButton(onClick, Modifier.size(BeaconUiMetrics.MessageCardActionSize), enabled) {
+        Icon(BeaconIcons.More, description, Modifier.size(BeaconUiMetrics.MessageCardActionIconSize),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) .7f else .38f))
+    }
+}
+
+@Composable
+internal fun preferenceRowShape() = if (miuix())
+    androidx.compose.foundation.shape.RoundedCornerShape(BeaconUiMetrics.ActionRadius)
+else MaterialTheme.shapes.medium
 
 @Composable
 fun BeaconPreferenceToggle(
@@ -249,7 +263,7 @@ fun BeaconPreferenceToggle(
             supportingContent = summary.takeIf { it.isNotBlank() }?.let { text -> { BeaconText(text) } },
             trailingContent = { Switch(checked, onCheckedChange = null, enabled = enabled,
                 modifier = Modifier.clearAndSetSemantics {}) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = BeaconUiMetrics.NavigationMinHeight).named(title).alpha(if (enabled) 1f else .38f)
+            modifier = Modifier.fillMaxWidth().heightIn(min = BeaconUiMetrics.NavigationMinHeight).clip(preferenceRowShape()).named(title).alpha(if (enabled) 1f else .38f)
                 .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
             colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
         )
@@ -257,7 +271,7 @@ fun BeaconPreferenceToggle(
     }
     Row(
         Modifier.fillMaxWidth()
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(BeaconUiMetrics.ActionRadius))
+            .clip(preferenceRowShape())
             .heightIn(min = BeaconUiMetrics.FieldMinHeight)
             .named(title)
             .toggleable(value = checked, enabled = enabled,
