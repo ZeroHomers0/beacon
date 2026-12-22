@@ -66,7 +66,7 @@ docker cp opencode_quota_to_beacon.py qinglong:/ql/data/scripts/opencode-quota/o
 
 | 变量 | 必填 | 说明 |
 | --- | --- | --- |
-| `BEACON_BASE_URL` | 是 | Beacon 服务地址，如 `https://push.gzautobot.top` |
+| `BEACON_BASE_URL` | 是 | Beacon 服务地址，如 `https://push.ez76.top` |
 | `BEACON_PUSH_KEY` | 是 | 推送密钥。App →「服务器管理」→ 连接设置 → 复制推送密钥 |
 | `OPENCODE_API_KEY` | 是 | OpenCode Go API Key，或包含 Key 的文本/JSON 文件路径 |
 | `OPENCODE_USAGE_URL` | 否 | 额度接口，默认 `https://opencode.ai/inference/go/v1/usage` |
@@ -93,11 +93,11 @@ docker cp opencode_quota_to_beacon.py qinglong:/ql/data/scripts/opencode-quota/o
 
 ```bash
 # 只渲染、不推送，确认 Key 能读到、额度能拉到
-docker exec -e BEACON_BASE_URL=https://push.gzautobot.top -e DRY_RUN=1 qinglong \
+docker exec -e BEACON_BASE_URL=https://push.ez76.top -e DRY_RUN=1 qinglong \
   python3 /ql/data/scripts/opencode-quota/opencode_quota_to_beacon.py
 
 # 真推一轮
-docker exec -e BEACON_BASE_URL=https://push.gzautobot.top -e BEACON_PUSH_KEY=你的密钥 qinglong \
+docker exec -e BEACON_BASE_URL=https://push.ez76.top -e BEACON_PUSH_KEY=你的密钥 qinglong \
   python3 /ql/data/scripts/opencode-quota/opencode_quota_to_beacon.py
 ```
 

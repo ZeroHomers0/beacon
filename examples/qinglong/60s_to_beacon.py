@@ -13,7 +13,7 @@
 本脚本只依赖 Python 标准库（urllib），青龙镜像无需安装任何依赖。
 
 环境变量：
-    BEACON_BASE_URL    必填，Beacon 服务地址，例如 https://push.gzautobot.top
+    BEACON_BASE_URL    必填，Beacon 服务地址，例如 https://push.ez76.top
     BEACON_PUSH_KEY    必填，设备推送密钥（App -> 服务器管理 -> 连接设置 -> 复制推送密钥）
     SIXTY_API_BASE     可选，60s API 地址，默认 https://60s.gzautobot.top
     BEACON_GROUP       可选，消息分组，默认 60s
@@ -255,7 +255,7 @@ def main() -> int:
     push_key = _env("BEACON_PUSH_KEY")
     dry_run = _flag("DRY_RUN")
     if not push_base:
-        fail(1, "缺少环境变量 BEACON_BASE_URL（例如 https://push.gzautobot.top）")
+        fail(1, "缺少环境变量 BEACON_BASE_URL（例如 https://push.ez76.top）")
     if not push_base.startswith(("https://", "http://")):
         fail(1, "BEACON_BASE_URL 必须以 https:// 或 http:// 开头")
     if not push_key and not dry_run:

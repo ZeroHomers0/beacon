@@ -21,7 +21,7 @@
 本脚本只依赖 Python 标准库（urllib），青龙镜像无需安装任何依赖。
 
 环境变量：
-    BEACON_BASE_URL      必填，Beacon 服务地址，例如 https://push.gzautobot.top
+    BEACON_BASE_URL      必填，Beacon 服务地址，例如 https://push.ez76.top
     BEACON_PUSH_KEY      必填，设备推送密钥或应用令牌
     OPENCODE_API_KEY     必填，OpenCode Go API Key（oc_sk_ 开头），或包含 Key 的文本/JSON 文件路径
     OPENCODE_USAGE_URL   可选，额度接口，默认 https://opencode.ai/inference/go/v1/usage
@@ -581,7 +581,7 @@ def main() -> int:
     key = _env("BEACON_PUSH_KEY")
     dry_run = _flag("DRY_RUN")
     if not base:
-        fail(1, "缺少环境变量 BEACON_BASE_URL（例如 https://push.gzautobot.top）")
+        fail(1, "缺少环境变量 BEACON_BASE_URL（例如 https://push.ez76.top）")
     if not base.startswith(("https://", "http://")):
         fail(1, "BEACON_BASE_URL 必须以 https:// 或 http:// 开头")
     if not key and not dry_run:

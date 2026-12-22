@@ -60,7 +60,7 @@ docker cp hot_search_to_beacon.py qinglong:/ql/data/scripts/hot-search/hot_searc
 
 | 变量 | 必填 | 说明 |
 | --- | --- | --- |
-| `BEACON_BASE_URL` | 是 | Beacon 服务地址，如 `https://push.gzautobot.top` |
+| `BEACON_BASE_URL` | 是 | Beacon 服务地址，如 `https://push.ez76.top` |
 | `BEACON_PUSH_KEY` | 是 | 推送密钥。App →「服务器管理」→ 连接设置 → 复制推送密钥 |
 | `SIXTY_API_BASE` | 否 | 60s API 地址，默认 `https://60s.gzautobot.top` |
 | `HOT_SOURCES` | 否 | 逗号分隔的榜单，默认 `weibo,baidu,zhihu`；`all` 表示全部 |
@@ -80,11 +80,11 @@ docker cp hot_search_to_beacon.py qinglong:/ql/data/scripts/hot-search/hot_searc
 
 ```bash
 # 只渲染、不推送，确认能拉到榜单
-docker exec -e BEACON_BASE_URL=https://push.gzautobot.top -e DRY_RUN=1 qinglong \
+docker exec -e BEACON_BASE_URL=https://push.ez76.top -e DRY_RUN=1 qinglong \
   python3 /ql/data/scripts/hot-search/hot_search_to_beacon.py
 
 # 真推一轮
-docker exec -e BEACON_BASE_URL=https://push.gzautobot.top -e BEACON_PUSH_KEY=你的密钥 qinglong \
+docker exec -e BEACON_BASE_URL=https://push.ez76.top -e BEACON_PUSH_KEY=你的密钥 qinglong \
   python3 /ql/data/scripts/hot-search/hot_search_to_beacon.py
 ```
 

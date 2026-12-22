@@ -102,7 +102,7 @@ docker cp codex_quota_to_beacon.py qinglong:/ql/data/scripts/codex-quota/codex_q
 
 | 变量 | 必填 | 说明 |
 | --- | --- | --- |
-| `BEACON_BASE_URL` | 是 | Beacon 服务地址，如 `https://push.gzautobot.top` |
+| `BEACON_BASE_URL` | 是 | Beacon 服务地址，如 `https://push.ez76.top` |
 | `BEACON_PUSH_KEY` | 是 | 推送密钥。App →「服务器管理」→ 连接设置 → 复制推送密钥 |
 | `CODEX_AUTH_JSON` | 是 | `auth.json` 的路径，或整段 JSON 内容 |
 | `CODEX_TOKEN_CACHE` | 否 | 续期后的令牌缓存，默认脚本同目录 `.codex_quota_token.json` |
@@ -132,11 +132,11 @@ docker cp codex_quota_to_beacon.py qinglong:/ql/data/scripts/codex-quota/codex_q
 
 ```bash
 # 只渲染、不推送，确认凭据能读到、额度能拉到
-docker exec -e BEACON_BASE_URL=https://push.gzautobot.top -e DRY_RUN=1 qinglong \
+docker exec -e BEACON_BASE_URL=https://push.ez76.top -e DRY_RUN=1 qinglong \
   python3 /ql/data/scripts/codex-quota/codex_quota_to_beacon.py
 
 # 真推一轮
-docker exec -e BEACON_BASE_URL=https://push.gzautobot.top -e BEACON_PUSH_KEY=你的密钥 qinglong \
+docker exec -e BEACON_BASE_URL=https://push.ez76.top -e BEACON_PUSH_KEY=你的密钥 qinglong \
   python3 /ql/data/scripts/codex-quota/codex_quota_to_beacon.py
 ```
 

@@ -21,7 +21,7 @@ Beacon 数据主题，由手机桌面小组件展示：白天（默认 08:00-24:
 本脚本只依赖 Python 标准库（urllib），青龙镜像无需安装任何依赖。
 
 环境变量：
-    BEACON_BASE_URL      必填，Beacon 服务地址，例如 https://push.gzautobot.top
+    BEACON_BASE_URL      必填，Beacon 服务地址，例如 https://push.ez76.top
     BEACON_PUSH_KEY      必填，设备推送密钥或应用令牌
     CODEX_AUTH_JSON      必填，Codex 原生 auth.json 或 CLIProxyAPI 导出的 Codex JSON：文件路径或完整内容
     CODEX_TOKEN_CACHE    可选，刷新后的令牌缓存文件，默认脚本同目录
@@ -727,7 +727,7 @@ def main() -> int:
     key = _env("BEACON_PUSH_KEY")
     dry_run = _flag("DRY_RUN")
     if not base:
-        fail(1, "缺少环境变量 BEACON_BASE_URL（例如 https://push.gzautobot.top）")
+        fail(1, "缺少环境变量 BEACON_BASE_URL（例如 https://push.ez76.top）")
     if not base.startswith(("https://", "http://")):
         fail(1, "BEACON_BASE_URL 必须以 https:// 或 http:// 开头")
     if not key and not dry_run:
