@@ -71,7 +71,7 @@ fun FirstUseGuidePanel(
                     2 -> io.github.beacon.app.ui.icons.BeaconIcons.ReceiveRules
                     else -> io.github.beacon.app.ui.icons.BeaconIcons.Diagnostics
                 }, iconTint = if (done[index]) io.github.beacon.app.ui.theme.beaconSuccessColor()
-                    else MaterialTheme.colorScheme.onSurface,
+                    else if (index == currentStep) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 command = index == 3, onClick = {
                     when (index) {
                         0 -> onNavigate(SettingsScreen.CONNECTION)

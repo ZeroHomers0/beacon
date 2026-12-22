@@ -1,5 +1,6 @@
 package io.github.beacon.app.widget
 
+import androidx.compose.foundation.clickable
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import androidx.compose.foundation.layout.*
@@ -54,15 +55,18 @@ fun WidgetManagerPage(modifier:Modifier,scroll:LazyListState,padding:PaddingValu
                 val online=WidgetHealth.online(context)
                 val name=config.optString("instance_name").ifBlank{config.optString("title")}.ifBlank{row?.optString("title").orEmpty()}.ifBlank{"未配置小组件"}
                 SettingsGroup("${format.label} · ${format.description}"){
+                    val edit = { context.startActivity(Intent(context,StateWidgetActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id)) }
                     SettingsRow(name,
                         if(row==null)"选择数据主题"else WidgetHealth.description(row,online=online),
-                        BeaconIcons.Widget,onClick={context.startActivity(Intent(context,StateWidgetActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id))})
-                    WidgetManagerPreview(row,JSONObject(config.toString()).put("format",format.name).put("_offline",!online),WidgetInstances.previewSize(context,id,format))
+                        BeaconIcons.Widget,onClick=edit)
+                    Box(Modifier.fillMaxWidth().clickable(onClickLabel = "编辑小组件", onClick = edit)) {
+                        WidgetManagerPreview(row,JSONObject(config.toString()).put("format",format.name).put("_offline",!online),WidgetInstances.previewSize(context,id,format))
+                    }
                 }
                 }
             }
         }
-        if(ids.isNotEmpty())item{SettingsHint("点击小组件名称编辑；添加或移除请在桌面操作。")}
+        if(ids.isNotEmpty())item{SettingsHint("添加或移除小组件请在桌面操作。")}
     }
 }
 

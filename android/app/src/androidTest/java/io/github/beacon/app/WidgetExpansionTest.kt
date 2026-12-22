@@ -80,10 +80,11 @@ class WidgetExpansionTest {
             CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density,2f)){
             var draft by remember(style,mode){mutableStateOf(config("nested_rings",listOf("short","long","month")))}
             BeaconSettingsList(rememberLazyListState(),Modifier.fillMaxSize().safeDrawingPadding()) {
-                item{WidgetDisplaySettings(row(),draft){draft=it;saved=it}}
+                item{WidgetContentNames(row(),draft){draft=it;saved=it}}
+                item{WidgetTapSettings(draft){draft=it;saved=it}}
             }
         }}}}
-        rule.onNodeWithText("不执行操作").performClick()
+        rule.onNodeWithText("不执行操作").performScrollTo().performClick()
         rule.onNodeWithText("查看完整内容",substring=false).performClick()
         rule.runOnIdle{assertEquals("detail",saved.getString("tap_action"))}
         rule.onNodeWithText("5h",substring=false).performScrollTo().performTextReplacement("123456789")

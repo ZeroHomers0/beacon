@@ -646,9 +646,9 @@ internal fun MessageFilterTag(
             .clip(RoundedCornerShape(BeaconUiMetrics.BadgeRadius))
             .then(
                 if (frosted) Modifier
-                    .background(colors.container.copy(alpha = .55f))
+                    .background(colors.container.copy(alpha = if (compact) .35f else .55f))
                     .border(1.dp, colors.outline.copy(alpha = .25f), RoundedCornerShape(BeaconUiMetrics.BadgeRadius))
-                else Modifier.background(colors.container)
+                else Modifier.background(if (compact) colors.container.copy(alpha = .62f) else colors.container)
             )
             .then(
                 if (!outlined) Modifier

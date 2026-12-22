@@ -72,6 +72,7 @@ fun HistoryArchivePanel(actions: RuntimeActions, busy: Boolean, grouped: Boolean
 
         SettingsCommandRow(
             title = stringResource(R.string.settings_archive_export),
+            subtitle = "将本机消息保存到文件",
             icon = io.github.beacon.app.ui.icons.BeaconIcons.Backup,
             enabled = !busy,
             onClick = {
@@ -84,6 +85,7 @@ fun HistoryArchivePanel(actions: RuntimeActions, busy: Boolean, grouped: Boolean
         )
         SettingsCommandRow(
             title = stringResource(R.string.settings_archive_import),
+            subtitle = "从消息文件恢复记录",
             icon = io.github.beacon.app.ui.icons.BeaconIcons.History,
             enabled = !busy,
             onClick = {

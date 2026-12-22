@@ -62,7 +62,20 @@ internal fun AdminTopicsPage(state:AdminUiState,model:ServerAdminViewModel,scrol
         }
         BeaconPullToRefresh(refreshing,{if(!state.busy){refreshing=true;reload++}},Modifier.fillMaxWidth().weight(1f)){
             BeaconSettingsList(resultScroll,Modifier.fillMaxSize().beaconFilterChange(states.indexOf(status)),contentPadding=PaddingValues(start=padding.calculateStartPadding(direction),end=padding.calculateEndPadding(direction),top=BeaconUiMetrics.Gap4,bottom=padding.calculateBottomPadding()),itemSpacing=BeaconUiMetrics.MessageCardGap){
-                if(state.topics.isEmpty())item{BeaconEmptyState(BeaconIcons.List,"暂无数据主题","先从右上角创建主题，再将上报示例交给脚本。无需创建应用。")}
+                if (state.topics.isEmpty()) item {
+                    when {
+                        state.busy -> PageStateLoading()
+                        state.topicsFailure != null -> PageStateFailure("数据主题加载失败")
+                        search.isNotBlank() || device.isNotBlank() || application != "*" || status != "all" || offset > 0 ->
+                            BeaconEmptyState(BeaconIcons.Search, "没有匹配的数据主题", "尝试其他关键词或清除筛选。") {
+                                BeaconTextButton(onClick = {
+                                    search = ""; device = ""; application = "*"; status = "all"; offset = 0
+                                }) { BeaconText("清除筛选") }
+                            }
+                        else -> BeaconEmptyState(BeaconIcons.List, "暂无数据主题",
+                            if (state.topicCatalog) "点击右上角创建主题，再复制上报示例。" else "收到数据后会在这里显示。")
+                    }
+                }
                 items(state.topics,key={it.optString("device_id")+":"+it.optString("application_id")+":"+it.optString("topic_key")}){row->
                     AdminListCard(row.optString("title").ifBlank{row.optString("topic_key")},
                         row.optString("status").ifBlank {

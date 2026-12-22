@@ -45,10 +45,9 @@ internal fun BarkEncryptionPanel(state: RuntimeState, actions: RuntimeActions, o
                 else -> R.string.bark_decryption_not_configured
             }), BeaconIcons.CredentialUpdate, iconTint = MaterialTheme.colorScheme.onSurface, enabled = bound && !busy && !failed && configured != null,
             onClick = { error = ""; editing = true })
-        Column(Modifier.padding(horizontal = BeaconUiMetrics.CardInset, vertical = BeaconUiMetrics.Gap8),
+        if (failed) Column(Modifier.padding(horizontal = BeaconUiMetrics.CardInset, vertical = BeaconUiMetrics.Gap8),
             verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
-            SettingsHint(stringResource(R.string.bark_decryption_description))
-            if (failed) SettingsTextAction(stringResource(R.string.action_retry), BeaconIcons.Sync,
+            SettingsTextAction(stringResource(R.string.action_retry), BeaconIcons.Sync,
                 enabled = !busy, onClick = { attempt++ })
         }
         if (configured == true) SettingsCommandRow(stringResource(R.string.bark_decryption_remove),
@@ -86,6 +85,7 @@ private fun BarkEncryptionEditor(busy: Boolean, error: String, onDismiss: () -> 
         title = { BeaconText(stringResource(R.string.bark_decryption_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap12)) {
+                SettingsHint(stringResource(R.string.bark_decryption_description))
                 SettingsHint(stringResource(R.string.bark_decryption_edit_hint))
                 BeaconTextField(key, { key = it.take(64) }, Modifier.fillMaxWidth(),
                     label = { BeaconText(stringResource(R.string.bark_decryption_key)) },

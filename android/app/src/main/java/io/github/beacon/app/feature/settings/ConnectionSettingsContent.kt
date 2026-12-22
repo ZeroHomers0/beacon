@@ -58,8 +58,8 @@ private fun ConnectionSummary(
         error = state.serverReachable == false,
     ) {
         SettingsOverviewField(stringResource(R.string.binding_device_name), form.deviceName)
-        SettingsOverviewField(stringResource(R.string.server_last_checked), formatMessageTime(state.serverCheckedAtMs))
-        SettingsOverviewField(stringResource(if (state.serverReachable == false)
+        if (state.configuredEndpoint.isNotBlank()) SettingsOverviewField(stringResource(R.string.server_last_checked), formatMessageTime(state.serverCheckedAtMs))
+        if (state.configuredEndpoint.isNotBlank()) SettingsOverviewField(stringResource(if (state.serverReachable == false)
             R.string.overview_check_result else R.string.settings_receive_mode_section),
             if (state.serverReachable == false) state.serverCheckResult else stringResource(receiveModeTitle(state.receivePlan.mode)),
             error = state.serverReachable == false)

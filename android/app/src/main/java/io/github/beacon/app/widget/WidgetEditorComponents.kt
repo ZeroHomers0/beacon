@@ -44,7 +44,7 @@ internal fun WidgetPreview(row:JSONObject?,config:JSONObject,size:SizeF,actual:B
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
         BoxWithConstraints(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center) {
-            val factor=minOf(1f,maxWidth.value/size.width,240f/size.height)
+            val factor=minOf(1f,maxWidth.value/size.width,184f/size.height)
             val bitmap=remember(WidgetPerformance.displayKey(row,config,clock),size,dark,density,factor){WidgetRenderer.render(row,config,size.width.toInt(),size.height.toInt(),dark,density*factor)}
             Box(Modifier.width((size.width*factor).dp).height((size.height*factor).dp)){
                 if(config.optString("background")=="transparent")Canvas(Modifier.fillMaxSize()){
@@ -55,10 +55,9 @@ internal fun WidgetPreview(row:JSONObject?,config:JSONObject,size:SizeF,actual:B
             }
         }
         BeaconText("${format.label} · ${size.width.toInt()} × ${size.height.toInt()} dp · ${if(actual)"桌面尺寸"else"默认尺寸"}",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1)
-        // The validation slot never inserts a row or pushes controls after a choice changes.
-        Box(Modifier.fillMaxWidth().height(44.dp),contentAlignment=Alignment.CenterStart){
-            BeaconText(error?:"保存后应用到桌面",style=MaterialTheme.typography.bodySmall,color=if(error!=null)MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,maxLines=2,overflow=TextOverflow.Ellipsis)
-        }
+        if (error != null) BeaconText(error, style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error)
+
     }
 }
 
@@ -76,7 +75,7 @@ internal fun WidgetMetricSelector(row:JSONObject,config:JSONObject,onChange:(JSO
         val index=values.indexOf(key);val next=index+delta
         if(index>=0&&next in values.indices){java.util.Collections.swap(values,index,next);changed(JSONObject(latest.toString()).put("metrics",JSONArray(values)))}
     })
-    SettingsGroup("显示内容"){
+    SettingsGroup("选择与排序"){
         Column(Modifier.padding(horizontal=BeaconUiMetrics.CardInset)){
             ordered.forEach{block->
                 val key=block.optString("id");val selected=key in chosen
@@ -98,12 +97,12 @@ internal fun WidgetMetricSelector(row:JSONObject,config:JSONObject,onChange:(JSO
                             BeaconText(if(selected)"第 ${chosen.indexOf(key)+1} 项"else"未选择",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         }
-                        BeaconIconButton(onClick={move(key,-1)},enabled=selected&&chosen.indexOf(key)>0){Icon(BeaconIcons.Arrow,"上移 ${block.optString("label")}",Modifier.rotate(270f))}
-                        BeaconIconButton(onClick={move(key,1)},enabled=selected&&chosen.indexOf(key)<chosen.lastIndex){Icon(BeaconIcons.Arrow,"下移 ${block.optString("label")}",Modifier.rotate(90f))}
+                        if (selected && chosen.size > 1) BeaconIconButton(onClick={move(key,-1)},enabled=selected&&chosen.indexOf(key)>0){Icon(BeaconIcons.Arrow,"上移 ${block.optString("label")}",Modifier.rotate(270f))}
+                        if (selected && chosen.size > 1) BeaconIconButton(onClick={move(key,1)},enabled=selected&&chosen.indexOf(key)<chosen.lastIndex){Icon(BeaconIcons.Arrow,"下移 ${block.optString("label")}",Modifier.rotate(90f))}
                     }
                 }
             }
-            Box(Modifier.padding(vertical=BeaconUiMetrics.Gap8)){SettingsHint("长按内容行拖动排序，也可使用上下移动按钮。")}
+            if (chosen.size > 1) Box(Modifier.padding(vertical=BeaconUiMetrics.Gap8)){SettingsHint("长按内容行拖动排序，也可使用上下移动按钮。")}
         }
     }
 }
@@ -112,19 +111,35 @@ internal fun WidgetMetricSelector(row:JSONObject,config:JSONObject,onChange:(JSO
 internal fun WidgetTemplateSelector(row:JSONObject,config:JSONObject,size:SizeF,onSelect:(String)->Unit){
     SettingsGroup(androidx.compose.ui.res.stringResource(io.github.beacon.app.R.string.widget_display_style)){
         Column(Modifier.padding(BeaconUiMetrics.CardInset),verticalArrangement=Arrangement.spacedBy(BeaconUiMetrics.Gap8)){
-            WidgetRenderer.templates.sortedBy{WidgetConfigRules.layoutError(row,JSONObject(config.toString()).put("template",it),size.width.toInt(),size.height.toInt())!=null}.chunked(2).forEach{pair->
+            var showUnavailable by remember { mutableStateOf(false) }
+            val current = config.optString("template")
+            val recommended = WidgetConfigRules.recommend(row)
+            val problems = WidgetRenderer.templates.associateWith {
+                WidgetConfigRules.layoutError(row, JSONObject(config.toString()).put("template", it),
+                    size.width.toInt(), size.height.toInt())
+            }
+            val unavailable = problems.count { it.value != null && it.key != current }
+            if (unavailable > 0) SettingsRow("当前不可用（$unavailable）", "", BeaconIcons.Info,
+                iconTint = MaterialTheme.colorScheme.onSurfaceVariant, compact = true,
+                expanded = showUnavailable, onClick = { showUnavailable = !showUnavailable })
+            problems.keys.filter { showUnavailable || it == current || problems[it] == null }
+                .sortedBy { when {
+                    it == current -> 0
+                    problems[it] != null -> 3
+                    it == recommended -> 1
+                    else -> 2
+                } }.chunked(2).forEach { pair ->
                 Row(horizontalArrangement=Arrangement.spacedBy(BeaconUiMetrics.Gap8)){
                     pair.forEach{template->
                         val index=WidgetRenderer.templates.indexOf(template)
-                        val problem=WidgetConfigRules.layoutError(row,JSONObject(config.toString()).put("template",template),size.width.toInt(),size.height.toInt())
+                        val problem = problems[template]
                         Box(Modifier.weight(1f)){
                             BeaconFilterChip(config.optString("template")==template,{onSelect(template)},label={
                                 CompositionLocalProvider(LocalButtonLabel provides false){
                                 Column(Modifier.fillMaxWidth().padding(vertical=BeaconUiMetrics.Gap8),verticalArrangement=Arrangement.spacedBy(BeaconUiMetrics.Gap4)){
                                     TemplateGlyph(template,problem==null)
                                     BeaconText(WidgetRenderer.names[index],maxLines=2)
-                                    val compatible=problem==null
-                                    BeaconText(if(compatible)"可用"else problem.orEmpty(),modifier=Modifier.heightIn(min=36.dp),style=MaterialTheme.typography.labelSmall,maxLines=2,overflow=TextOverflow.Ellipsis)
+                                    if (problem != null || template == recommended) BeaconText(problem ?: "推荐", style=MaterialTheme.typography.labelSmall)
                                 }
                                 }
                             },modifier=Modifier.fillMaxWidth(),enabled=problem==null)
@@ -204,7 +219,6 @@ internal fun WidgetStateDetail(row:JSONObject,id:Int,cache:StateCache,onEdit:()-
                 SettingsHint(listOf(row.optString("application_name"),status).filter{it.isNotBlank()}.joinToString(" · "))
                 if (row.optString("body").isNotBlank())
                     io.github.beacon.app.feature.messages.CopyField("正文", row.optString("body"), showLabel = false)
-                SettingsHint("最后更新 · " + formatStateTime(row.optLong("accepted_at_ms")))
             }
         }
         SettingsGroup("内容详情") { Column(Modifier.padding(BeaconUiMetrics.CardInset)){
@@ -213,7 +227,7 @@ internal fun WidgetStateDetail(row:JSONObject,id:Int,cache:StateCache,onEdit:()-
         }}
         SettingsGroup("时间信息") { Column(Modifier.padding(BeaconUiMetrics.CardInset),verticalArrangement=Arrangement.spacedBy(BeaconUiMetrics.Gap8)){
             SettingsHint("采样时间："+formatStateTime(row.optLong("observed_at_ms")))
-            SettingsHint("最后同步："+formatStateTime(row.optLong("accepted_at_ms")))
+            SettingsHint("最后更新："+formatStateTime(row.optLong("accepted_at_ms")))
         }}
         SettingsGroup("通知设置"){
             SettingsPreferenceRows{
@@ -229,9 +243,9 @@ internal fun WidgetStateDetail(row:JSONObject,id:Int,cache:StateCache,onEdit:()-
             SettingsPreferenceRows{
                 BeaconPreferenceToggle("在状态列表显示","隐藏不会删除数据或桌面组件",!hidden,icon=BeaconIcons.Topics){show->hidden=!show;cache.preference("hidden:$key",if(hidden)"1"else"0")}
             }
-            SettingsRow(if(id==AppWidgetManager.INVALID_APPWIDGET_ID)"桌面添加说明"else"编辑小组件","设置模板、内容和外观",BeaconIcons.Widget,onClick=onEdit)
+            SettingsRow(if(id==AppWidgetManager.INVALID_APPWIDGET_ID)"桌面添加说明"else"编辑小组件",if(id==AppWidgetManager.INVALID_APPWIDGET_ID)"长按桌面空白处，选择 Beacon"else"设置模板、内容和外观",BeaconIcons.Widget,onClick=onEdit)
         }
     }
 }
 
-private fun formatStateTime(time:Long)=if(time<=0)"暂无记录"else java.text.DateFormat.getDateTimeInstance().format(java.util.Date(time))
+private fun formatStateTime(time:Long)=if(time<=0)"暂无记录"else io.github.beacon.app.domain.policy.DisplayTime.format(time, java.time.ZoneId.systemDefault())

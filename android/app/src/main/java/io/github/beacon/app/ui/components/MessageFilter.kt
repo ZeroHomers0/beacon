@@ -81,6 +81,10 @@ internal fun MessageScopeDialog(state: RuntimeState, ui: BeaconUiState, actions:
     val gap = Arrangement.spacedBy(BeaconUiMetrics.Gap6)
     BeaconAlertDialog(onDismissRequest = close, title = { BeaconText("筛选消息") }, text = {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap12)) {
+            val count = listOf(since != 0L, app.isNotEmpty(), group.isNotEmpty()).count { it }
+            if (count > 0) BeaconTextButton(onClick = { since = 0L; app = ""; group = "" }) {
+                BeaconText("重置筛选（$count）")
+            }
             BeaconText("接收时间")
             FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
                 val today = java.time.LocalDate.now()

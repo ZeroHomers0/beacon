@@ -32,8 +32,7 @@ internal fun rememberWidgetClock(row:JSONObject?,config:JSONObject):Long {
 }
 
 @Composable
-internal fun WidgetDisplaySettings(row:JSONObject,config:JSONObject,onChange:(JSONObject)->Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.SettingsGroupGap)) {
+internal fun WidgetContentNames(row:JSONObject,config:JSONObject,onChange:(JSONObject)->Unit) {
     val selected=WidgetConfigRules.selected(row,config)
     if(selected.isNotEmpty())SettingsGroup("内容名称") {
         Column(Modifier.padding(BeaconUiMetrics.CardInset), verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
@@ -51,6 +50,10 @@ internal fun WidgetDisplaySettings(row:JSONObject,config:JSONObject,onChange:(JS
             }
         }
     }
+}
+
+@Composable
+internal fun WidgetTapSettings(config: JSONObject, onChange: (JSONObject) -> Unit) {
     SettingsGroup("点击行为") {
         BeaconDropdownPreference("单击小组件",listOf("不执行操作","查看完整内容"),
             if(config.optString("tap_action")=="detail")1 else 0,settingsRow=true,icon=BeaconIcons.Info){index->
@@ -59,6 +62,5 @@ internal fun WidgetDisplaySettings(row:JSONObject,config:JSONObject,onChange:(JS
         Column(Modifier.padding(horizontal=BeaconUiMetrics.CardInset)) {
             SettingsHint("查看内容不会打开外部链接。")
         }
-    }
     }
 }

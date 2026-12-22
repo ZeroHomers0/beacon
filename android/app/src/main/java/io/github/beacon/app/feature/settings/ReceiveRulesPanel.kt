@@ -29,7 +29,7 @@ internal fun ReceiveRulesPanel(form: ReceptionFormState, busy: Boolean) {
                 form.plan = plan.copy(lowBatteryEnabled = it)
                 form.edited = true
             }
-            run {
+            if (plan.lowBatteryEnabled) {
                 val levels =
                     (listOf(10, 15, 20, 25, 30, 40, 50) + plan.lowBatteryPercent)
                         .distinct()
@@ -54,7 +54,7 @@ internal fun ReceiveRulesPanel(form: ReceptionFormState, busy: Boolean) {
                 form.plan = plan.copy(scheduleEnabled = it)
                 form.edited = true
             }
-            run {
+            if (plan.scheduleEnabled) {
                 Box(Modifier.padding(horizontal = BeaconUiMetrics.CardInset, vertical = BeaconUiMetrics.NavigationVerticalInset)) {
                     BeaconTimeRangePreference(
                         start,
@@ -72,7 +72,7 @@ internal fun ReceiveRulesPanel(form: ReceptionFormState, busy: Boolean) {
                         },
                     )
                 }
-                Box(Modifier.padding(horizontal = BeaconUiMetrics.CardInset, vertical = BeaconUiMetrics.NavigationVerticalInset)) {
+                if (!form.scheduleValid) Box(Modifier.padding(horizontal = BeaconUiMetrics.CardInset, vertical = BeaconUiMetrics.NavigationVerticalInset)) {
                     SettingsOverviewField(stringResource(R.string.settings_time_validation_title),
                         stringResource(if (form.scheduleValid) R.string.settings_validation_ready
                             else R.string.settings_rules_time_invalid), error = !form.scheduleValid)

@@ -110,6 +110,7 @@ fun SettingsBackupPanel(actions: RuntimeActions, busy: Boolean, grouped: Boolean
 
         SettingsCommandRow(
             title = stringResource(R.string.settings_backup_export),
+            subtitle = "将通用设置保存为 JSON 文件",
             icon = io.github.beacon.app.ui.icons.BeaconIcons.Backup,
             enabled = !busy && !fileBusy,
             onClick = {
@@ -128,6 +129,7 @@ fun SettingsBackupPanel(actions: RuntimeActions, busy: Boolean, grouped: Boolean
         )
         SettingsCommandRow(
             title = stringResource(R.string.settings_backup_import),
+            subtitle = "替换通用设置，保留服务器配置和消息",
             icon = io.github.beacon.app.ui.icons.BeaconIcons.History,
             enabled = !busy && !fileBusy,
             onClick = {

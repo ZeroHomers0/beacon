@@ -389,7 +389,11 @@ internal fun ServerAdminPage(
                                 BeaconIcons.Server,
                                 stringResource(R.string.admin_devices_title),
                                 stringResource(if (allDevices.isEmpty()) R.string.admin_no_devices else R.string.settings_no_filter_results),
-                            )
+                            ) {
+                                if (allDevices.isNotEmpty()) BeaconTextButton(onClick = {
+                                    deviceQuery = ""; deviceStatus = 0
+                                }) { BeaconText("清除筛选") }
+                            }
 
                     }
                     items(devices, key = { "device-${it.id}" }) { device ->
@@ -446,7 +450,11 @@ internal fun ServerAdminPage(
                                 BeaconIcons.CredentialUpdate,
                                 stringResource(R.string.admin_applications_title),
                                 stringResource(if (allApplications.isEmpty()) R.string.admin_no_applications else R.string.settings_no_filter_results),
-                            )
+                            ) {
+                                if (allApplications.isNotEmpty()) BeaconTextButton(onClick = {
+                                    applicationQuery = ""; applicationStatus = 0; applicationDevice = ""
+                                }) { BeaconText("清除筛选") }
+                            }
                     }
                     items(applications, key = { "application-${it.id}" }) { app ->
                         AdminListCard(

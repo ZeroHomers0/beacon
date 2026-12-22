@@ -41,46 +41,52 @@ class StateWidgetEditorTest {
                     fun scrollTo(text:String){rule.onNodeWithTag("settings-list").performScrollToNode(hasText(text))}
                     rule.onNodeWithText("来源（可选）").assertDoesNotExist()
                     rule.onNodeWithText("状态主题").assertDoesNotExist()
-                    scrollTo("按发送应用筛选")
-                    rule.onNodeWithText("按发送应用筛选").performClick()
-                    rule.onNodeWithText("未关联应用",substring=false).performClick()
+                    scrollTo("数据主题")
                     rule.onNodeWithText("测试额度 · 未关联应用").assertExists()
-                    scrollTo("选择展示内容")
-                    rule.onNodeWithText("选择展示内容").assertExists()
-                    scrollTo("未关联应用：直接使用设备推送密钥上报，无需创建应用。")
-                    rule.onNodeWithText("未关联应用：直接使用设备推送密钥上报，无需创建应用。").assertExists()
-                    scrollTo("按发送应用筛选")
+                    rule.onNodeWithText("名称与标题").assertDoesNotExist()
+                    rule.onNodeWithText("字号与粗细").assertDoesNotExist()
+                    rule.onNodeWithContentDescription("同步主题").assertExists()
                     val selectionFolder=requireNotNull(context.getExternalFilesDir("state-qa"));selectionFolder.mkdirs()
                     java.io.File(selectionFolder,"widget_data_selection_${style.name}.png").outputStream().use{stream->rule.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG,100,stream)}
-                    scrollTo("显示内容")
+                    fun openPanel(label: String) {
+                        scrollTo(label)
+                        rule.onAllNodesWithText(label).onFirst().performClick()
+                        rule.waitForIdle()
+                    }
+                    openPanel("显示内容")
+                    scrollTo("选择与排序")
                     rule.onNodeWithContentDescription("上移 短周期").assertIsNotEnabled().performTouchInput{click()}
                     rule.onNodeWithContentDescription("下移 短周期").assertIsEnabled().performClick()
                     rule.onNodeWithContentDescription("下移 短周期").assertIsNotEnabled().performTouchInput{click()}
                     rule.onNodeWithContentDescription("上移 短周期").assertIsEnabled()
-                    assertTrue("metric order follows the move action",rule.onNodeWithText("长周期",substring=false).getUnclippedBoundsInRoot().top<rule.onNodeWithText("短周期",substring=false).getUnclippedBoundsInRoot().top)
-                    scrollTo("内容配色")
-                    val before=rule.onNodeWithText("内容配色").fetchSemanticsNode().boundsInRoot.height
-                    rule.onNodeWithText("内容配色").performClick()
-                    rule.onNodeWithText("按状态变色").performClick()
-                    rule.onNodeWithText("按状态变色").assertExists()
-                    val after=rule.onNodeWithText("内容配色").fetchSemanticsNode().boundsInRoot.height
+                    assertTrue("metric order follows the move action",rule.onNodeWithContentDescription("上移 长周期").getUnclippedBoundsInRoot().top < rule.onNodeWithContentDescription("上移 短周期").getUnclippedBoundsInRoot().top)
+                    openPanel("颜色与背景")
+                    scrollTo("默认配色")
+                    val before=rule.onNodeWithText("默认配色").fetchSemanticsNode().boundsInRoot.height
+                    rule.onNodeWithText("默认配色").performClick()
+                    rule.onNodeWithText("按数据状态").performClick()
+                    rule.onNodeWithText("按数据状态").assertExists()
+                    val after=rule.onNodeWithText("默认配色").fetchSemanticsNode().boundsInRoot.height
                     assertEquals("selection must not change preference geometry",before,after,1f)
                     scrollTo("卡片背景")
                     rule.onNodeWithText("卡片背景").performClick()
                     rule.onNodeWithText("浅色",substring=false).performClick()
-                    scrollTo("桌面预览")
+                    scrollTo("收起预览")
                     val light=rule.onNodeWithContentDescription("组件预览").captureToImage().asAndroidBitmap()
                     scrollTo("卡片背景")
                     rule.onNodeWithText("卡片背景").performClick()
                     rule.onNodeWithText("深色",substring=false).performClick()
-                    scrollTo("桌面预览")
+                    scrollTo("收起预览")
                     val dark=rule.onNodeWithContentDescription("组件预览").captureToImage().asAndroidBitmap()
                     assertFalse("background choice must change the preview",light.sameAs(dark))
                     val folder=requireNotNull(context.getExternalFilesDir("state-qa"));folder.mkdirs()
                     java.io.File(folder,"widget_editor_${style.name}.png").outputStream().use{stream->rule.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG,100,stream)}
                     scrollTo("卡片背景")
                     rule.onNodeWithText("卡片背景").performClick()
-                    rule.onNodeWithText("跟随手机主题").performClick()
+                    rule.onNodeWithText("跟随系统").performClick()
+                    openPanel("更多设置")
+                    scrollTo("名称与标题")
+                    openPanel("显示样式")
                     scrollTo(context.getString(R.string.widget_display_style))
                     java.io.File(folder,"widget_templates_${style.name}.png").outputStream().use{stream->rule.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG,100,stream)}
                     // Back uses the same unsaved-change dialog, never an inserted banner.

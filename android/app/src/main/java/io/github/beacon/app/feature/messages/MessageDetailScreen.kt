@@ -228,20 +228,20 @@ private fun ArticleInfoCard(message: IncomingMessage, missing: String) {
             Modifier.padding(BeaconUiMetrics.CardInset),
             verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.SectionGap),
         ) {
-            if (message.group.isNotBlank()) DiagnosticRow(stringResource(R.string.detail_group), message.group)
+            if (message.group.isNotBlank()) MessageFact(stringResource(R.string.detail_group), message.group)
             SettingsFieldGroup(
                 {
-                    DiagnosticRow(stringResource(R.string.ui_v2_priority), message.priority.toString())
+                    MessageFact(stringResource(R.string.ui_v2_priority), message.priority.toString())
                 },
                 {
-                    DiagnosticRow(stringResource(R.string.ui_v2_read_state),
+                    MessageFact(stringResource(R.string.ui_v2_read_state),
                         stringResource(if (message.isRead) R.string.msg_read_label else R.string.msg_unread_label))
                 },
                 {
-                    DiagnosticRow(stringResource(R.string.ui_v2_expiry), detailTime(message.expiresAtMs, missing))
+                    MessageFact(stringResource(R.string.ui_v2_expiry), detailTime(message.expiresAtMs, missing))
                 },
                 {
-                    DiagnosticRow(
+                    MessageFact(
                         stringResource(R.string.msg_detail_reminder_state_label),
                         stringResource(
                             if (message.reminderPending) R.string.msg_detail_reminder_pending
@@ -250,13 +250,13 @@ private fun ArticleInfoCard(message: IncomingMessage, missing: String) {
                     )
                 },
                 {
-                    DiagnosticRow(
+                    MessageFact(
                         stringResource(R.string.msg_detail_sent_time_label),
                         detailTime(message.createdAtMs, missing),
                     )
                 },
                 {
-                    DiagnosticRow(
+                    MessageFact(
                         stringResource(R.string.msg_detail_received_time_label),
                         detailTime(message.receivedAtMs, missing),
                     )
@@ -270,6 +270,27 @@ private fun ArticleInfoCard(message: IncomingMessage, missing: String) {
             }
             SettingsHint(stringResource(R.string.msg_detail_reminder_hint))
             SettingsHint(stringResource(R.string.msg_detail_timezone_hint))
+        }
+    }
+}
+
+@Composable
+private fun MessageFact(label: String, value: String) {
+    val labelStyle = MaterialTheme.typography.bodySmall
+    val valueStyle = MaterialTheme.typography.bodyMedium
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val modifier = Modifier.fillMaxWidth().padding(vertical = BeaconUiMetrics.Gap4)
+    if (LocalDensity.current.fontScale > 1.3f || value.length > 24) {
+        Column(modifier) {
+            BeaconText(label, style = labelStyle, color = secondary)
+            BeaconText(value, style = valueStyle)
+        }
+    } else {
+        Row(modifier, verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap12)) {
+            BeaconText(label, Modifier.weight(1f), style = labelStyle, color = secondary)
+            BeaconText(value, Modifier.weight(1.6f), style = valueStyle,
+                textAlign = androidx.compose.ui.text.style.TextAlign.End)
         }
     }
 }

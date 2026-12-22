@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import io.github.beacon.app.R
@@ -95,6 +96,7 @@ fun SettingsToolAction(
     enabled: Boolean = true,
     loading: Boolean = false,
     completed: Boolean = false,
+    completionLabel: String? = null,
     onClick: () -> Unit,
 ) {
     BeaconActionTooltip(description) {
@@ -103,7 +105,9 @@ fun SettingsToolAction(
             .semantics { if (loading) progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
         enabled = enabled && !loading) {
         BeaconLoadingIcon(if (completed) BeaconIcons.Check else icon, loading,
-            modifier = Modifier.size(BeaconUiMetrics.IconMedium), description = description,
+            modifier = Modifier.size(BeaconUiMetrics.IconMedium).semantics {
+                if (completed && completionLabel != null) stateDescription = completionLabel
+            }, description = description,
             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled || loading) 1f else .38f))
     }
     }
@@ -115,7 +119,11 @@ fun BeaconCopyAction(
     description: String = stringResource(R.string.admin_copy),
     completed: Boolean = false,
     onClick: () -> Unit,
-) = SettingsToolAction(description, BeaconIcons.Copy, completed = completed, onClick = onClick)
+) {
+    SettingsToolAction(description, BeaconIcons.Copy,
+        completionLabel = stringResource(R.string.settings_copied_hint),
+        completed = completed, onClick = onClick)
+}
 
 /** An action in a list has no navigation chevron. Destructive actions remain explicit. */
 @Composable

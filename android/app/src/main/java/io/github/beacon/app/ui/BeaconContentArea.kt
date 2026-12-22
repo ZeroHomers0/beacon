@@ -145,6 +145,7 @@ BeaconMessageTransition(
                         contentModifier,
                         busy = runtimeState.messageBusy || runtimeState.transportBusy,
                         connected = runtimeState.runtimeConnected, showHidden = ui.statesShowHidden, search = ui.statesSearch,
+                        onClearSearch = { ui.statesSearch = "" },
                         topInset = if (glass) pageInsets.calculateTopPadding() else 0.dp,
                         onRefresh = { actions.transport() }, scroll = statesScroll)
                 }

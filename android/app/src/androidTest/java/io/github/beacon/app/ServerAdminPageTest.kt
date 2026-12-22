@@ -88,6 +88,7 @@ class ServerAdminPageTest {
         val backend = FixtureAdmin()
         val model = ServerAdminViewModel { _, _ -> backend }
         rule.runOnUiThread {
+            rule.activity.viewModelStore.clear()
             androidx.lifecycle
                 .ViewModelProvider(
                     rule.activity,
@@ -102,15 +103,18 @@ class ServerAdminPageTest {
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(density.density, 1.5f)) {
                     BeaconTheme(style) {
-                        ServerAdminPage(
-                            "",
-                            rememberLazyListState(),
-                            Modifier,
-                            PaddingValues(16.dp),
-                            { _, _, _ -> },
-                            {},
-                            screen = screen.value, onNavigate = { screen.value = it },
-                        )
+                        val adminState = model.state.collectAsState().value
+                        Column {
+                            if (screen.value == io.github.beacon.app.ui.components.SettingsScreen.SERVER_DEVICES ||
+                                screen.value == io.github.beacon.app.ui.components.SettingsScreen.SERVER_APPLICATIONS) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                    io.github.beacon.app.feature.settings.AdminManagementActions(adminState, model,
+                                        screen.value == io.github.beacon.app.ui.components.SettingsScreen.SERVER_APPLICATIONS)
+                                }
+                            }
+                            ServerAdminPage("", rememberLazyListState(), Modifier.weight(1f), PaddingValues(16.dp),
+                                { _, _, _ -> }, {}, screen = screen.value, onNavigate = { screen.value = it })
+                        }
                     }
                 }
             }
@@ -126,22 +130,20 @@ class ServerAdminPageTest {
         rule.onNodeWithText("登录管理").performScrollTo().performClick()
         rule.waitUntil(5000) { model.state.value.loggedIn && !model.state.value.busy }
         rule.onNodeWithText("1.0.0").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithTag("server-admin-list").performScrollToNode(hasText("设备") and hasClickAction())
-        rule.onNode(hasText("设备") and hasClickAction()).performClick()
-        rule.onNode(hasText("创建绑定码") and hasClickAction()).performScrollTo().performClick()
-        rule.onNodeWithTag("server-admin-list").performScrollToNode(hasSetTextAction())
-        rule.onAllNodes(hasSetTextAction())[0].performScrollTo().performTextReplacement("new phone")
-        rule.onAllNodes(hasSetTextAction())[0].performImeAction()
-        rule.onNode(hasText("创建") and hasClickAction()).performScrollTo().performClick()
+        rule.onNodeWithTag("server-admin-list").performScrollToNode(hasText("设备管理") and hasClickAction())
+        rule.onNode(hasText("设备管理") and hasClickAction()).performClick()
+        rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_create_binding)).performClick()
+        rule.onAllNodes(hasSetTextAction()).onLast().performScrollTo().performTextReplacement("new phone")
+        rule.onAllNodes(hasSetTextAction()).onLast().performImeAction()
+        rule.onNode(hasText("创建") and hasClickAction()).performClick()
         rule.waitUntil(5000) { model.state.value.secret != null }
         rule.onNodeWithText("b".repeat(32)).assertIsDisplayed()
         rule.onAllNodesWithText("一键绑定当前手机").onLast().assertIsDisplayed()
-        rule.onNodeWithText("关闭").performClick()
+        rule.onNodeWithText(rule.activity.getString(R.string.settings_complete)).performClick()
         rule.runOnIdle { screen.value = io.github.beacon.app.ui.components.SettingsScreen.SERVER_ADMIN }
-        rule.onNodeWithTag("server-admin-list").performScrollToNode(hasText("应用") and hasClickAction())
-        rule.onNode(hasText("应用") and hasClickAction()).performClick()
-        rule.onNode(hasText("创建发送应用") and hasClickAction()).performScrollTo().performClick()
-        rule.onNodeWithTag("server-admin-list").performScrollToNode(hasText("目标设备"))
+        rule.onNodeWithTag("server-admin-list").performScrollToNode(hasText("应用管理") and hasClickAction())
+        rule.onNode(hasText("应用管理") and hasClickAction()).performClick()
+        rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_create_application)).performClick()
         rule.onNodeWithText("目标设备").performScrollTo().assertIsDisplayed()
         val labelBounds =
             rule.onNodeWithText("目标设备", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
@@ -150,37 +152,43 @@ class ServerAdminPageTest {
             labelBounds.height < 60 * rule.density.density,
         )
         rule.onNodeWithText("我的小米手机 · 日常消息接收设备 · phone-1").assertIsDisplayed()
-        val screenshot = rule.onRoot().captureToImage().asAndroidBitmap()
+        val screenshot = rule.onAllNodes(isRoot()).onLast().captureToImage().asAndroidBitmap()
         java.io
             .File(rule.activity.getExternalFilesDir(null), "admin-layout-${style.name}.png")
             .outputStream()
             .use {
                 screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
             }
-        rule.onAllNodes(hasSetTextAction())[0].performScrollTo().performTextReplacement("NAS")
-        rule.onAllNodes(hasSetTextAction())[0].performImeAction()
-        // Card heading and action share a title; choose the enabled button semantics.
+        rule.onAllNodes(hasSetTextAction()).onLast().performScrollTo().performTextReplacement("NAS")
+        rule.onAllNodes(hasSetTextAction()).onLast().performImeAction()
         rule
-            .onAllNodes(hasText("创建发送应用") and hasClickAction()).onLast()
-            .performScrollTo()
+            .onAllNodes(hasText("创建") and hasClickAction()).onLast()
             .assertIsEnabled()
             .performClick()
         rule.waitUntil(5000) { model.state.value.secret?.example?.isNotEmpty() == true }
         rule.onNodeWithText("c".repeat(64)).assertIsDisplayed()
-        rule.onNodeWithText("复制 curl 推送示例").performClick()
-        rule.onNodeWithText("已复制").assertIsDisplayed()
-        rule.onNodeWithText("关闭").performClick()
+        val example = rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_copy_example))
+        example.performScrollTo().assertIsDisplayed()
+        rule.mainClock.autoAdvance = false
+        try {
+            example.performClick()
+            rule.mainClock.advanceTimeBy(300)
+            example.assert(hasStateDescription(rule.activity.getString(R.string.settings_copied_hint)))
+        } finally {
+            rule.mainClock.autoAdvance = true
+        }
+        rule.onNodeWithText(rule.activity.getString(R.string.settings_complete)).performClick()
         rule
             .onNodeWithTag("server-admin-list")
             .performScrollToNode(hasText("NAS") and !hasSetTextAction())
         rule.onNode(hasText("NAS") and !hasSetTextAction()).assertIsDisplayed()
         rule.onNodeWithText("复制推送地址").assertDoesNotExist()
         rule.onNodeWithContentDescription("更多操作").performScrollTo().performClick()
-        rule.onNodeWithText("撤销发送凭证").performClick()
+        rule.onNodeWithText(rule.activity.getString(R.string.admin_revoke_application)).performClick()
         rule
             .onNodeWithText(rule.activity.getString(R.string.admin_revoke_application_hint, "NAS"))
             .assertIsDisplayed()
-        rule.onAllNodes(hasText("撤销发送凭证") and hasClickAction()).onLast().performClick()
+        rule.onNodeWithText(rule.activity.getString(R.string.action_confirm)).performClick()
         rule.waitUntil(5000) { model.state.value.applications.singleOrNull()?.revoked == true }
         // A revoked application can be removed permanently, like a revoked device.
         rule.onNodeWithContentDescription("更多操作").performScrollTo().performClick()
@@ -188,7 +196,7 @@ class ServerAdminPageTest {
         rule
             .onNodeWithText(rule.activity.getString(R.string.admin_delete_application_hint, "NAS"))
             .assertIsDisplayed()
-        rule.onAllNodes(hasText("删除发送应用") and hasClickAction()).onLast().performClick()
+        rule.onNodeWithText(rule.activity.getString(R.string.action_confirm)).performClick()
         rule.waitUntil(5000) { model.state.value.applications.isEmpty() }
         rule
             .onNodeWithText(rule.activity.getString(R.string.admin_no_applications))
@@ -211,6 +219,7 @@ class ServerAdminPageTest {
         val bound = androidx.compose.runtime.mutableStateOf("")
         var bindCalls = 0
         rule.runOnUiThread {
+            rule.activity.viewModelStore.clear()
             androidx.lifecycle
                 .ViewModelProvider(
                     rule.activity,
@@ -242,11 +251,13 @@ class ServerAdminPageTest {
                     )
                 }
             }
-            model.login("https://example.invalid", "a".repeat(64))
         }
+        rule.waitForIdle()
+        rule.waitUntil(5000) { !model.state.value.restoring }
+        rule.runOnIdle { model.login("https://example.invalid", "a".repeat(64)) }
         rule.waitUntil(5000) { model.state.value.loggedIn && !model.state.value.busy }
-        rule.onNodeWithTag("server-admin-list").performScrollToNode(hasText("设备") and hasClickAction())
-        rule.onNode(hasText("设备") and hasClickAction()).performClick()
+        rule.onNodeWithTag("server-admin-list").performScrollToNode(hasText("设备管理") and hasClickAction())
+        rule.onNode(hasText("设备管理") and hasClickAction()).performClick()
         rule.onNodeWithTag("server-admin-list").performScrollToNode(hasText("一键绑定当前手机"))
         rule.onNodeWithText("一键绑定当前手机").assertIsEnabled().performClick()
         rule.waitUntil(5000) { bound.value.isNotEmpty() }
@@ -308,7 +319,9 @@ class ServerAdminPageTest {
             if (target in listOf(io.github.beacon.app.ui.components.SettingsScreen.SERVER_DEVICES,
                     io.github.beacon.app.ui.components.SettingsScreen.SERVER_APPLICATIONS)) {
                 rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_refresh)).assertDoesNotExist()
-                rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_filter_title)).assertExists()
+                val filter = rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_filter_title))
+                if (target == io.github.beacon.app.ui.components.SettingsScreen.SERVER_APPLICATIONS) filter.assertExists()
+                else filter.assertDoesNotExist()
                 val before = backend.overviewCalls.get()
                 rule.onNodeWithTag("server-admin-list").performTouchInput { swipeDown(durationMillis = 600) }
                 rule.waitUntil(10000) { backend.overviewCalls.get() > before && !model.state.value.busy }
@@ -332,7 +345,7 @@ class ServerAdminPageTest {
         rule.runOnIdle { model.showCreation() }
         rule.onAllNodes(hasSetTextAction()).onLast().performTextReplacement("Synthetic phone")
         rule.onAllNodes(hasSetTextAction()).onLast().performImeAction()
-        rule.onNode(hasText(rule.activity.getString(R.string.admin_create_binding)) and hasClickAction()).performClick()
+        rule.onNode(hasText(rule.activity.getString(R.string.action_create)) and hasClickAction()).performClick()
         rule.waitUntil(5000) { model.state.value.secret != null }
         rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_copy)).assertIsDisplayed()
         rule.onNodeWithText(rule.activity.getString(R.string.settings_complete)).performClick()

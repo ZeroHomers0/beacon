@@ -50,6 +50,7 @@ internal fun StatesPage(
     onRefresh: ()->Unit={},
     scroll: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(),
     search: String = "",
+    onClearSearch: () -> Unit = {},
     topInset: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     val context=LocalContext.current
@@ -93,7 +94,15 @@ internal fun StatesPage(
     Column(modifier) {
         BeaconPullToRefresh(refreshing,{if(!busy){refreshing=true;onRefresh();version++}},Modifier.fillMaxWidth().weight(1f),enabled=connected, indicatorPadding=PaddingValues(top=topInset)) {
             PageStateHost(AsyncPageState.resolve(loaded,loading,failed,visible.isEmpty()),Modifier.fillMaxSize(),
-                empty={Column(Modifier.fillMaxSize().padding(top=topInset).verticalScroll(rememberScrollState())){BeaconEmptyState(BeaconIcons.Topics,if(search.isNotBlank())"没有匹配的数据主题"else"暂无数据主题","可在服务器管理中创建主题，连接恢复后同步最新数据。")}},
+                empty = {
+                    Column(Modifier.fillMaxSize().padding(top = topInset).verticalScroll(rememberScrollState())) {
+                        if (search.isNotBlank()) {
+                            BeaconEmptyState(BeaconIcons.Search, "没有匹配的数据主题", "试试主题名称、标识或发送应用。") {
+                                BeaconTextButton(onClick = onClearSearch) { BeaconText("清除搜索") }
+                            }
+                        } else BeaconEmptyState(BeaconIcons.Topics, "暂无数据主题", "在服务器管理中创建主题后，下拉同步最新数据。")
+                    }
+                },
                 error={Column(Modifier.fillMaxSize().padding(top=topInset).verticalScroll(rememberScrollState()).padding(BeaconUiMetrics.PageInset)){SettingsHint("数据加载失败，请重试。");BeaconButton(onClick={version++}){BeaconText("重试")}}},
             ) {
                 BeaconSettingsList(resultScroll,Modifier.fillMaxSize().testTag("states-list"),
@@ -157,7 +166,8 @@ internal fun StateListCard(row: JSONObject, pinned: Boolean = false, onPin: (() 
                 }
             }
             BeaconText(preview.summary, Modifier.testTag("state-preview"),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = BeaconListText.PreviewSize),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = BeaconListText.PreviewSize,
+                    fontWeight = if (preview.numeric) androidx.compose.ui.text.font.FontWeight.Medium else MaterialTheme.typography.bodyMedium.fontWeight),
                 color = if (preview.numeric) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                 minLines = BeaconListText.PreviewLines, maxLines = BeaconListText.PreviewLines,
                 overflow = TextOverflow.Ellipsis)

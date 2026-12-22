@@ -369,7 +369,7 @@ fun SettingsMetricGrid(
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                         ) {
                             Column(
-                                Modifier.heightIn(min = 88.dp).padding(12.dp),
+                                Modifier.heightIn(min = if (metrics.size == 1) 88.dp else 76.dp).padding(12.dp),
                                 verticalArrangement = Arrangement.SpaceBetween,
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
@@ -386,7 +386,7 @@ fun SettingsMetricGrid(
                                     value,
                                     modifier = Modifier.fillMaxWidth(),
                                     style =
-                                        MaterialTheme.typography.titleMedium.copy(
+                                        (if (metrics.size == 1) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium).copy(
                                             fontFeatureSettings = "tnum",
                                             textAlign = TextAlign.Center
                                         ),

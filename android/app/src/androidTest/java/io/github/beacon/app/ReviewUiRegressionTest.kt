@@ -67,7 +67,11 @@ class ReviewUiRegressionTest {
     @Test fun textListDoesNotOfferIneffectiveNumericSettings() {
         val row=JSONObject("""{"blocks":[{"kind":"list","id":"news","items":[{"id":"one","text":"新闻"}]}]}""")
         rule.runOnUiThread { rule.activity.setContent { BeaconTheme(BeaconUiStyle.MIUIX) {
-            Column { WidgetMoreSettings(row,JSONObject("""{"template":"text_list","metrics":["news"]}""")){} }
+            Column {
+                val config = JSONObject("""{"template":"text_list","metrics":["news"]}""")
+                io.github.beacon.app.widget.WidgetColorSettings(row, config, {}, advanced = true)
+                WidgetMoreSettings(config) {}
+            }
         } } }
         rule.onNodeWithText("单项颜色覆盖").assertExists()
         rule.onNodeWithText("小数位数").assertDoesNotExist()

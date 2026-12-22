@@ -65,7 +65,7 @@ internal fun QuietHoursPanel(
                                 }
                             },
                             {
-                                BeaconDropdownPreference(
+                                if (draft.enabled) BeaconDropdownPreference(
                                     stringResource(R.string.quiet_behavior),
                                     listOf(
                                         stringResource(R.string.quiet_silent),
@@ -78,10 +78,10 @@ internal fun QuietHoursPanel(
                                 }
                             },
                         )
-                        if (onSchedule != null) {
+                        if (onSchedule != null && draft.enabled) {
                             SettingsRow(
                                 title = stringResource(R.string.quiet_schedule),
-                                subtitle = "$start – $end",
+                                subtitle = if (end < start) "$start – 次日 $end" else "$start – $end",
                                 icon = io.github.beacon.app.ui.icons.BeaconIcons.QuietHours,
                                 iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                                 enabled = editable && draft.enabled,
@@ -136,7 +136,7 @@ internal fun QuietHoursPanel(
                     }
                 }
             }
-            if (scheduleOnly || onSchedule == null) {
+            if (draft.enabled && (scheduleOnly || onSchedule == null)) {
                 SettingsSection(stringResource(R.string.settings_time_range_heading)) {
                     run {
                         scheduleContent()

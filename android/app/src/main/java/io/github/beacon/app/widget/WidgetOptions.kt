@@ -39,20 +39,19 @@ object WidgetHealth {
     WidgetColorSettings(row,config,onChange,advanced=false)
 }
 
-@Composable internal fun WidgetMoreSettings(row:JSONObject,config:JSONObject,onChange:(JSONObject)->Unit){
-    val type = config.optString("template")
-    if(type in listOf("text","countdown")) return
-    val numeric = type !in listOf("text_list","overview_list")
-    Column(verticalArrangement=Arrangement.spacedBy(BeaconUiMetrics.SettingsGroupGap)){
-            WidgetColorSettings(row,config,onChange,advanced=true)
-            if(numeric) SettingsGroup("数值格式"){
-                val decimals=listOf(-1,0,1,2,3)
-                BeaconDropdownPreference("小数位数",listOf("自动","整数","1位","2位","3位"),decimals.indexOf(config.optInt("decimals",-1)).coerceAtLeast(0),settingsRow=true,icon=BeaconIcons.Tune){i->onChange(JSONObject(config.toString()).put("decimals",decimals[i]))}
-                BeaconDropdownPreference("单位位置",listOf("数值后","数值前","隐藏单位"),listOf("after","before","hidden").indexOf(config.optString("unit_position","after")).coerceAtLeast(0),settingsRow=true,icon=BeaconIcons.Tune){i->onChange(JSONObject(config.toString()).put("unit_position",listOf("after","before","hidden")[i]))}
-                SettingsPreferenceRows{
-                    BeaconPreferenceToggle("显示趋势箭头","显示发送方提供的趋势",config.optBoolean("trend",true)){value->onChange(JSONObject(config.toString()).put("trend",value))}
-                }
-            }
+internal fun supportsNumberFormat(template: String) =
+    template !in listOf("text", "countdown", "text_list", "overview_list")
+
+@Composable
+internal fun WidgetMoreSettings(config: JSONObject, onChange: (JSONObject) -> Unit) {
+    if (!supportsNumberFormat(config.optString("template"))) return
+    SettingsGroup("数值格式") {
+        val decimals=listOf(-1,0,1,2,3)
+        BeaconDropdownPreference("小数位数",listOf("自动","整数","1位","2位","3位"),decimals.indexOf(config.optInt("decimals",-1)).coerceAtLeast(0),settingsRow=true,icon=BeaconIcons.Tune){i->onChange(JSONObject(config.toString()).put("decimals",decimals[i]))}
+        BeaconDropdownPreference("单位位置",listOf("数值后","数值前","隐藏单位"),listOf("after","before","hidden").indexOf(config.optString("unit_position","after")).coerceAtLeast(0),settingsRow=true,icon=BeaconIcons.Tune){i->onChange(JSONObject(config.toString()).put("unit_position",listOf("after","before","hidden")[i]))}
+        SettingsPreferenceRows{
+            BeaconPreferenceToggle("显示趋势箭头","显示发送方提供的趋势",config.optBoolean("trend",true)){value->onChange(JSONObject(config.toString()).put("trend",value))}
+        }
     }
 }
 

@@ -48,7 +48,7 @@ internal fun LazyListScope.notificationPermissionSettingsItems(
                 icon = BeaconIcons.Notifications,
                 iconTint = if (allowed) io.github.beacon.app.ui.theme.beaconSuccessColor()
                     else MaterialTheme.colorScheme.onSurfaceVariant,
-                external = allowed,
+                external = notificationPermission != NotificationPermissionState.DENIED,
                 onClick = {
                     if (!allowed && notificationPermission == NotificationPermissionState.DENIED) {
                         onRequestNotificationPermission()

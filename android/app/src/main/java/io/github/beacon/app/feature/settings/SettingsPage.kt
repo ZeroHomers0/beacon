@@ -239,7 +239,14 @@ fun SettingsPage(
                         val appearance = listOf("外观", "主题", "深色", "风格", "浅色").any { it.contains(settingsTerm) }
                         SettingsGroup(if (destinations.isEmpty() && !data && !appearance) "未找到相关设置" else "搜索结果") {
                             destinations.forEach { target ->
-                                SettingsRow(stringResource(target.titleRes), "", BeaconIcons.Search) {
+                                val category = when (target) {
+                                    SettingsScreen.CONNECTION, SettingsScreen.RECEPTION, SettingsScreen.BACKGROUND -> "连接与接收"
+                                    SettingsScreen.NOTIFICATIONS, SettingsScreen.NOTIFICATION_RULES, SettingsScreen.QUIET_HOURS -> "通知"
+                                    SettingsScreen.STORAGE, SettingsScreen.BACKUP, SettingsScreen.WIDGETS -> "数据与存储"
+                                    SettingsScreen.GUIDE, SettingsScreen.ABOUT -> "帮助与关于"
+                                    else -> "高级功能"
+                                }
+                                SettingsRow(stringResource(target.titleRes), category, BeaconIcons.Search) {
                                     focus.clearFocus()
                                     onNavigate(target)
                                 }
@@ -326,7 +333,7 @@ fun SettingsPage(
                         ) {
                             onNavigate(SettingsScreen.NOTIFICATION_RULES)
                         }
-                        SettingsRow("免打扰时段", "开关、重复日期与起止时间", BeaconIcons.Notifications) {
+                        SettingsRow("免打扰时段", "重复日期与起止时间", BeaconIcons.QuietHours) {
                             onNavigate(SettingsScreen.QUIET_HOURS)
                         }
 
@@ -363,7 +370,7 @@ fun SettingsPage(
                 }
                 item {
                     SettingsGroup("数据与存储") {
-                        SettingsRow(stringResource(R.string.settings_widgets_title),"管理桌面小组件",BeaconIcons.Widget){onNavigate(SettingsScreen.WIDGETS)}
+                        SettingsRow(stringResource(R.string.settings_widgets_title),"长按桌面添加，在这里调整内容和样式",BeaconIcons.Widget){onNavigate(SettingsScreen.WIDGETS)}
                         SettingsRow(
                             stringResource(R.string.settings_storage_title),
                             stringResource(R.string.settings_storage_menu_description),
@@ -554,7 +561,10 @@ fun SettingsPage(
                         SettingsRow(
                             title = stringResource(R.string.settings_update_title),
                             compact = true,
-                            subtitle = "",
+                            subtitle = when {
+                                updateState.checking -> stringResource(R.string.settings_update_checking)
+                                else -> updateState.release?.let { "发现新版本 · ${it.version}" }.orEmpty()
+                            },
                             icon = BeaconIcons.Update,
                             iconTint = MaterialTheme.colorScheme.onSurface,
                             onClick = {
