@@ -143,7 +143,6 @@
     <string name="background_optimized">已启用电池优化</string>
     <string name="background_open_battery_settings">电池优化设置</string>
     <string name="background_settings_unavailable">无法打开，请前往系统设置中的 Beacon 应用信息。</string>
-    <string name="storage_last_result_label">上次自动清理结果</string>
     <string name="server_last_checked">上次检测</string>
     <string name="server_checking">正在检测</string>
     <string name="server_check_action">检测服务器</string>
@@ -318,15 +317,11 @@
     <string name="settings_setup_test_title">测试接收链路</string>
     <string name="settings_setup_test_hint">向本机发送测试，检查消息与通知。后台接收需锁屏验证。</string>
     <string name="settings_setup_test_send">发送测试消息</string>
-    <string name="settings_cleanup_auto_title">自动清理</string>
     <string name="settings_cleanup_auto_toggle">自动清理本地消息</string>
     <string name="settings_cleanup_forever">永久</string>
     <string name="settings_cleanup_days">%1$d 天</string>
     <string name="settings_cleanup_count">%1$d 条</string>
     <string name="settings_cleanup_all_title">清理本地消息</string>
-    <string name="settings_cleanup_eligible">可清理</string>
-    <string name="settings_cleanup_protected">受保护</string>
-    <string name="settings_cleanup_planned">本次清理</string>
     <string name="settings_cleanup_all_confirm">清理所有本地消息？</string>
     <string name="settings_cleanup_all_final">最后确认</string>
     <string name="settings_cleanup_all_warning">将删除全部本地消息，包括未读消息；无法恢复。</string>
@@ -370,16 +365,14 @@
     <string name="admin_device_id">设备 ID</string>
     <string name="admin_revoked">已撤销</string>
     <string name="admin_active">有效</string>
-    <string name="admin_revoke_device">解绑设备</string>
     <string name="admin_create_application">创建发送应用</string>
     <string name="admin_application_name">应用名称</string>
     <string name="admin_priority">默认优先级</string>
     <string name="admin_application_hint">创建仅向所选设备发送消息的应用令牌。令牌只显示一次，请妥善保存。</string>
     <string name="admin_no_applications">暂无应用，绑定设备后点击右上角「＋」创建。</string>
     <string name="admin_device">目标设备</string>
-    <string name="admin_revoke_application">撤销应用令牌</string>
     <string name="admin_delete_application">删除发送应用</string>
-    <string name="admin_delete_application_hint">彻底删除已撤销的发送应用「%1$s」及其发送的消息和投递队列。此操作无法恢复。</string>
+    <string name="admin_delete_application_hint">删除发送应用「%1$s」及其消息和投递队列，应用令牌将失效。此操作无法恢复。</string>
     <string name="admin_application_deleted">发送应用及其消息已删除</string>
     <string name="admin_test_title">推送标题</string>
     <string name="admin_test_body">推送正文</string>
@@ -388,8 +381,6 @@
     <string name="admin_secret_hint">令牌只显示一次，关闭后无法再查看。请先复制保存；遗失后需撤销并重新创建。</string>
     <string name="admin_copy_example">复制 curl 推送示例</string>
     <string name="admin_copy">复制</string>
-    <string name="admin_revoke_device_hint">确定解绑「%1$s」？此设备的接收凭证、推送密钥及关联发送应用将失效。重新接收需要重新绑定。</string>
-    <string name="admin_revoke_application_hint">确定撤销「%1$s」的应用令牌？使用该令牌的程序将无法继续推送，此操作不能恢复。</string>
     <string name="admin_test_confirm">向「%1$s」发送真实测试消息？</string>
     <string name="admin_no_active_devices">暂无有效设备，请先创建绑定码并完成绑定。</string>
     <string name="admin_logged_out">已退出登录，并清除本机管理员令牌。</string>
@@ -399,8 +390,6 @@
     <string name="admin_binding_code">一次性绑定码</string>
     <string name="admin_application_created">发送应用已创建，请保存一次性显示的令牌。</string>
     <string name="admin_application_token">发送应用令牌</string>
-    <string name="admin_device_revoked">设备已解绑。</string>
-    <string name="admin_application_revoked">应用令牌已撤销。</string>
     <string name="admin_test_accepted">测试消息已提交，请在目标设备确认消息和通知。</string>
     <string name="admin_unauthorized">管理员令牌无效或已更换，请重新登录。</string>
     <string name="admin_unavailable">无法使用服务器管理，请联系管理员。</string>
@@ -422,7 +411,8 @@
     <string name="admin_clear_messages_final_warning">确认永久删除服务器上的全部消息？所有设备的历史与未接收消息都会丢失。</string>
     <string name="admin_messages_cleared">服务器所有消息已清空</string>
     <string name="admin_delete_device">删除设备</string>
-    <string name="admin_delete_device_hint">彻底删除已解绑设备「%1$s」及其所有消息、回执和发送应用。此操作无法恢复。</string>
+    <string name="admin_delete_incomplete">已停止授权，但未确认删除成功。请重试删除或刷新列表。</string>
+    <string name="admin_delete_device_hint">删除设备「%1$s」及其所有消息、回执和发送应用，设备将停止接收。此操作无法恢复。</string>
     <string name="admin_device_deleted">设备及其消息已删除</string>
     <string name="message_application_short">应用 %1$s</string>
     <string name="message_markdown_source">查看原文</string>
@@ -452,7 +442,6 @@
     <string name="settings_data_loading">正在读取数据…</string>
     <string name="settings_preview_unavailable">预览未能加载，请刷新后重试。</string>
     <string name="settings_preview_empty">暂无可清理的消息</string>
-    <string name="settings_preview_ready">清理前请确认预览数量。</string>
     <string name="settings_pending_notifications_title">待通知</string>
     <string name="settings_reminders_failed">读取失败，请重试。</string>
     <string name="settings_admin_token_help">使用部署时配置的管理员令牌：Go 为 BEACON_WEB_ADMIN_TOKEN，Workers 为 ADMIN_TOKEN。它与设备凭证、应用令牌不同；未绑定手机也可登录管理。</string>

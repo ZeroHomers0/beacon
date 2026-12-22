@@ -44,9 +44,7 @@ data class AdminSecret(
 enum class AdminAction {
     CLEAR_MESSAGES,
     DELETE_DEVICE,
-    REVOKE_DEVICE,
     DELETE_APPLICATION,
-    REVOKE_APPLICATION,
     CLEAR_STATE,
     MUTATE_TOPIC,
     LOAD_TOPIC,
@@ -362,9 +360,10 @@ class ServerAdminViewModel(private val createClient: (String, String) -> ServerA
 
     /** Confirmed mutation and best-effort overview refresh have independent outcomes. */
     private fun mutateOverview(success: Int, action: AdminAction,
-        optimistic: (AdminUiState) -> AdminUiState = { it }, work: (ServerAdministration) -> Unit) {
+        optimistic: (AdminUiState) -> AdminUiState = { it },
+        onFailure: (AdminUiState) -> AdminUiState = { it }, work: (ServerAdministration) -> Unit) {
         val client=session ?: return
-        run(success,action,onSuccess={
+        run(success,action,onFailure=onFailure,onSuccess={
             try {
                 val result=withContext(Dispatchers.IO){parseOverview(client.overview())}
                 if(session===client) mutable.value=result.copy(endpoint=client.endpoint,loggedIn=true,busy=true,feedback=success)
@@ -383,38 +382,47 @@ class ServerAdminViewModel(private val createClient: (String, String) -> ServerA
     fun clearMessages() = mutateOverview(R.string.admin_messages_cleared,AdminAction.CLEAR_MESSAGES,
         optimistic={it.copy(messages=0,pending=0)}) { it.clearMessages() }
 
-    fun deleteDevice(id: String) = mutateOverview(R.string.admin_device_deleted,AdminAction.DELETE_DEVICE,
-        optimistic={current->current.copy(devices=current.devices.filterNot{it.id==id},
-            applications=current.applications.filterNot{it.deviceId==id},topicsLoaded=false)}) { it.deleteDevice(id) }
+    fun deleteDevice(id: String) = deleteManagedItem(id, device = true)
 
-    fun revokeDevice(id: String) =
-        authenticated(R.string.admin_device_revoked, AdminAction.REVOKE_DEVICE) { client ->
-            client.revokeDevice(id)
-            mutable.value.copy(
-                devices =
-                    mutable.value.devices.map {
-                        if (it.id == id) it.copy(revoked = true) else it
+    fun deleteApplication(id: String) = deleteManagedItem(id, device = false)
+
+    // Both servers require revocation before deletion. If the second request fails,
+    // keep the revoked state so a retry only needs the delete request.
+    private fun deleteManagedItem(id: String, device: Boolean) {
+        val initial = mutable.value
+        val revoked = if (device) initial.devices.find { it.id == id }?.revoked
+            else initial.applications.find { it.id == id }?.revoked
+        if (revoked == null) return
+        var revokedNow = false
+        mutateOverview(
+            if (device) R.string.admin_device_deleted else R.string.admin_application_deleted,
+            if (device) AdminAction.DELETE_DEVICE else AdminAction.DELETE_APPLICATION,
+            optimistic = { current ->
+                current.copy(
+                    devices = if (device) current.devices.filterNot { it.id == id } else current.devices,
+                    applications = current.applications.filterNot { if (device) it.deviceId == id else it.id == id },
+                    topicsLoaded = false,
+                )
+            },
+            onFailure = { current ->
+                if (!revokedNow) current else current.copy(
+                    devices = current.devices.map { if (device && it.id == id) it.copy(revoked = true) else it },
+                    applications = current.applications.map {
+                        val affected = if (device) it.deviceId == id else it.id == id
+                        if (affected) it.copy(revoked = true) else it
                     },
-                applications =
-                    mutable.value.applications.map {
-                        if (it.deviceId == id) it.copy(revoked = true) else it
-                    },
-            )
+                    feedback = R.string.admin_delete_incomplete,
+                    actionFailure = R.string.admin_delete_incomplete,
+                )
+            },
+        ) { client ->
+            if (!revoked) {
+                if (device) client.revokeDevice(id) else client.revokeApplication(id)
+                revokedNow = true
+            }
+            if (device) client.deleteDevice(id) else client.deleteApplication(id)
         }
-
-    fun revokeApplication(id: String) =
-        authenticated(R.string.admin_application_revoked, AdminAction.REVOKE_APPLICATION) { client ->
-            client.revokeApplication(id)
-            mutable.value.copy(
-                applications =
-                    mutable.value.applications.map {
-                        if (it.id == id) it.copy(revoked = true) else it
-                    }
-            )
-        }
-
-    fun deleteApplication(id: String) = mutateOverview(R.string.admin_application_deleted,AdminAction.DELETE_APPLICATION,
-        optimistic={current->current.copy(applications=current.applications.filterNot{it.id==id},topicsLoaded=false)}) { it.deleteApplication(id) }
+    }
 
     fun test(device: String, title: String, body: String, priority: Int) =
         authenticated(R.string.admin_test_accepted) { client ->
@@ -445,6 +453,7 @@ class ServerAdminViewModel(private val createClient: (String, String) -> ServerA
         success: Int?,
         action: AdminAction? = null,
         onSuccess: suspend () -> Unit = {},
+        onFailure: (AdminUiState) -> AdminUiState = { it },
         work: () -> AdminUiState,
     ) {
         if (mutable.value.busy) return
@@ -518,7 +527,7 @@ class ServerAdminViewModel(private val createClient: (String, String) -> ServerA
                                 feedback = feedback,
                                 awaiting = null,
                                 actionFailure = feedback,
-                            )
+                            ).let(onFailure)
             }
         }
     }

@@ -42,7 +42,8 @@ class StateWidgetEditorTest {
                     rule.onNodeWithText("来源（可选）").assertDoesNotExist()
                     rule.onNodeWithText("状态主题").assertDoesNotExist()
                     scrollTo("数据主题")
-                    rule.onNodeWithText("测试额度 · 未关联应用").assertExists()
+                    rule.onNodeWithText("测试额度").assertExists()
+                    rule.onNodeWithText("未关联应用", substring = true).assertDoesNotExist()
                     rule.onNodeWithText("名称与标题").assertDoesNotExist()
                     rule.onNodeWithText("字号与粗细").assertDoesNotExist()
                     rule.onNodeWithContentDescription("同步主题").assertExists()
@@ -50,8 +51,14 @@ class StateWidgetEditorTest {
                     java.io.File(selectionFolder,"widget_data_selection_${style.name}.png").outputStream().use{stream->rule.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG,100,stream)}
                     fun openPanel(label: String) {
                         scrollTo(label)
-                        rule.onAllNodesWithText(label).onFirst().performClick()
+                        val header = rule.onNodeWithText(label)
+                        header.performScrollTo()
                         rule.waitForIdle()
+                        val before = header.fetchSemanticsNode().boundsInRoot.top
+                        header.performClick()
+                        rule.waitForIdle()
+                        assertEquals("Expanded row must stay anchored: $label", before,
+                            header.fetchSemanticsNode().boundsInRoot.top, 2f)
                     }
                     openPanel("显示内容")
                     scrollTo("选择与排序")

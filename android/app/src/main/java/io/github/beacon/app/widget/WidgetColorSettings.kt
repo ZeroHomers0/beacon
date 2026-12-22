@@ -56,7 +56,7 @@ internal fun WidgetColorSettings(row:JSONObject,config:JSONObject,onChange:(JSON
         else -> emptyList()
     }.filter { (it.optJSONArray("bands")?.length() ?: 0) > 0 }
     val usableBands = bandBlocks.any { WidgetColors.resolve(config, it.optString("id")) == null }
-    SettingsGroup(if(advanced) "单项颜色覆盖" else "颜色与背景") {
+    SettingsGroup(if(advanced) "单项颜色覆盖" else "") {
         if (advanced) {
             SettingsPreferenceRows {
                 SettingsHint("仅覆盖指定内容；选择“跟随默认”恢复默认配色。")

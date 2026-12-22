@@ -84,8 +84,6 @@ internal fun ServerAdminPage(
     var testTitle by rememberSaveable { mutableStateOf("") }
     var testBody by rememberSaveable { mutableStateOf("") }
     var testPriority by rememberSaveable { mutableIntStateOf(5) }
-    var pendingDevice by remember { mutableStateOf<AdminDevice?>(null) }
-    var pendingApplication by remember { mutableStateOf<AdminApplication?>(null) }
     var deletingApplication by remember { mutableStateOf<AdminApplication?>(null) }
     // Two-stage cloud purge: 1 = warning, 2 = final confirmation. Mirrors local cleanup.
     var clearStage by remember { mutableIntStateOf(0) }
@@ -143,10 +141,8 @@ internal fun ServerAdminPage(
         if (active.none { it.id == deviceId }) deviceId = active.firstOrNull()?.id.orEmpty()
         if (!state.loggedIn) {
             model.dismissCreation()
-            pendingDevice = null
             deletingDevice = null
             clearStage = 0
-            pendingApplication = null
             deletingApplication = null
             confirmTest = false
         }
@@ -195,7 +191,6 @@ internal fun ServerAdminPage(
                 stringResource(if (tab == 0) R.string.settings_search_devices else R.string.settings_search_apps),
                 total = if (tab == 0) matchingDevices.size else matchingApplications.size,
                 active = if (tab == 0) matchingDevices.count { !it.revoked } else matchingApplications.count { !it.revoked },
-                enabled = !state.busy,
                 totalIcon = if (tab == 0) BeaconIcons.Device else BeaconIcons.Applications,
                 application = tab == 1,
             )
@@ -417,9 +412,7 @@ internal fun ServerAdminPage(
                                                 )
                                         }
                                 )
-                                if (device.revoked)
-                                    add(R.string.admin_delete_device to { deletingDevice = device })
-                                else {
+                                if (!device.revoked) {
                                     add(
                                         R.string.admin_test_title_page to
                                             {
@@ -428,8 +421,8 @@ internal fun ServerAdminPage(
                                                 onNavigate(SettingsScreen.SERVER_TEST)
                                             }
                                     )
-                                    add(R.string.admin_revoke_device to { pendingDevice = device })
                                 }
+                                add(R.string.admin_delete_device to { deletingDevice = device })
                             },
                             modifier = Modifier.animateItem(placementSpec = null),
                             revoked = device.revoked,
@@ -472,16 +465,7 @@ internal fun ServerAdminPage(
                                 ),
                             !state.busy,
                             listOf(
-                                if (app.revoked)
-                                    R.string.admin_delete_application to
-                                        {
-                                            deletingApplication = app
-                                        }
-                                else
-                                    R.string.admin_revoke_application to
-                                        {
-                                            pendingApplication = app
-                                        }
+                                R.string.admin_delete_application to { deletingApplication = app }
                             ),
                             modifier = Modifier.animateItem(placementSpec = null),
                             revoked = app.revoked, priority = app.priority,
@@ -581,30 +565,6 @@ internal fun ServerAdminPage(
                 model.dismissAction()
             },
             onConfirm = { model.deleteDevice(device.id) },
-        )
-    }
-    pendingDevice?.let { device ->
-        AdminActionConfirm(
-            title = stringResource(R.string.admin_revoke_device),
-            description = stringResource(R.string.admin_revoke_device_hint, device.name),
-            state = state,
-            onDismiss = {
-                pendingDevice = null
-                model.dismissAction()
-            },
-            onConfirm = { model.revokeDevice(device.id) },
-        )
-    }
-    pendingApplication?.let { app ->
-        AdminActionConfirm(
-            title = stringResource(R.string.admin_revoke_application),
-            description = stringResource(R.string.admin_revoke_application_hint, app.name),
-            state = state,
-            onDismiss = {
-                pendingApplication = null
-                model.dismissAction()
-            },
-            onConfirm = { model.revokeApplication(app.id) },
         )
     }
     deletingApplication?.let { app ->

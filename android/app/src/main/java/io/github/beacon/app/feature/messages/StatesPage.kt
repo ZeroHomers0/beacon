@@ -131,12 +131,13 @@ internal fun StateListCard(row: JSONObject, pinned: Boolean = false, onPin: (() 
     val dataStatus = row.topicSnapshot().status(now)
     val status = androidx.compose.ui.res.stringResource(dataStatus.labelResource)
     val preview = remember(row.toString(), dataStatus) { topicListPreview(row, dataStatus) }
+    val hasPreview = preview.summary.isNotBlank()
     var menu by remember { mutableStateOf(false) }
     val appName = row.optString("application_name")
     val time = row.optLong("accepted_at_ms").takeIf { it > 0 }?.let { formatMessageTime(it) }.orEmpty()
     BeaconFeedSurface(Modifier.fillMaxWidth().clip(beaconFeedShape()).clickable(onClick = onOpen)) {
         BeaconListCardColumn {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            if (appName.isNotBlank() || time.isNotBlank()) Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
                 Box(Modifier.size(20.dp)) {
                     if (appName.isNotBlank()) SourceAvatar(appName, row.optString("application_id"), 20)
@@ -152,7 +153,7 @@ internal fun StateListCard(row: JSONObject, pinned: Boolean = false, onPin: (() 
                     Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.copy(
                         fontSize = BeaconListText.TitleSize, lineHeight = BeaconListText.TitleLineHeight,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
-                    minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    minLines = if (hasPreview) 2 else 1, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (onPin != null) FirstLineSlot(BeaconListText.TitleLineHeight) {
                     Box {
                         BeaconCardMoreAction("主题操作") { menu = true }
@@ -165,13 +166,13 @@ internal fun StateListCard(row: JSONObject, pinned: Boolean = false, onPin: (() 
                     }
                 }
             }
-            BeaconText(preview.summary, Modifier.testTag("state-preview"),
+            if (hasPreview) BeaconText(preview.summary, Modifier.testTag("state-preview"),
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = BeaconListText.PreviewSize,
                     fontWeight = if (preview.numeric) androidx.compose.ui.text.font.FontWeight.Medium else MaterialTheme.typography.bodyMedium.fontWeight),
                 color = if (preview.numeric) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                 minLines = BeaconListText.PreviewLines, maxLines = BeaconListText.PreviewLines,
                 overflow = TextOverflow.Ellipsis)
-            Box(Modifier.fillMaxWidth().height(BeaconUiMetrics.Gap4)) {
+            if (hasPreview) Box(Modifier.fillMaxWidth().height(BeaconUiMetrics.Gap4)) {
                 preview.progress?.let { progress ->
                     LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxSize())
                 }

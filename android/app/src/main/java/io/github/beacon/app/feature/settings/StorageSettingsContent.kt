@@ -100,55 +100,34 @@ internal fun StorageSettingsPanel(
             )
         }
 
-        SettingsMetricSection(stringResource(R.string.storage_local_database)) {
-                SettingsMetricGrid(
-                    listOf(stringResource(R.string.storage_used_space) to
-                        (preview?.databaseBytes?.let { formatStorageSize(context, it) } ?: BeaconUnknownValue)),
-                    columns = 1,
-                )
-                SettingsMetricGrid(
-                    listOf(
-                        Pair(
-                            resources.getString(R.string.ui_nav_messages_title),
-                            formatCount(preview?.total),
-                        ),
-                        Pair(
-                            resources.getString(R.string.msg_unread_label),
-                            formatCount(preview?.unread),
-                        ),
-                        Pair(
-                            resources.getString(R.string.settings_pending_notifications_title),
-                            formatCount(preview?.pendingNotifications),
-                        ),
-                    ),
-                    columns = 3,
-                )
+        SettingsGroup(stringResource(R.string.storage_local_database)) {
+            Column(Modifier.fillMaxWidth().padding(BeaconUiMetrics.CardInset),
+                verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
+                BeaconText(preview?.databaseBytes?.let { formatStorageSize(context, it) } ?: BeaconUnknownValue,
+                    style = MaterialTheme.typography.headlineSmall)
+                BeaconText(listOf(
+                    "消息 " + formatCount(preview?.total),
+                    "未读 " + formatCount(preview?.unread),
+                    "待通知 " + formatCount(preview?.pendingNotifications),
+                ).joinToString("  ·  "), style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
-        SettingsPreferences(stringResource(R.string.settings_cleanup_auto_title)) {
+        SettingsPreferences(stringResource(R.string.storage_rules_title)) {
+            val lastResult = if (settingsLoaded)
+                io.github.beacon.app.domain.policy.CleanupResultPresentation.compact(settings.lastResult)
+            else ""
             SettingsFieldGroup(
                 {
                     BeaconPreferenceToggle(
                         resources.getString(R.string.settings_cleanup_auto_toggle),
-                        "",
+                        if (lastResult.isBlank()) "" else "上次清理 · $lastResult",
                         settings.automatic,
                         enabled = editable,
                     ) {
                         save(settings.copy(automatic = it))
                     }
                 },
-                {
-                    val result = if (settingsLoaded)
-                        io.github.beacon.app.domain.policy.CleanupResultPresentation.compact(settings.lastResult)
-                    else BeaconUnknownValue
-                    // Keep the same record slot for initial loading, disabled and enabled states.
-                    DiagnosticRow(
-                        stringResource(R.string.storage_last_result_label), result.ifBlank { BeaconUnknownValue })
-
-                },
-            )
-        }
-        SettingsPreferences(stringResource(R.string.storage_rules_title)) {
-            SettingsFieldGroup(
                 {
                     BeaconDropdownPreference(
                         stringResource(R.string.storage_retention),
@@ -190,38 +169,31 @@ internal fun StorageSettingsPanel(
 
         }
 
-        SettingsMetricSection(stringResource(R.string.storage_preview_title), action = {
+        SettingsGroup(stringResource(R.string.storage_preview_title), action = {
             BeaconRefreshAction(stringResource(R.string.storage_preview_refresh), state.runtimeConnected && !state.messageBusy,
                 state.messageBusy, onClick = { actions.previewCleanup(policy) })
         }) {
-            SettingsMetricGrid(
-                listOf(
-                    stringResource(R.string.settings_cleanup_eligible) to
-                        formatCount(preview?.eligible),
-                    stringResource(R.string.settings_cleanup_protected) to
-                        formatCount(preview?.protected),
-                    stringResource(R.string.settings_cleanup_planned) to
-                        formatCount(preview?.planned),
-                ),
-                columns = 3,
-            )
-            BeaconFittedText(
-                stringResource(
-                    when {
-                        !state.runtimeConnected -> R.string.settings_runtime_disconnected
-                        preview == null && (state.messageBusy || (!settingsLoaded && !loadFailed)) ->
-                            R.string.settings_data_loading
-                        preview == null -> R.string.settings_preview_unavailable
-                        preview.planned <= 0 -> R.string.settings_preview_empty
-                        else -> R.string.settings_preview_ready
+            Column(Modifier.fillMaxWidth().padding(BeaconUiMetrics.CardInset),
+                verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap12)) {
+                val summary = when {
+                    !state.runtimeConnected -> stringResource(R.string.settings_runtime_disconnected)
+                    preview == null && (state.messageBusy || (!settingsLoaded && !loadFailed)) ->
+                        stringResource(R.string.settings_data_loading)
+                    preview == null -> stringResource(R.string.settings_preview_unavailable)
+                    preview.planned <= 0 -> stringResource(R.string.settings_preview_empty)
+                    else -> "本次清理 " + formatCount(preview.planned) + " 条消息"
+                }
+                BeaconText(summary, style = MaterialTheme.typography.titleMedium)
+                if (preview != null && state.runtimeConnected && preview.eligible != preview.planned.toLong()) {
+                    SettingsHint("可清理 " + formatCount(preview.eligible) + " 条 · 受保护 " + formatCount(preview.protected) + " 条")
+                } else if (preview != null && state.runtimeConnected && preview.protected > 0) {
+                    SettingsHint("受保护 " + formatCount(preview.protected) + " 条")
+                }
+                if (state.runtimeConnected && preview != null && preview.planned > 0) {
+                    BeaconButton(onClick = { confirmation = preview }, modifier = Modifier.fillMaxWidth(),
+                        enabled = !state.messageBusy && state.cleanupPreviewFresh && !saving && settingsLoaded) {
+                        BeaconText(stringResource(R.string.storage_clean_action))
                     }
-                ), modifier = Modifier.fillMaxWidth(),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            SettingsActions {
-                BeaconButton(onClick = { confirmation = preview }, modifier = Modifier.fillMaxWidth(), enabled = state.runtimeConnected &&
-                    !state.messageBusy && state.cleanupPreviewFresh && (preview?.planned ?: 0) > 0) {
-                    BeaconText(stringResource(R.string.storage_clean_action))
                 }
             }
         }

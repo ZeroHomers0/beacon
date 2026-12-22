@@ -184,14 +184,7 @@ class ServerAdminPageTest {
         rule.onNode(hasText("NAS") and !hasSetTextAction()).assertIsDisplayed()
         rule.onNodeWithText("复制推送地址").assertDoesNotExist()
         rule.onNodeWithContentDescription("更多操作").performScrollTo().performClick()
-        rule.onNodeWithText(rule.activity.getString(R.string.admin_revoke_application)).performClick()
-        rule
-            .onNodeWithText(rule.activity.getString(R.string.admin_revoke_application_hint, "NAS"))
-            .assertIsDisplayed()
-        rule.onNodeWithText(rule.activity.getString(R.string.action_confirm)).performClick()
-        rule.waitUntil(5000) { model.state.value.applications.singleOrNull()?.revoked == true }
-        // A revoked application can be removed permanently, like a revoked device.
-        rule.onNodeWithContentDescription("更多操作").performScrollTo().performClick()
+        rule.onNodeWithText("撤销应用令牌").assertDoesNotExist()
         rule.onNodeWithText("删除发送应用").performClick()
         rule
             .onNodeWithText(rule.activity.getString(R.string.admin_delete_application_hint, "NAS"))
@@ -366,7 +359,31 @@ class ServerAdminPageTest {
     @Test fun refinedMaterialPages() = refinedPages(BeaconUiStyle.MATERIAL3)
     @Test fun refinedMiuixPages() = refinedPages(BeaconUiStyle.MIUIX)
 
-    private fun unbindDialog(style: BeaconUiStyle, failFirst: Boolean) {
+    @Test fun retryAfterDeletionFailureSkipsCompletedRevocation() {
+        var revocations = 0
+        val fixture = FixtureAdmin(revokeWork = { revocations++ })
+        var attempts = 0
+        val backend = object : ServerAdministration by fixture {
+            override fun deleteDevice(id: String): JSONObject {
+                if (++attempts == 1) throw java.io.IOException("offline fixture")
+                return fixture.deleteDevice(id)
+            }
+        }
+        val model = ServerAdminViewModel { _, _ -> backend }
+        rule.runOnIdle { model.login("https://example.invalid", "a".repeat(64)) }
+        rule.waitUntil(5000) { model.state.value.loggedIn && !model.state.value.busy }
+        rule.runOnIdle { model.deleteDevice("phone-1") }
+        rule.waitUntil(5000) { !model.state.value.busy }
+        assertEquals(R.string.admin_delete_incomplete, model.state.value.actionFailure)
+        assertTrue(model.state.value.devices.single().revoked)
+        rule.runOnIdle { model.deleteDevice("phone-1") }
+        rule.waitUntil(5000) { !model.state.value.busy }
+        assertTrue(model.state.value.devices.isEmpty())
+        assertEquals(1, revocations)
+        assertEquals(2, attempts)
+    }
+
+    private fun deleteDialog(style: BeaconUiStyle, failFirst: Boolean) {
         val calls=java.util.concurrent.atomic.AtomicInteger()
         val entered=java.util.concurrent.CountDownLatch(1)
         val release=java.util.concurrent.CountDownLatch(if(failFirst)0 else 1)
@@ -383,9 +400,9 @@ class ServerAdminPageTest {
                 BeaconTheme(style) {
                     val state=model.state.collectAsState().value
                     if(shown.value&&state.loggedIn)io.github.beacon.app.feature.settings.AdminActionConfirm(
-                        title="解绑设备", description="解绑测试手机", state=state,
+                        title="删除设备", description="删除测试手机", state=state,
                         onDismiss={shown.value=false;model.dismissAction()},
-                        onConfirm={model.revokeDevice("phone-1")},
+                        onConfirm={model.deleteDevice("phone-1")},
                     )
                 }
             }
@@ -407,15 +424,15 @@ class ServerAdminPageTest {
                 android.os.ParcelFileDescriptor.AutoCloseInputStream(
                     androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("input keyevent 4")
                 ).use{it.readBytes()}
-                rule.onNodeWithText("解绑测试手机").assertIsDisplayed()
+                rule.onNodeWithText("删除测试手机").assertIsDisplayed()
                 release.countDown()
             }
-            rule.waitUntil(5000){!model.state.value.busy&&model.state.value.devices.single().revoked}
+            rule.waitUntil(5000){!model.state.value.busy&&model.state.value.devices.isEmpty()}
             rule.waitUntil(5000){!shown.value}
             assertNull("Successful mutation must release the dialog gate",model.state.value.awaiting)
             assertNull(model.state.value.actionFailure)
             assertEquals(if(failFirst)2 else 1,calls.get())
-            rule.onNodeWithText("解绑测试手机").assertDoesNotExist()
+            rule.onNodeWithText("删除测试手机").assertDoesNotExist()
             // A subsequent dialog must be usable and Back must dismiss it normally.
             rule.runOnIdle{shown.value=true}
             rule.onNodeWithText("取消").assertIsEnabled()
@@ -426,14 +443,16 @@ class ServerAdminPageTest {
         }finally{release.countDown()}
     }
 
-    @Test fun materialUnbindCompletesAndBackRecovers()=unbindDialog(BeaconUiStyle.MATERIAL3,false)
-    @Test fun miuixUnbindCompletesAndBackRecovers()=unbindDialog(BeaconUiStyle.MIUIX,false)
-    @Test fun materialUnbindFailureCanRetryImmediately()=unbindDialog(BeaconUiStyle.MATERIAL3,true)
-    @Test fun miuixUnbindFailureCanRetryImmediately()=unbindDialog(BeaconUiStyle.MIUIX,true)
+    @Test fun materialDeleteCompletesAndBackRecovers()=deleteDialog(BeaconUiStyle.MATERIAL3,false)
+    @Test fun miuixDeleteCompletesAndBackRecovers()=deleteDialog(BeaconUiStyle.MIUIX,false)
+    @Test fun materialDeleteFailureCanRetryImmediately()=deleteDialog(BeaconUiStyle.MATERIAL3,true)
+    @Test fun miuixDeleteFailureCanRetryImmediately()=deleteDialog(BeaconUiStyle.MIUIX,true)
 
     private class FixtureAdmin(private val includeApplications: Boolean = false, private val revokeWork: () -> Unit = {}) : ServerAdministration {
         val overviewCalls = java.util.concurrent.atomic.AtomicInteger()
         var bindingCalls = 0
+        var deviceDeleted = false
+        var applicationRevoked = false
         override val endpoint = "https://example.invalid"
 
         override fun overview() =
@@ -445,6 +464,7 @@ class ServerAdminPageTest {
         """
             ).apply {
                 overviewCalls.incrementAndGet()
+                if (deviceDeleted) put("devices", org.json.JSONArray())
                 if (includeApplications) put("applications", org.json.JSONArray().put(JSONObject()
                     .put("id", "app-1").put("device_id", "phone-1").put("name", "工作消息")
                     .put("default_priority", 5).put("revoked", false)))
@@ -458,6 +478,10 @@ class ServerAdminPageTest {
         }
 
         override fun revokeDevice(id: String): JSONObject { revokeWork(); return JSONObject().put("revoked", true) }
+        override fun deleteDevice(id: String): JSONObject {
+            deviceDeleted = true
+            return JSONObject().put("device_deleted", true)
+        }
 
         override fun test(id: String, title: String, body: String, priority: Int) =
             JSONObject().put("id", "message-1")
@@ -465,9 +489,9 @@ class ServerAdminPageTest {
         override fun application(id: String, name: String, priority: Int) =
             JSONObject().put("id", "app-1").put("name", name).put("token", "c".repeat(64))
 
-        override fun revokeApplication(id: String) = JSONObject().put("revoked", true)
+        override fun revokeApplication(id: String) = JSONObject().put("revoked", true).also { applicationRevoked = true }
 
         override fun deleteApplication(id: String) =
-            JSONObject().put("deleted", 1).put("application_deleted", true)
+            JSONObject().put("deleted", 1).put("application_deleted", true).also { check(applicationRevoked) }
     }
 }

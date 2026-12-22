@@ -50,18 +50,17 @@ class WidgetTopicSyncTest {
                     server.responses["/api/v1/topics"]=200 to reply
                     ActivityScenario.launch<StateWidgetActivity>(Intent(context,StateWidgetActivity::class.java)).use{
                         rule.waitUntil(10000){StateCache(context).use{cache->cache.find(namespace,":brand-new")?.optBoolean("_waiting")==true}}
-                        rule.onNodeWithTag("settings-list").performScrollToNode(hasText("选择展示内容"))
-                        rule.onNodeWithText("选择展示内容").performClick()
-                        rule.onAllNodesWithText("全新未上报主题 · 未关联应用").onLast().performClick()
-                        rule.waitUntil(10000){rule.onAllNodes(hasText("已同步当前绑定设备的主题",substring=true)).fetchSemanticsNodes().isNotEmpty()}
+                        rule.onNodeWithTag("settings-list").performScrollToNode(hasText("数据主题"))
+                        rule.onNodeWithText("数据主题").performClick()
+                        rule.onAllNodesWithText("全新未上报主题").onLast().performClick()
+                        rule.waitUntil(10000){rule.onAllNodes(hasText("等待首次上报",substring=true)).fetchSemanticsNodes().isNotEmpty()}
                         assertEquals(1,server.paths.count{it=="/api/v1/topics"})
                         assertFalse("Catalog selection must not receive messages",server.paths.any{it.startsWith("/api/v1/messages")})
                         assertFalse(control.state().config.enabled)
                         server.responses["/api/v1/topics"]=503 to "{}"
-                        rule.onNodeWithTag("settings-list").performScrollToNode(hasText("同步主题"))
-                        rule.onNodeWithText("同步主题").performClick()
+                        rule.onNodeWithContentDescription("同步主题").performClick()
                         rule.waitUntil(10000){rule.onAllNodes(hasText("主题同步未完成",substring=true)).fetchSemanticsNodes().isNotEmpty()}
-                        rule.onNodeWithText("全新未上报主题 · 未关联应用").assertExists()
+                        rule.onNodeWithText("全新未上报主题").assertExists()
                         assertTrue(StateCache(context).use{cache->cache.find(namespace,":brand-new")?.optBoolean("_waiting")==true})
                     }
                 }

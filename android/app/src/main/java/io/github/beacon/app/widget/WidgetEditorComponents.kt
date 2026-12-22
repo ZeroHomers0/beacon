@@ -1,6 +1,7 @@
 package io.github.beacon.app.widget
 
 import android.appwidget.AppWidgetManager
+import io.github.beacon.app.domain.model.DataStatus
 import android.util.SizeF
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -109,7 +110,7 @@ internal fun WidgetMetricSelector(row:JSONObject,config:JSONObject,onChange:(JSO
 
 @Composable
 internal fun WidgetTemplateSelector(row:JSONObject,config:JSONObject,size:SizeF,onSelect:(String)->Unit){
-    SettingsGroup(androidx.compose.ui.res.stringResource(io.github.beacon.app.R.string.widget_display_style)){
+    SettingsGroup("") {
         Column(Modifier.padding(BeaconUiMetrics.CardInset),verticalArrangement=Arrangement.spacedBy(BeaconUiMetrics.Gap8)){
             var showUnavailable by remember { mutableStateOf(false) }
             val current = config.optString("template")
@@ -211,23 +212,36 @@ internal fun WidgetStateDetail(row:JSONObject,id:Int,cache:StateCache,onEdit:()-
     val progress=(0 until array.length()).map{array.getJSONObject(it)}.filter{it.optString("kind")=="progress"}
     var primary by remember(key){mutableStateOf(cache.preference("primary:$key"))}
     val now=System.currentTimeMillis()
-    val status=androidx.compose.ui.res.stringResource(row.topicSnapshot().status(now).labelResource)
+    val dataStatus = row.topicSnapshot().status(now)
+    val status = androidx.compose.ui.res.stringResource(dataStatus.labelResource)
+    val actions = io.github.beacon.app.data.remote.MessageActionsCodec.decode(row)
+    val unavailable = dataStatus in setOf(DataStatus.MISSING, DataStatus.WAITING, DataStatus.CLEARED)
+    val hasBody = !unavailable && row.optString("body").isNotBlank()
+    val hasDetails = !unavailable && (array.length() > 0 || actions.isNotEmpty())
     Column(verticalArrangement=Arrangement.spacedBy(BeaconUiMetrics.SettingsGroupGap)){
         SettingsGroup("状态概览"){
             Column(Modifier.padding(BeaconUiMetrics.CardInset),verticalArrangement=Arrangement.spacedBy(BeaconUiMetrics.Gap8)){
-                BeaconText(row.optString("title"),style=MaterialTheme.typography.titleLarge)
+                BeaconText(row.optString("title").ifBlank { row.optString("topic_key") },style=MaterialTheme.typography.titleLarge)
                 SettingsHint(listOf(row.optString("application_name"),status).filter{it.isNotBlank()}.joinToString(" · "))
-                if (row.optString("body").isNotBlank())
+                if (!hasBody && !hasDetails) SettingsHint(when (dataStatus) {
+                    DataStatus.WAITING -> "首次上报后，数据会显示在这里。"
+                    DataStatus.CLEARED -> "下次上报后将显示新数据。"
+                    DataStatus.MISSING -> "此主题已不可用，请检查服务器中的数据主题。"
+                    else -> "暂无可显示的内容。"
+                })
+                if (hasBody)
                     io.github.beacon.app.feature.messages.CopyField("正文", row.optString("body"), showLabel = false)
             }
         }
-        SettingsGroup("内容详情") { Column(Modifier.padding(BeaconUiMetrics.CardInset)){
-            StructuredBlocksPanel(array.toString())
-            MessageActionsPanel(io.github.beacon.app.data.remote.MessageActionsCodec.decode(row),"")
+        if (hasDetails) SettingsGroup("内容详情") { Column(Modifier.padding(BeaconUiMetrics.CardInset)){
+            if (array.length() > 0) StructuredBlocksPanel(array.toString())
+            if (actions.isNotEmpty()) MessageActionsPanel(actions,"")
         }}
-        SettingsGroup("时间信息") { Column(Modifier.padding(BeaconUiMetrics.CardInset),verticalArrangement=Arrangement.spacedBy(BeaconUiMetrics.Gap8)){
-            SettingsHint("采样时间："+formatStateTime(row.optLong("observed_at_ms")))
-            SettingsHint("最后更新："+formatStateTime(row.optLong("accepted_at_ms")))
+        val observed = row.optLong("observed_at_ms")
+        val accepted = row.optLong("accepted_at_ms")
+        if (!unavailable && (observed > 0 || accepted > 0)) SettingsGroup("时间信息") { Column(Modifier.padding(BeaconUiMetrics.CardInset),verticalArrangement=Arrangement.spacedBy(BeaconUiMetrics.Gap8)){
+            if (observed > 0 && observed != accepted) SettingsHint("采样时间："+formatStateTime(observed))
+            if (accepted > 0) SettingsHint("最后更新："+formatStateTime(accepted))
         }}
         SettingsGroup("通知设置"){
             SettingsPreferenceRows{
@@ -237,7 +251,7 @@ internal fun WidgetStateDetail(row:JSONObject,id:Int,cache:StateCache,onEdit:()-
                 io.github.beacon.app.domain.model.MuteScope(io.github.beacon.app.domain.model.MuteKind.TOPIC,
                     row.optString("local_source"),row.optString("local_identity")),
                 androidx.compose.ui.res.stringResource(io.github.beacon.app.R.string.mute_topic))
-            if(progress.isNotEmpty())BeaconDropdownPreference("通知主内容",progress.map{it.optString("label",it.optString("id"))},progress.indexOfFirst{it.optString("id")==primary}.coerceAtLeast(0),settingsRow=true,icon=BeaconIcons.Tune){index->primary=progress[index].optString("id");cache.preference("primary:$key",primary);StateNotifications.refresh(context)}
+            if(!unavailable && progress.isNotEmpty())BeaconDropdownPreference("通知主内容",progress.map{it.optString("label",it.optString("id"))},progress.indexOfFirst{it.optString("id")==primary}.coerceAtLeast(0),settingsRow=true,icon=BeaconIcons.Tune){index->primary=progress[index].optString("id");cache.preference("primary:$key",primary);StateNotifications.refresh(context)}
         }
         SettingsGroup("主题显示"){
             SettingsPreferenceRows{

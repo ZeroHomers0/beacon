@@ -104,9 +104,9 @@ private fun StateWidgetEditorContent(id:Int, detail:Boolean, source:String?, ide
     var sourceFilter by rememberSaveable{mutableStateOf("*")}
     val sourceIds=listOf("*")+rows.map{it.optString("application_id")}.distinct()
     LaunchedEffect(sourceIds){if(sourceFilter !in sourceIds)sourceFilter="*"}
-    val sourceNames=sourceIds.map{key->if(key=="*")"全部应用"else if(key.isBlank())"未关联应用"else rows.firstOrNull{it.optString("application_id")==key}?.optString("application_name").orEmpty().ifBlank{key}}
+    val sourceNames=sourceIds.map{key->if(key=="*")"全部应用"else if(key.isBlank())"设备直推"else rows.firstOrNull{it.optString("application_id")==key}?.optString("application_name").orEmpty().ifBlank{key}}
     val choices=(rows.filter{!it.optBoolean("_topic_deleted")}.filter{sourceFilter=="*"||it.optString("application_id")==sourceFilter}+listOfNotNull(row)).distinctBy{it.optString("local_source")+":"+it.optString("local_identity")}
-    var panel by rememberSaveable { mutableStateOf("") }
+    var expandedPanels by rememberSaveable { mutableStateOf(listOf<String>()) }
     var returnIndex by rememberSaveable { mutableIntStateOf(-1) }
     var returnOffset by rememberSaveable { mutableIntStateOf(0) }
     var compactPreview by rememberSaveable { mutableStateOf(false) }
@@ -172,6 +172,7 @@ private fun StateWidgetEditorContent(id:Int, detail:Boolean, source:String?, ide
         }
     }
     val scroll=rememberLazyListState();val scope=rememberCoroutineScope()
+    val styleLabel = androidx.compose.ui.res.stringResource(io.github.beacon.app.R.string.widget_display_style)
     val bar=rememberBeaconBarBehavior()
     BeaconScaffold(glassHeader = true, topBar={
         BeaconTopBar(if(editing)"小组件设置"else"内容详情",true,bar,
@@ -221,7 +222,11 @@ private fun StateWidgetEditorContent(id:Int, detail:Boolean, source:String?, ide
                 item(key = "topic") { SettingsGroup("") {
                     if(!existing)BeaconDropdownPreference("组件规格",WidgetFormat.entries.map{it.label},format.ordinal,settingsRow=true,icon=BeaconIcons.Applications){index->update{it.put("format",WidgetFormat.entries[index].name)}}
                     if(sourceIds.size>2)BeaconDropdownPreference("发送应用",sourceNames,sourceIds.indexOf(sourceFilter).coerceAtLeast(0),settingsRow=true,icon=BeaconIcons.Applications){index->sourceFilter=sourceIds[index]}
-                    BeaconDropdownPreference("数据主题",choices.map{it.optString("title").ifBlank{it.optString("topic_key")}+" · "+(if(it.optString("application_id").isBlank())"未关联应用"else it.optString("application_name").ifBlank{it.optString("application_id")})},choices.indexOf(row),enabled=choices.isNotEmpty(),settingsRow=true,icon=BeaconIcons.Topics){index->
+                    BeaconDropdownPreference("数据主题", choices.map { topic ->
+                        val title = topic.optString("title").ifBlank { topic.optString("topic_key") }
+                        val app = topic.optString("application_id")
+                        if (app.isBlank()) title else "$title · " + topic.optString("application_name").ifBlank { app }
+                    }, choices.indexOf(row),enabled=choices.isNotEmpty(),settingsRow=true,icon=BeaconIcons.Topics){index->
                         val selected = choices[index]
                         if (selected != row) {
                             val next = JSONObject(draft)
@@ -235,7 +240,7 @@ private fun StateWidgetEditorContent(id:Int, detail:Boolean, source:String?, ide
                                 next.put("template", WidgetConfigRules.recommend(selected))
                                 next.put("metrics", JSONArray(WidgetConfigRules.defaults(selected, next).map { it.optString("id") }))
                             }
-                            panel = ""
+                            expandedPanels = emptyList()
                             returnIndex = -1
                             draft = next.toString()
                         }
@@ -246,10 +251,13 @@ private fun StateWidgetEditorContent(id:Int, detail:Boolean, source:String?, ide
                         row?.optBoolean("_waiting") == true -> "等待首次上报，收到数据后自动匹配样式。"
                         row != null && sourceFilter != "*" && row.optString("application_id") != sourceFilter ->
                             "已保留当前主题，选择其他主题后才会更换。"
-                        topicSyncKey > 0 -> syncNotice.takeIf { it.isNotBlank() }
                         else -> null
                     }
-                    if (hint != null) Box(Modifier.padding(BeaconUiMetrics.CardInset)) { SettingsHint(hint) }
+                    val notice = syncNotice.takeIf { topicSyncKey > 0 && !topicSyncing && it.isNotBlank() }
+                    val hints = listOfNotNull(hint, notice).distinct()
+                    if (hints.isNotEmpty()) Box(Modifier.padding(BeaconUiMetrics.CardInset)) {
+                        SettingsHint(hints.joinToString("\n"))
+                    }
                 }}
                 if (row != null) {
                     val ready = !row.optBoolean("_waiting")
@@ -268,29 +276,22 @@ private fun StateWidgetEditorContent(id:Int, detail:Boolean, source:String?, ide
                         else -> "均衡刷新"
                     }
                     val tap = if (config.optString("tap_action") == "detail") "点击查看内容" else "点击无操作"
-                    item(key = "options") {
-                        SettingsGroup("") {
-                            @Composable fun option(key: String, title: String, summary: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
+                    fun option(key: String, title: String, summary: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
+                        item(key = key) {
+                            SettingsGroup("") {
                                 SettingsRow(title, summary, icon, iconTint = MaterialTheme.colorScheme.onSurface,
-                                    expanded = panel == key, onClick = {
+                                    expanded = key in expandedPanels, onClick = {
                                         returnIndex = -1
-                                        panel = if (panel == key) "" else key
-                                        if (panel.isNotEmpty()) scope.launch { scroll.animateScrollToItem(2) }
+                                        expandedPanels = if (key in expandedPanels) expandedPanels - key else expandedPanels + key
                                     })
                             }
-                            if (ready) {
-                                option("content", "显示内容", selected.joinToString("、", limit = 3) {
-                                    val id = it.optString("id")
-                                    config.optJSONObject("short_labels")?.optString(id).orEmpty().ifBlank { it.optString("label", id) }
-                                }.ifBlank { "请选择内容" }, BeaconIcons.Topics)
-                                val name = WidgetRenderer.names.getOrNull(WidgetRenderer.templates.indexOf(type)) ?: "自动"
-                                option("style", "显示样式", if (type == WidgetConfigRules.recommend(row)) "$name · 推荐" else name, BeaconIcons.Widget)
-                            }
-                            option("colors", "颜色与背景", background, BeaconIcons.Palette)
-                            option("more", "更多设置", "$refresh · $tap", BeaconIcons.Tune)
                         }
                     }
-                    if (ready && panel == "content") {
+                    if (ready) option("content", "显示内容", selected.joinToString("、", limit = 3) {
+                        val id = it.optString("id")
+                        config.optJSONObject("short_labels")?.optString(id).orEmpty().ifBlank { it.optString("label", id) }
+                    }.ifBlank { "请选择内容" }, BeaconIcons.Topics)
+                    if (ready && "content" in expandedPanels) {
                         item { WidgetMetricSelector(row,resolved){draft=it.toString()} }
                         if (selected.isNotEmpty()) {
                             item { WidgetContentNames(row,resolved){draft=it.toString()} }
@@ -299,7 +300,11 @@ private fun StateWidgetEditorContent(id:Int, detail:Boolean, source:String?, ide
                             }
                         }
                     }
-                    if (ready && panel == "style") item {
+                    if (ready) {
+                        val name = WidgetRenderer.names.getOrNull(WidgetRenderer.templates.indexOf(type)) ?: "自动"
+                        option("style", styleLabel, if (type == WidgetConfigRules.recommend(row)) "$name · 推荐" else name, BeaconIcons.Widget)
+                    }
+                    if (ready && "style" in expandedPanels) item {
                         WidgetTemplateSelector(row, resolved, previewSize) { value ->
                             update { next ->
                                 next.put("template", value)
@@ -310,8 +315,10 @@ private fun StateWidgetEditorContent(id:Int, detail:Boolean, source:String?, ide
                             }
                         }
                     }
-                    if (panel == "colors") item { WidgetSimpleAppearance(row,config){draft=it.toString()} }
-                    if (panel == "more") {
+                    option("colors", "颜色与背景", background, BeaconIcons.Palette)
+                    if ("colors" in expandedPanels) item { WidgetSimpleAppearance(row,config){draft=it.toString()} }
+                    option("more", "更多设置", "$refresh · $tap", BeaconIcons.Tune)
+                    if ("more" in expandedPanels) {
                         item { SettingsGroup("名称与标题") { Column(Modifier.padding(BeaconUiMetrics.CardInset)){
                             BeaconTextField(config.optString("instance_name"),{value->update{it.put("instance_name",WidgetTextLimits.cap(value,24))}},Modifier.fillMaxWidth(),label={BeaconText("组件名称")},labelText="组件名称",singleLine=true,placeholder="仅在管理页显示")
                             BeaconTextField(config.optString("title"),{value->update{it.put("title",if(value.codePointCount(0,value.length)>12)value.substring(0,value.offsetByCodePoints(0,12))else value)}},Modifier.fillMaxWidth(),label={BeaconText("桌面标题")},labelText="桌面标题",singleLine=true,placeholder="留空使用主题名称")

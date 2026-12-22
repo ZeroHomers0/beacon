@@ -51,9 +51,30 @@ class ReviewUiRegressionTest {
         assertTrue(layouts.all{it.lineCount<=2})
         val longCard = rule.onNode(hasClickAction() and hasText("长正文主题", substring = true))
         val shortCard = rule.onNode(hasClickAction() and hasText("短主题", substring = true))
-        assertEquals(longCard.fetchSemanticsNode().size.height, shortCard.fetchSemanticsNode().size.height)
+        assertTrue(shortCard.fetchSemanticsNode().size.height < longCard.fetchSemanticsNode().size.height)
+        rule.onAllNodesWithTag("state-preview", useUnmergedTree = true).assertCountEquals(1)
         longCard.performClick()
         rule.runOnIdle { assertTrue(opened) }
+    }
+
+    @Test fun emptyTopicOmitsDataAndTimeGroups() {
+        val context = rule.activity
+        StateCache(context).use { cache ->
+            for (style in BeaconUiStyle.entries) {
+                val row = JSONObject().put("title", "待上报主题").put("_waiting", true)
+                rule.runOnUiThread {
+                    rule.activity.setContent {
+                        BeaconTheme(style) {
+                            io.github.beacon.app.widget.WidgetStateDetail(row, -1, cache) {}
+                        }
+                    }
+                }
+                rule.onNodeWithText("首次上报后，数据会显示在这里。").assertIsDisplayed()
+                rule.onNodeWithText("时间信息").assertDoesNotExist()
+                rule.onNodeWithText("内容详情").assertDoesNotExist()
+                rule.onNodeWithText("通知设置").assertExists()
+            }
+        }
     }
 
     @Test fun countdownExpiresWhileTheDetailRemainsOpen() {
