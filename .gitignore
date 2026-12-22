@@ -51,6 +51,9 @@ workers/dist/
 .codex_quota_state.json
 .codex_quota_token.json
 .codex_quota.lock
+# Qinglong OpenCode-quota task runtime state (revision journal, run lock).
+.opencode_quota_state.json
+.opencode_quota.lock
 
 # MCP dependencies and local client-registration helper.
 /mcp/node_modules/
