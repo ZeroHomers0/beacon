@@ -83,7 +83,7 @@ class CardSurfaceRegressionTest {
                 BeaconTheme(style) {
                     CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale)) {
                         Column(Modifier.width(320.dp).padding(16.dp)) {
-                            AdminListCard(title, "device-1234567890", "有效", true, emptyList(),
+                            AdminListCard(title, "device-1234567890", "有效", true, listOf(R.string.admin_delete_device to {}),
                                 Modifier.testTag("admin-card"), priority = 5)
                         }
                     }

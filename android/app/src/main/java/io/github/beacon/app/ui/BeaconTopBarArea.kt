@@ -154,13 +154,11 @@ internal fun BeaconTopBarArea(
                             }
                         } else if (barPage == 0) {
                             androidx.compose.runtime.CompositionLocalProvider(io.github.beacon.app.ui.components.LocalCompactActions provides true) {
-                                var advanced by remember { mutableStateOf(false) }
                                 MessageFilter(ui.readFilter, runtimeState.messageTotal, runtimeState.messageUnread,
-                                    !busy, onAdvanced = { advanced = true },
+                                    !busy, advanced = { read, close -> MessageScopeOptions(runtimeState, ui, actions, read, close) },
                                     scoped = ui.appId.isNotBlank() || ui.group.isNotBlank() || ui.since > 0) {
                                     ui.applyFilter(actions, ui.search, it)
                                 }
-                                if (advanced) MessageScopeDialog(runtimeState, ui, actions) { advanced = false }
                                 var more by remember { mutableStateOf(false) }
                                 var confirm by remember { mutableStateOf(false) }
                                 Box {

@@ -68,7 +68,7 @@ class ListPresentationTest {
                                         AdminListCard(if(kind==1)"设备 $index"else"应用 $index",
                                             if(kind==1)"8f31a2b9c0$index"else"所属设备：工作手机",
                                             if(index>=3)if(kind==1)"已解绑"else"令牌已撤销" else if(kind==1)"已绑定"else"令牌有效",
-                                            true,emptyList(),revoked=index>=3,priority=if(kind==2)5 else null,onDetails={opened++})
+                                            true,listOf(R.string.admin_delete_device to { opened++ }),revoked=index>=3,priority=if(kind==2)5 else null,onDetails={opened++})
                                     }
                                     else items(3) { index ->
                                         val row=JSONObject().put("title",listOf("构建产物上传进度","今日任务数量","尚未上报的主题")[index])
@@ -96,7 +96,7 @@ class ListPresentationTest {
             if(kind in 1..2) {
                 rule.onNodeWithText(title).performTouchInput { longClick() }
                 rule.runOnIdle{assertEquals("Menu must not also open the card",1,opened)}
-                rule.onNodeWithText(rule.activity.getString(R.string.settings_view_details)).performClick()
+                rule.onNodeWithText(rule.activity.getString(R.string.admin_delete_device)).performClick()
                 rule.runOnIdle{assertEquals(2,opened)}
             }
             rule.mainClock.advanceTimeBy(600)

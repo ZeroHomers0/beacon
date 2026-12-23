@@ -366,6 +366,7 @@ fun BeaconApp(
                         onSearchVisibilityChange = { ui.homeSearchVisible = it },
                     ) {
                         BeaconContentArea(
+                        adminLoggedIn = adminState.loggedIn,
                             ui = ui,
                             runtimeState = runtimeState,
                             actions = actions,

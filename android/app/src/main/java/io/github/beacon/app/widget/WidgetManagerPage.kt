@@ -66,7 +66,6 @@ fun WidgetManagerPage(modifier:Modifier,scroll:LazyListState,padding:PaddingValu
                 }
             }
         }
-        if(ids.isNotEmpty())item{SettingsHint("添加或移除小组件请在桌面操作。")}
     }
 }
 

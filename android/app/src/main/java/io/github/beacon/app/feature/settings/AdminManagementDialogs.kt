@@ -111,7 +111,7 @@ internal fun AdminSecretDialog(
                         Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 androidx.compose.foundation.text.selection.SelectionContainer {
-                                    DiagnosticRow(stringResource(secret.label), secret.value)
+                                    BeaconText(secret.value)
                                 }
                             }
                             BeaconCopyAction(

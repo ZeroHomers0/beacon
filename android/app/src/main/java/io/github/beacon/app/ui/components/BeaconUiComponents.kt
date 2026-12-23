@@ -496,7 +496,7 @@ fun MessageItem(
 ) {
     var menu by remember { mutableStateOf(false) }
     val unreadLabel = stringResource(R.string.msg_unread_label)
-    val longPressLabel = stringResource(R.string.ui_message_long_press)
+    val longPressLabel = if (selectionMode) null else stringResource(R.string.ui_message_long_press)
     val shape = beaconFeedShape()
     val rowModifier = modifier.fillMaxWidth().clip(shape).combinedClickable(
         enabled = !busy,

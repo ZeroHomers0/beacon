@@ -72,6 +72,7 @@ class BeaconListInteractionTest {
         rule.onNodeWithTag("message-detail-raw-content").assertDoesNotExist()
         org.junit.Assert.assertEquals(beforeInfo, rule.onNodeWithTag("message-detail-body").fetchSemanticsNode().boundsInRoot)
         expand.performScrollTo().performClick()
+        rule.onNodeWithText("技术信息").performScrollTo().performClick()
         rule.onNodeWithText("消息 ID：not-a-number-id").assertExists()
         rule.onNodeWithText(rule.activity.getString(R.string.action_close)).performClick()
         rule.onNodeWithText("查看来源消息").assertDoesNotExist()

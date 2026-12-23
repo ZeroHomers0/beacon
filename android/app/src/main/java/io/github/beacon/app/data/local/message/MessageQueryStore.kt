@@ -1,6 +1,7 @@
 package io.github.beacon.app.data.local.message
 
 import android.database.sqlite.SQLiteOpenHelper
+import io.github.beacon.app.domain.model.MessageScope
 import io.github.beacon.app.data.local.sql.MessageQuerySql
 import io.github.beacon.app.domain.model.IncomingMessage
 import io.github.beacon.app.domain.model.MessagePage
@@ -8,6 +9,25 @@ import io.github.beacon.app.domain.model.MessageQuery
 
 /** Read-only projections over the message, reminder and sync-cursor tables. */
 internal class MessageQueryStore(private val helper: SQLiteOpenHelper) {
+
+    fun scopes(offset: Int): List<MessageScope> {
+        val sql = """
+            SELECT 1 AS app, application_id AS value, substr(application_name,1,128) AS label, MAX(rowid) AS latest
+            FROM messages WHERE delete_token='' AND application_id<>'' GROUP BY application_id
+            UNION ALL
+            SELECT 0, message_group, '', MAX(rowid)
+            FROM messages WHERE delete_token='' AND message_group<>'' GROUP BY message_group
+            ORDER BY latest DESC, app DESC, value LIMIT ? OFFSET ?
+        """.trimIndent()
+        return helper.readableDatabase.rawQuery(sql, arrayOf((MessageScope.PAGE_SIZE + 1).toString(), offset.toString())).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    val value = cursor.getString(1)
+                    add(MessageScope(cursor.getInt(0) == 1, value, cursor.getString(2).orEmpty()))
+                }
+            }
+        }
+    }
 
     fun recent(): List<IncomingMessage> =
         helper.readableDatabase

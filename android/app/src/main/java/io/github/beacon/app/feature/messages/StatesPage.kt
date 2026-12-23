@@ -53,6 +53,7 @@ internal fun StatesPage(
     scroll: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(),
     search: String = "",
     onClearSearch: () -> Unit = {},
+    onShowHidden: () -> Unit = {},
     onClearHidden: (() -> Unit)? = null,
     scrollModifier: Modifier = Modifier,
     topInset: androidx.compose.ui.unit.Dp = 0.dp,
@@ -68,11 +69,11 @@ internal fun StatesPage(
     var refreshing by remember { mutableStateOf(false) }
     io.github.beacon.app.widget.ObserveStateChanges { version++ }
     io.github.beacon.app.widget.ObserveStateDeadline(rows) { version++ }
-    LaunchedEffect(showHidden,version) {
+    LaunchedEffect(version) {
         loading=true
         failed=false
         try {
-            rows=repository.load(showHidden)
+            rows=repository.load()
             loaded=true
             failed=false
         } catch(cancelled: CancellationException) {
@@ -89,8 +90,11 @@ internal fun StatesPage(
     val pins = remember(context) { context.getSharedPreferences("topic_pins", 0) }
     var pinned by remember { mutableStateOf(pins.getStringSet("ids", emptySet()).orEmpty().toSet()) }
     fun identity(row: JSONObject) = row.optString("local_source") + ":" + row.optString("local_identity")
-    val visible=remember(rows,search,pinned) {
-        rows.sortedWith(compareByDescending<JSONObject> { identity(it) in pinned }.thenByDescending { it.optLong("accepted_at_ms") }).filter {
+    val eligible = remember(rows, showHidden) {
+        if (showHidden) rows else rows.filterNot { it.optBoolean("_local_hidden") }
+    }
+    val visible=remember(eligible,search,pinned) {
+        eligible.sortedWith(compareByDescending<JSONObject> { identity(it) in pinned }.thenByDescending { it.optLong("accepted_at_ms") }).filter {
             search.isBlank() || listOf("title","topic_key","application_name").any { key -> it.optString(key).contains(search,true) }
         }
     }
@@ -101,7 +105,11 @@ internal fun StatesPage(
             PageStateHost(AsyncPageState.resolve(loaded,loading,failed,visible.isEmpty()),Modifier.fillMaxSize().then(scrollModifier),
                 empty = {
                     Column(Modifier.fillMaxSize().padding(top = topInset).verticalScroll(rememberScrollState())) {
-                        if (search.isNotBlank()) {
+                        if (eligible.isEmpty() && rows.isNotEmpty()) {
+                            BeaconEmptyState(BeaconIcons.Topics, "所有主题均已隐藏", "可长按主题恢复显示。") {
+                                BeaconTextButton(onClick = onShowHidden) { BeaconText("查看已隐藏主题") }
+                            }
+                        } else if (search.isNotBlank()) {
                             BeaconEmptyState(BeaconIcons.Search, "没有匹配的数据主题", "试试主题名称、标识或发送应用。") {
                                 BeaconTextButton(onClick = onClearSearch) { BeaconText("清除搜索") }
                             }

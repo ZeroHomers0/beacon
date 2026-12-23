@@ -77,6 +77,7 @@ internal fun BarkEncryptionPanel(state: RuntimeState, actions: RuntimeActions, o
 @Composable
 private fun BarkEncryptionEditor(busy: Boolean, error: String, onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
     // Secrets exist only while this dialog is composed: no saved state and no readback.
+    var showHelp by remember { mutableStateOf(false) }
     var key by remember { mutableStateOf("") }
     var iv by remember { mutableStateOf("") }
     val keyBytes = key.toByteArray(Charsets.UTF_8).size
@@ -86,7 +87,8 @@ private fun BarkEncryptionEditor(busy: Boolean, error: String, onDismiss: () -> 
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap12)) {
                 SettingsHint(stringResource(R.string.bark_decryption_description))
-                SettingsHint(stringResource(R.string.bark_decryption_edit_hint))
+                BeaconTextButton(onClick = { showHelp = !showHelp }) { BeaconText(if (showHelp) "收起说明" else "填写说明") }
+                if (showHelp) SettingsHint(stringResource(R.string.bark_decryption_edit_hint))
                 BeaconTextField(key, { key = it.take(64) }, Modifier.fillMaxWidth(),
                     label = { BeaconText(stringResource(R.string.bark_decryption_key)) },
                     labelText = stringResource(R.string.bark_decryption_key), singleLine = true, enabled = !busy,

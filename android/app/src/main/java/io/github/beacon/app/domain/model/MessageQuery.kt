@@ -38,3 +38,8 @@ data class MessagePage(
     val undo: DeleteUndo? = null,
     val newerCount: Long = 0,
 )
+
+/** Only labels and exact match keys cross IPC, never message bodies. */
+data class MessageScope(val application: Boolean, val key: String, val label: String) {
+    companion object { const val PAGE_SIZE = 32 }
+}

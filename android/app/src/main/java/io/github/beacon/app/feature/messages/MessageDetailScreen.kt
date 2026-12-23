@@ -228,21 +228,26 @@ private fun ArticleInfo(message: IncomingMessage, missing: String) {
         MessageFact(stringResource(R.string.ui_v2_priority), message.priority.toString())
         MessageFact(stringResource(R.string.ui_v2_read_state),
             stringResource(if (message.isRead) R.string.msg_read_label else R.string.msg_unread_label))
-        MessageFact(stringResource(R.string.msg_detail_reminder_state_label),
-            stringResource(if (message.reminderPending) R.string.msg_detail_reminder_pending
-                else R.string.msg_detail_reminder_none))
+        if (message.reminderPending) MessageFact(stringResource(R.string.msg_detail_reminder_state_label),
+            stringResource(R.string.msg_detail_reminder_pending))
+        Spacer(Modifier.height(BeaconUiMetrics.Gap8))
+        if (message.createdAtMs > 0) MessageFact(stringResource(R.string.msg_detail_sent_time_label),
+            detailTime(message.createdAtMs, missing))
+        if (message.createdAtMs <= 0 || message.receivedAtMs > 0 &&
+            message.createdAtMs / 1000 != message.receivedAtMs / 1000) {
+            MessageFact(stringResource(R.string.msg_detail_received_time_label), detailTime(message.receivedAtMs, missing))
+        }
+        if (message.expiresAtMs > 0) MessageFact(stringResource(R.string.ui_v2_expiry),
+            detailTime(message.expiresAtMs, missing))
 
-        Spacer(Modifier.height(BeaconUiMetrics.Gap8))
-        MessageFact(stringResource(R.string.msg_detail_sent_time_label), detailTime(message.createdAtMs, missing))
-        MessageFact(stringResource(R.string.msg_detail_received_time_label), detailTime(message.receivedAtMs, missing))
-        MessageFact(stringResource(R.string.ui_v2_expiry), detailTime(message.expiresAtMs, missing))
-
-        Spacer(Modifier.height(BeaconUiMetrics.Gap8))
-        CopyField("消息 ID", message.id)
-        CopyField("服务器标识", message.server)
-        Spacer(Modifier.height(BeaconUiMetrics.Gap8))
-        SettingsHint(stringResource(R.string.msg_detail_reminder_hint))
-        SettingsHint(stringResource(R.string.msg_detail_timezone_hint))
+        var technical by remember { mutableStateOf(false) }
+        BeaconTextButton(onClick = { technical = !technical }) {
+            BeaconText(if (technical) "收起技术信息" else "技术信息")
+        }
+        if (technical) {
+            CopyField("消息 ID", message.id)
+            CopyField("服务器标识", message.server)
+        }
     }
 }
 

@@ -192,7 +192,7 @@ private fun MessagesContent(
     val layoutDirection = LocalLayoutDirection.current
     val busy = runtimeState.messageBusy
     val deep by remember(scroll) { derivedStateOf { scroll.firstVisibleItemIndex >= 10 } }
-    val hasNewMessages = !selectionMode && runtimeState.messages.isNotEmpty() &&
+    val hasNewMessages = ui?.homeSearchVisible != true && !selectionMode && runtimeState.messages.isNotEmpty() &&
         (runtimeState.newMessageCount > 0 || scroll.canScrollBackward &&
             (deep || runtimeState.anchoredHistory || runtimeState.messagePageIndex > 0))
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -318,8 +318,16 @@ private fun MessagesContent(
                                     ui.appLabel = ""
                                 }
                                 if (query.group.isNotEmpty()) condition("分组 · " + query.group) { ui.group = "" }
-                                if (query.since > 0) condition(java.time.Instant.ofEpochMilli(query.since)
-                                    .atZone(calendar.first).toLocalDate().toString() + " 起") { ui.since = 0 }
+                                if (query.since > 0) {
+                                    val start = java.time.Instant.ofEpochMilli(query.since).atZone(calendar.first).toLocalDate()
+                                    val label = when (start) {
+                                        calendar.second -> "今天"
+                                        calendar.second.minusDays(6) -> "近 7 天"
+                                        calendar.second.minusDays(29) -> "近 30 天"
+                                        else -> "$start 起"
+                                    }
+                                    condition(label) { ui.since = 0 }
+                                }
                             }
                         }
                         AppliedFilters(conditions, !busy && !selectionMode, "匹配 ${runtimeState.messageTotal} 条消息") {

@@ -53,6 +53,7 @@ class RuntimeMessageStore(
     private val appContext = context.applicationContext
     private val databaseFile = context.getDatabasePath(DATABASE_NAME)
 
+    internal fun messageScopes(offset: Int) = queryStore.scopes(offset)
     private val queryStore by lazy { MessageQueryStore(this) }
     private val submissionStore by lazy {
         MessageSubmissionStore(

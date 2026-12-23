@@ -75,8 +75,7 @@ class AdminSettingsLayoutTest {
                 "cp ${file.absolutePath} /data/local/tmp/beacon-ui-qa/${file.name}")) {
                 android.os.ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use { it.readBytes() }
             }
-            rule.onNodeWithText("名称很长的 Xiaomi 17 Pro Max 测试设备").performScrollTo().performTouchInput { longClick() }
-            rule.onNodeWithText(rule.activity.getString(R.string.settings_view_details)).performClick()
+            rule.onNodeWithText("名称很长的 Xiaomi 17 Pro Max 测试设备").performScrollTo().performClick()
             rule.onAllNodesWithText(detail).onLast().assertIsDisplayed()
             rule.onNodeWithText(rule.activity.getString(R.string.action_close)).performClick()
         }

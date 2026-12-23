@@ -34,8 +34,13 @@ internal fun rememberWidgetClock(row:JSONObject?,config:JSONObject):Long {
 @Composable
 internal fun WidgetContentNames(row:JSONObject,config:JSONObject,onChange:(JSONObject)->Unit) {
     val selected=WidgetConfigRules.selected(row,config)
-    if(selected.isNotEmpty())WidgetOptionGroup("内容名称") {
-        Column(Modifier.padding(BeaconUiMetrics.CardInset), verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
+    if (selected.isEmpty()) return
+    var editingNames by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    WidgetOptionGroup("") {
+        SettingsRow("内容名称", "自定义短名称", BeaconIcons.Tune, compact = true,
+            iconTint = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+            expanded = editingNames, onClick = { editingNames = !editingNames })
+        if (editingNames) Column(Modifier.padding(BeaconUiMetrics.CardInset), verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
             SettingsHint(if(config.optString("template")=="nested_rings")"外环到内环，每项最多 8 字"else"最多 8 字，留空用原名")
             selected.take(8).forEach { block ->
                 val id=block.optString("id")

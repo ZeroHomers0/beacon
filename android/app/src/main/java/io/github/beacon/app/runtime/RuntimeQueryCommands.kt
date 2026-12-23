@@ -16,6 +16,19 @@ import io.github.beacon.app.ipc.RuntimeProtocol.UNDO_DELETE
 
 /** IPC payload handling; invoked only after the service validates caller UID and descriptor. */
 internal fun RuntimeProbeService.handleQueryCommands(code: Int, data: Parcel, reply: Parcel?): Boolean {
+    if (code == io.github.beacon.app.ipc.RuntimeProtocol.MESSAGE_SCOPES) {
+        require(data.dataAvail() == 4)
+        val offset = data.readInt().also { require(it >= 0) }
+        val result = worker.submit<List<io.github.beacon.app.domain.model.MessageScope>> {
+            store.messageScopes(offset)
+        }.get(5, java.util.concurrent.TimeUnit.SECONDS)
+        requireNotNull(reply).apply {
+            writeNoException()
+            writeInt(result.size)
+            result.forEach { writeInt(if (it.application) 1 else 0); writeString(it.key); writeString(it.label) }
+        }
+        return true
+    }
     if (code == MUTATE || code == UNDO_DELETE) {
         val requestedAt = System.currentTimeMillis()
         val request =

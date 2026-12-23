@@ -105,6 +105,7 @@ class GlobalPresentationTest {
         capture("global-detail-$style")
         rule.onNodeWithContentDescription(rule.activity.getString(R.string.msg_detail_expand_raw_action)).performScrollTo().performClick()
         rule.onNodeWithText("回归分组").assertExists()
+        rule.onNodeWithText("技术信息").performScrollTo().performClick()
         rule.onNodeWithText("消息 ID：synthetic-id").assertExists()
         rule.onNodeWithText(rule.activity.getString(R.string.msg_detail_received_time_label)).assertExists()
         rule.onNodeWithText(rule.activity.getString(R.string.action_close)).performClick()

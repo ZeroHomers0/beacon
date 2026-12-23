@@ -225,6 +225,29 @@ internal fun WidgetStateDetail(row:JSONObject,id:Int,cache:StateCache,onEdit:()-
     val array=row.optJSONArray("blocks")?:JSONArray()
     val progress=(0 until array.length()).map{array.getJSONObject(it)}.filter{it.optString("kind")=="progress"}
     var primary by remember(key){mutableStateOf(cache.preference("primary:$key"))}
+    val unavailable = row.topicSnapshot().status(System.currentTimeMillis()) in
+        setOf(DataStatus.MISSING, DataStatus.WAITING, DataStatus.CLEARED)
+    Column(verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.SettingsGroupGap)) {
+        TopicDetailContent(row)
+        SettingsGroup("通知设置"){
+            SettingsPreferenceRows{
+                BeaconPreferenceToggle("状态通知","首次可能提醒，后续静默更新",notify,icon=BeaconIcons.Notifications){value->notify=value;cache.preference("notify:$key",if(value)"1"else"0");cache.preference("dismiss:$key","");StateNotifications.refresh(context);StateRefreshReceiver.schedule(context)}
+            }
+            io.github.beacon.app.feature.settings.TemporaryMuteAction(
+                io.github.beacon.app.domain.model.MuteScope(io.github.beacon.app.domain.model.MuteKind.TOPIC,
+                    row.optString("local_source"),row.optString("local_identity")),
+                androidx.compose.ui.res.stringResource(io.github.beacon.app.R.string.mute_topic))
+            if(notify && !unavailable && progress.size > 1)BeaconDropdownPreference("通知主内容",progress.map{it.optString("label",it.optString("id"))},progress.indexOfFirst{it.optString("id")==primary}.coerceAtLeast(0),settingsRow=true,icon=BeaconIcons.Tune){index->primary=progress[index].optString("id");cache.preference("primary:$key",primary);StateNotifications.refresh(context)}
+        }
+        if (id != AppWidgetManager.INVALID_APPWIDGET_ID) SettingsGroup("") {
+            SettingsRow("编辑小组件", "", BeaconIcons.Widget, onClick = onEdit)
+        }
+    }
+}
+
+@Composable
+internal fun TopicDetailContent(row: JSONObject, guidance: String = "") {
+    val array = row.optJSONArray("blocks") ?: JSONArray()
     val now=System.currentTimeMillis()
     val dataStatus = row.topicSnapshot().status(now)
     val status = androidx.compose.ui.res.stringResource(dataStatus.labelResource)
@@ -237,6 +260,7 @@ internal fun WidgetStateDetail(row:JSONObject,id:Int,cache:StateCache,onEdit:()-
             Column(Modifier.padding(BeaconUiMetrics.CardInset),verticalArrangement=Arrangement.spacedBy(BeaconUiMetrics.Gap8)){
                 BeaconText(row.optString("title").ifBlank { row.optString("topic_key") },style=MaterialTheme.typography.titleLarge)
                 SettingsHint(listOf(row.optString("application_name"),status).filter{it.isNotBlank()}.joinToString(" · "))
+                if (guidance.isNotBlank() && !unavailable) SettingsHint(guidance)
                 if (!unavailable) {
                     val observed = row.optLong("observed_at_ms")
                     val accepted = row.optLong("accepted_at_ms")
@@ -257,19 +281,6 @@ internal fun WidgetStateDetail(row:JSONObject,id:Int,cache:StateCache,onEdit:()-
             if (array.length() > 0) StructuredBlocksPanel(array.toString())
             if (actions.isNotEmpty()) MessageActionsPanel(actions,"")
         }}
-        SettingsGroup("通知设置"){
-            SettingsPreferenceRows{
-                BeaconPreferenceToggle("静默通知","在通知栏显示最新数据",notify,icon=BeaconIcons.Notifications){value->notify=value;cache.preference("notify:$key",if(value)"1"else"0");cache.preference("dismiss:$key","");StateNotifications.refresh(context);StateRefreshReceiver.schedule(context)}
-            }
-            io.github.beacon.app.feature.settings.TemporaryMuteAction(
-                io.github.beacon.app.domain.model.MuteScope(io.github.beacon.app.domain.model.MuteKind.TOPIC,
-                    row.optString("local_source"),row.optString("local_identity")),
-                androidx.compose.ui.res.stringResource(io.github.beacon.app.R.string.mute_topic))
-            if(notify && !unavailable && progress.size > 1)BeaconDropdownPreference("通知主内容",progress.map{it.optString("label",it.optString("id"))},progress.indexOfFirst{it.optString("id")==primary}.coerceAtLeast(0),settingsRow=true,icon=BeaconIcons.Tune){index->primary=progress[index].optString("id");cache.preference("primary:$key",primary);StateNotifications.refresh(context)}
-        }
-        if (id != AppWidgetManager.INVALID_APPWIDGET_ID) SettingsGroup("") {
-            SettingsRow("编辑小组件", "", BeaconIcons.Widget, onClick = onEdit)
-        }
     }
 }
 

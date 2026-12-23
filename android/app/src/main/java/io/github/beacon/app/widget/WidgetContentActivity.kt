@@ -44,20 +44,18 @@ class WidgetContentActivity:ComponentActivity() {
                         bottom = padding.calculateBottomPadding() + BeaconUiMetrics.PageBottomInset,
                     ),
                 ) {
-                    item { SettingsGroup("数据概况") { Column(Modifier.padding(BeaconUiMetrics.CardInset)) {
-                        if(snapshot==null)SettingsHint(if(failed)"内容加载失败，请重试。"else"正在加载内容…")
-                        else {
-                            BeaconText(row?.optString("title")?:"暂无内容")
-                            SettingsHint(WidgetHealth.description(row,online=WidgetHealth.online(this@WidgetContentActivity)))
-                            val guidance=WidgetHealth.guidance(row,WidgetHealth.online(this@WidgetContentActivity))
-                            if(guidance.isNotBlank())SettingsHint(guidance)
-                            row?.let{BeaconText(it.optString("body"))}
+                    item {
+                        if (row == null) {
+                            SettingsHint(when {
+                                failed -> "内容加载失败，请重试。"
+                                snapshot == null -> "正在加载内容…"
+                                else -> "此主题已不可用，请在小组件设置中重新选择。"
+                            })
+                        } else {
+                            val online = WidgetHealth.online(this@WidgetContentActivity)
+                            TopicDetailContent(row, WidgetHealth.guidance(row, online))
                         }
-                    }}}
-                    if(row!=null)item { SettingsGroup("完整内容") { Column(Modifier.padding(BeaconUiMetrics.CardInset)) {
-                        io.github.beacon.app.feature.messages.StructuredBlocksPanel(row.optJSONArray("blocks")?.toString()?:"[]")
-                        io.github.beacon.app.feature.messages.MessageActionsPanel(io.github.beacon.app.data.remote.MessageActionsCodec.decode(row),"")
-                    }}}
+                    }
                     if(failed)item { BeaconButton(onClick={model.reload(id)}){BeaconText("重试")} }
                 }
             }

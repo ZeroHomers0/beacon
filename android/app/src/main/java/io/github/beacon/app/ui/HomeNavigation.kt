@@ -187,10 +187,10 @@ internal fun HomeNavigation(
                 .navigationBarsPadding().height(HomeClearance + 20.dp)
         )
         if (page == 0 && expanded && query.isEmpty() && recent.isNotEmpty()) {
-            Surface(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding()
+            val historyModifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding()
                 .padding(horizontal = BeaconUiMetrics.PageInset).padding(bottom = HomeClearance)
-                .heightIn(max = 240.dp), shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                .heightIn(max = 240.dp)
+            val history: @Composable () -> Unit = {
                 androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().padding(horizontal = BeaconUiMetrics.CardInset)) {
                     item {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -209,6 +209,11 @@ internal fun HomeNavigation(
                     }
                 }
             }
+            if (glass) GlassFloatingToolbar(
+                modifier = historyModifier, backdrop = layer, cornerRadius = 24.dp,
+                outSidePadding = PaddingValues(0.dp), shadow = null, content = history,
+            ) else Surface(historyModifier, shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh, content = history)
         }
         AnimatedContent(
             targetState = expanded,

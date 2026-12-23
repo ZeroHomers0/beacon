@@ -69,9 +69,9 @@ internal fun LazyListScope.receptionSettingsItems(
                 !runtimeState.runtimeConnected -> R.string.settings_runtime_disconnected
                 !runtimeState.receivePlanLoaded -> R.string.settings_data_loading
                 runtimeState.transportBusy -> R.string.reception_syncing
+                !polling.config.enabled -> R.string.reception_paused
                 failed -> R.string.overview_attention
                 healthy -> R.string.overview_running
-                !polling.config.enabled -> R.string.reception_paused
                 else -> R.string.overview_waiting
             }),
             subtitle = stringResource(receiveModeTitle(receivePlan.mode)),
@@ -87,7 +87,7 @@ internal fun LazyListScope.receptionSettingsItems(
                 else stringResource(R.string.settings_sync_never),
             )
             var syncRequested by io.github.beacon.app.ui.components.rememberActionProgress(runtimeState.transportBusy)
-            if (failed || !healthy) io.github.beacon.app.ui.components.SettingsActions {
+            if (ready && !healthy) io.github.beacon.app.ui.components.SettingsActions {
                 BeaconButton(onClick = { syncRequested = true; actions.transport() }, modifier = Modifier.fillMaxWidth(),
                     enabled = !busy && !runtimeState.transportBusy && !syncRequested && runtimeState.runtimeConnected) {
                     io.github.beacon.app.ui.components.BeaconLoadingIcon(

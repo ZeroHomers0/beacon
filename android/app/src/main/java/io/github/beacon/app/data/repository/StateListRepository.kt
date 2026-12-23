@@ -11,12 +11,11 @@ internal class StateListRepository(context: Context) {
         StateCache(app).use { it.preference("hidden:$identity", if (hidden) "1" else "0") }
     }
 
-    suspend fun load(showHidden: Boolean) = withContext(Dispatchers.IO) {
+    suspend fun load() = withContext(Dispatchers.IO) {
         StateCache(app).use { cache ->
-            cache.all().filter { row ->
+            cache.all().onEach { row ->
                 val hidden = cache.preference("hidden:" + row.optString("local_source") + ":" + row.optString("local_identity")) == "1"
                 row.put("_local_hidden", hidden)
-                showHidden || !hidden
             }
         }
     }

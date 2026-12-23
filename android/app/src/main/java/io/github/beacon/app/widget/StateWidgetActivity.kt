@@ -294,19 +294,6 @@ private fun StateWidgetEditorContent(id:Int, detail:Boolean, source:String?, ide
                             }
                         }
                     }
-                    if (ready) option("content", "显示内容", selected.joinToString("、", limit = 3) {
-                        val id = it.optString("id")
-                        config.optJSONObject("short_labels")?.optString(id).orEmpty().ifBlank { it.optString("label", id) }
-                    }.ifBlank { "请选择内容" }, BeaconIcons.Topics)
-                    if (ready && "content" in expandedPanels) {
-                        item { WidgetMetricSelector(row,resolved){draft=it.toString()} }
-                        if (selected.isNotEmpty()) {
-                            item { WidgetContentNames(row,resolved){draft=it.toString()} }
-                            if (type !in listOf("text","countdown")) item {
-                                WidgetColorSettings(row,resolved,{draft=it.toString()},advanced=true)
-                            }
-                        }
-                    }
                     if (ready) {
                         val name = WidgetRenderer.names.getOrNull(WidgetRenderer.templates.indexOf(type)) ?: "自动"
                         option("style", styleLabel, if (type == WidgetConfigRules.recommend(row)) "$name · 推荐" else name, BeaconIcons.Widget)
@@ -322,6 +309,11 @@ private fun StateWidgetEditorContent(id:Int, detail:Boolean, source:String?, ide
                             }
                         }
                     }
+                    if (ready) option("content", "显示内容", "已选 " + selected.size + " 项", BeaconIcons.Topics)
+                    if (ready && "content" in expandedPanels) {
+                        item { WidgetMetricSelector(row,resolved){draft=it.toString()} }
+                        if (selected.isNotEmpty()) item { WidgetContentNames(row,resolved){draft=it.toString()} }
+                    }
                     val palette = when {
                         config.optString("global_color").isNotBlank() -> "指定颜色"
                         type == "text" || type == "text_list" -> "跟随背景"
@@ -331,17 +323,27 @@ private fun StateWidgetEditorContent(id:Int, detail:Boolean, source:String?, ide
                     }
                     option("colors", "颜色与背景", if (ready) "$palette · $background" else background, BeaconIcons.Palette)
                     if ("colors" in expandedPanels) item { WidgetSimpleAppearance(row,config){draft=it.toString()} }
+                    if (ready && "colors" in expandedPanels && selected.isNotEmpty() && type !in listOf("text", "countdown")) {
+                        item { WidgetColorSettings(row, resolved, { draft = it.toString() }, advanced = true) }
+                    }
+                    if (ready) option("layout", "排版与字号", when (type) {
+                        "text", "text_list" -> "文字大小"
+                        "countdown" -> "数字与说明"
+                        else -> "字号与数值格式"
+                    }, BeaconIcons.Tune)
+                    if (ready && "layout" in expandedPanels) {
+                        if (type == "text_list")
+                            item { WidgetListSettings(resolved){next->draft=next.toString()} }
+                        item { WidgetTuningSettings(resolved){next->draft=next.toString()} }
+                        if (supportsNumberFormat(type))
+                            item { WidgetMoreSettings(resolved){next->draft=next.toString()} }
+                    }
                     option("more", "更多设置", "$refresh · $tap", BeaconIcons.Tune)
                     if ("more" in expandedPanels) {
                         item { WidgetOptionGroup("名称与标题") { Column(Modifier.padding(BeaconUiMetrics.CardInset)){
                             BeaconTextField(config.optString("instance_name"),{value->update{it.put("instance_name",WidgetTextLimits.cap(value,24))}},Modifier.fillMaxWidth(),label={BeaconText("组件名称")},labelText="组件名称",singleLine=true,placeholder="仅在管理页显示")
                             BeaconTextField(config.optString("title"),{value->update{it.put("title",if(value.codePointCount(0,value.length)>12)value.substring(0,value.offsetByCodePoints(0,12))else value)}},Modifier.fillMaxWidth(),label={BeaconText("桌面标题")},labelText="桌面标题",singleLine=true,placeholder="最多 12 字，留空用主题名")
                         }}}
-                        if (ready && type == "text_list")
-                            item { WidgetListSettings(resolved){next->draft=next.toString()} }
-                        if (ready) item { WidgetTuningSettings(resolved){next->draft=next.toString()} }
-                        if (ready && supportsNumberFormat(type))
-                            item { WidgetMoreSettings(resolved){next->draft=next.toString()} }
                         item { WidgetTapSettings(config){next->draft=next.toString()} }
                         item { WidgetOptionGroup(androidx.compose.ui.res.stringResource(io.github.beacon.app.R.string.widget_update_hints)){
                             BeaconDropdownPreference("刷新策略",listOf("及时 · 约5秒","均衡 · 任务约5秒，其他约15秒","省电 · 约1分钟"),listOf("fast","balanced","economy").indexOf(config.optString("refresh","balanced")).coerceAtLeast(0),settingsRow=true,icon=BeaconIcons.Sync){index->update{it.put("refresh",listOf("fast","balanced","economy")[index])}}

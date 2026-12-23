@@ -150,8 +150,7 @@ class AdminTopicsTest {
         assertEquals("",backend.query.get().getString("application_id"))
         assertTrue(model.state.value.applications.isEmpty())
         rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_more_actions)).assertDoesNotExist()
-        rule.onNodeWithText("无应用额度").performTouchInput { longClick() }
-        rule.onNodeWithText(rule.activity.getString(R.string.settings_view_details)).performClick()
+        rule.onNodeWithText("无应用额度").performClick()
         rule.waitUntil(10000){rule.onAllNodesWithText("剩余24%").fetchSemanticsNodes().isNotEmpty()}
         rule.onNodeWithText("关闭").performClick()
         val previousCalls=backend.listCalls.get()

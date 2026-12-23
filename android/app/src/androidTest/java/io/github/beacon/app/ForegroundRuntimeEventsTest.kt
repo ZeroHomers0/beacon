@@ -26,6 +26,34 @@ class ForegroundRuntimeEventsTest {
 
     private fun main(action: () -> Unit) = instrumentation.runOnMainSync(action)
 
+    @Test fun messageScopesIncludeOtherApplicationsWithoutChangingTheActiveFilter() {
+        val source = "scope-" + java.util.UUID.randomUUID()
+        val repository = RuntimeRepository()
+        RuntimeMessageStore(context).use { store ->
+            try {
+                for (suffix in listOf("a", "b")) {
+                    store.save(IncomingMessage(source, suffix, "Title", "Body", priority = 0,
+                        applicationId = source + suffix, applicationName = "App " + suffix, group = source))
+                }
+                main { repository.start(context) }
+                await("bound") { repository.state.value.receivePlanLoaded && !repository.state.value.messageBusy }
+                val query = io.github.beacon.app.domain.model.MessageQuery(appId = source + "a")
+                main { repository.readFilteredMessages(query) }
+                await("filtered") { repository.state.value.messageQuery == query && !repository.state.value.messageBusy }
+                val result = java.util.concurrent.atomic.AtomicReference<List<io.github.beacon.app.domain.model.MessageScope>>()
+                main { repository.messageScopes(0) { result.set(it.orEmpty()) } }
+                await("scope choices") { result.get() != null }
+                assertTrue(result.get().any { it.application && it.key == source + "b" })
+                assertEquals(1, result.get().count { !it.application && it.key == source })
+                assertEquals(query, repository.state.value.messageQuery)
+            } finally {
+                main { repository.close() }
+                for (table in listOf("messages", "pending_ack", "receipt_times", "notification_intents"))
+                    store.writableDatabase.delete(table, "server=?", arrayOf(source))
+            }
+        }
+    }
+
     @Test fun arrivalsKeepHistoryUntilAnExplicitLatestRead() {
         val source="new-arrivals-${java.util.UUID.randomUUID()}"
         val repository=RuntimeRepository()

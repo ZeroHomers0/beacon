@@ -284,6 +284,18 @@ class RuntimeRepository : RuntimeActions {
         performRotateCredentials(payload, onRotated)
     }
 
+    override fun messageScopes(offset: Int, result: (List<MessageScope>?) -> Unit) {
+        val started = connection.execute({ binder ->
+            binder.request(RuntimeProtocol.MESSAGE_SCOPES, write = { it.writeInt(offset) }) { reply ->
+                val count = reply.readInt().also { require(it in 0..(MessageScope.PAGE_SIZE + 1)) }
+                List(count) {
+                    MessageScope(reply.readInt() == 1, requireNotNull(reply.readString()), reply.readString().orEmpty())
+                }
+            }
+        }, { result(it) }, { result(null) })
+        if (!started) result(null)
+    }
+
     override fun copyPushKey(onReady: (String) -> Unit) {
         performCopyPushKey(onReady)
     }

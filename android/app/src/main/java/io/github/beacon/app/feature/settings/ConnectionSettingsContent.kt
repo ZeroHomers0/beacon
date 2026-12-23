@@ -125,9 +125,9 @@ private fun ConnectionEditor(
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
                 SettingsHint(stringResource(R.string.binding_hint))
-                SettingsOverviewField(stringResource(R.string.settings_validation_title),
-                    if (error.isNotBlank()) error else if (submitted || busy) state.status.text
-                    else stringResource(R.string.settings_form_ready), error = error.isNotBlank())
+                if (error.isNotBlank() || submitted) SettingsOverviewField(
+                    stringResource(R.string.settings_validation_title),
+                    error.ifBlank { state.status.text }, error = error.isNotBlank())
             }
         },
         confirmButton = {

@@ -1,7 +1,5 @@
 package io.github.beacon.app.feature.settings
 
-import io.github.beacon.app.ui.components.BeaconUiMetrics
-
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,56 +47,48 @@ fun PushExamplesPanel(
             expanded = true
         }
     }
-    if (expanded)
+    if (expanded) {
+        var choice by rememberSaveable { mutableStateOf(0) }
+        val formats = listOf("curl", "PowerShell", "JSON · curl", "JSON · PowerShell")
         BeaconAlertDialog(
             onDismissRequest = { expanded = false },
             title = { BeaconText(stringResource(R.string.push_examples_title)) },
             text = {
-                Column(
-                    Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8),
-                ) {
-                    listOf(false to false, true to false, false to true, true to true).forEach {
-                        (powershell, json) ->
-                        BeaconActionButton(
-                            stringResource(
-                                if (json && powershell) R.string.push_example_json_powershell
-                                else if (json) R.string.push_example_json_curl
-                                else if (powershell) R.string.push_example_powershell
-                                else R.string.push_example_curl
-                            ),
-                            BeaconIcons.Copy,
-                            Modifier.fillMaxWidth(),
-                            enabled,
-                        ) {
-                            actions.copyPushKey { key ->
-                                val address = endpoint.trimEnd('/') + "/" + key
-                                val example = runCatching {
-                                    if (json) PushExamples.json(address, powershell)
-                                    else PushExamples.create(address, powershell)
-                                }
-                                    .getOrNull()
-                                if (
-                                    example != null &&
-                                        copyToClipboard(
-                                            context,
-                                            resources.getString(
-                                                R.string.settings_clipboard_push_example
-                                            ),
-                                            example,
-                                            sensitive = true,
-                                        )
-                                )
-                                    onFeedback(resources.getString(R.string.settings_copied_hint))
-                            }
-                        }
+                Column(Modifier.fillMaxWidth()) {
+                    formats.forEachIndexed { index, label ->
+                        FilterChoice(label, choice == index) { choice = index }
                     }
                 }
             },
             confirmButton = {
-                BeaconButton(onClick = { expanded = false }) {
-                    BeaconText(stringResource(R.string.action_close))
-                }
+                BeaconButton(enabled = enabled, onClick = {
+                    val powershell = choice % 2 == 1
+                    val json = choice >= 2
+                    actions.copyPushKey { key ->
+                        val address = endpoint.trimEnd('/') + "/" + key
+                        val example = runCatching {
+                            if (json) PushExamples.json(address, powershell)
+                            else PushExamples.create(address, powershell)
+                        }
+                            .getOrNull()
+                        if (
+                            example != null &&
+                                copyToClipboard(
+                                    context,
+                                    resources.getString(
+                                        R.string.settings_clipboard_push_example
+                                    ),
+                                    example,
+                                    sensitive = true,
+                                )
+                        )
+                            onFeedback(resources.getString(R.string.settings_copied_hint))
+                    }
+                }) { BeaconText("复制示例") }
             },
+            dismissButton = { BeaconTextButton(onClick = { expanded = false }) {
+                BeaconText(stringResource(R.string.action_close))
+            } },
         )
+    }
 }

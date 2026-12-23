@@ -50,6 +50,7 @@ import kotlinx.coroutines.launch
  */
 @Composable
 internal fun BeaconContentArea(
+    adminLoggedIn: Boolean,
     ui: BeaconUiState,
     runtimeState: RuntimeState,
     actions: RuntimeActions,
@@ -147,6 +148,7 @@ BeaconMessageTransition(
                         busy = runtimeState.messageBusy || runtimeState.transportBusy,
                         connected = runtimeState.runtimeConnected, showHidden = ui.statesShowHidden, search = ui.statesSearch,
                         onClearSearch = { ui.statesSearch = "" },
+                        onShowHidden = { ui.statesSearch = ""; ui.statesShowHidden = true },
                         onClearHidden = { ui.statesShowHidden = false },
                         topInset = if (glass) pageInsets.calculateTopPadding() else 0.dp,
                         onRefresh = { actions.transport() }, scroll = statesScroll)
@@ -254,6 +256,7 @@ BeaconMessageTransition(
                             ui.themeMode,
                             onNavigate = { ui.navigateSettings(it) },
                             onOpenData = { ui.page = 2 },
+                            adminLoggedIn = adminLoggedIn,
                             search = ui.settingsSearch,
                             onClearSearch = { ui.settingsSearch = "" },
                             receivePlan = ui.receivePlan,

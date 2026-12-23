@@ -109,7 +109,7 @@ internal fun AdminTopicsPage(state:AdminUiState,model:ServerAdminViewModel,scrol
                             row.optString("source_name").ifBlank { row.optString("application_name") }.takeIf{it.isNotBlank()},
                             row.optLong("accepted_at_ms").takeIf{it>0}?.let{io.github.beacon.app.ui.components.formatMessageTime(it)})
                             .joinToString(" · "),
-                        details="${row.optString("device_name")}\n${row.optString("device_id")}\n${row.optString("application_id")}\n${row.optString("topic_key")}\nv${row.optLong("revision")}",
+                        identifiers = listOf("主题标识" to row.optString("topic_key"), "设备 ID" to row.optString("device_id"), "应用 ID" to row.optString("application_id")).filter { it.second.isNotBlank() },
                         onDetails=if(row.optLong("revision")>0)({model.dismissTopic();detailOpen=true;detailIdentity=topicIdentity(row);model.loadTopic(detailIdentity!!)})else null)
                 }
                 if(offset>0||state.topicsHasMore)item{Column {
@@ -125,12 +125,15 @@ internal fun AdminTopicsPage(state:AdminUiState,model:ServerAdminViewModel,scrol
         val record=state.topicDetail
         BeaconAlertDialog(onDismissRequest={detailOpen=false;model.dismissTopic()},title={BeaconText(record.optString("title").ifBlank{record.optString("topic_key")})},text={
             Column(verticalArrangement=Arrangement.spacedBy(BeaconUiMetrics.Gap8)){
-                BeaconText(record.optString("body").ifBlank{"当前数据已清空。"})
+                if (!record.optBoolean("deleted")) record.optString("body").takeIf { it.isNotBlank() }?.let { BeaconText(it) }
                 SettingsHint(stringResource(record.topicSnapshot().status(System.currentTimeMillis()).labelResource))
                 SettingsHint("发送应用："+(if(record.optString("application_id").isBlank())"未关联应用"else record.optString("application_name").ifBlank{record.optString("application_id")}))
-                SettingsHint("采样时间："+topicTime(record.optLong("observed_at_ms")))
-                SettingsHint("更新时间："+topicTime(record.optLong("accepted_at_ms")))
-                StructuredBlocksPanel(record.optJSONArray("blocks")?.toString()?:"[]")
+                val observed = record.optLong("observed_at_ms")
+                val accepted = record.optLong("accepted_at_ms")
+                if (observed > 0 && observed != accepted) SettingsHint("采样于 " + topicTime(observed))
+                if (accepted > 0) SettingsHint("更新于 " + topicTime(accepted))
+                if (!record.optBoolean("deleted")) record.optJSONArray("blocks")?.takeIf { it.length() > 0 }
+                    ?.let { StructuredBlocksPanel(it.toString()) }
             }
         },confirmButton={BeaconButton(onClick={detailOpen=false;model.dismissTopic()}){BeaconText("关闭")}})
     }
@@ -174,7 +177,7 @@ internal fun AdminTopicsPage(state:AdminUiState,model:ServerAdminViewModel,scrol
     pending?.let{row->BeaconConfirmDialog("清空当前数据？","将清空手机中的当前数据，保留主题的版本记录。脚本上报更高版本后会再次显示数据。此操作不会停止采集脚本。",onDismiss={if(!state.busy)pending=null},onConfirm={model.clearTopic(topicIdentity(row),query){pending=null;offset=0}},confirmText="清空",enabled=!state.busy,dismissEnabled=!state.busy,errorText=state.actionFailure?.let{stringResource(it)})}
 }
 
-private fun topicTime(time:Long)=if(time<=0)"暂无记录"else java.text.DateFormat.getDateTimeInstance().format(java.util.Date(time))
+private fun topicTime(time: Long) = io.github.beacon.app.domain.policy.DisplayTime.format(time, java.time.ZoneId.systemDefault())
 
 internal fun topicReportExample(endpoint:String,row:JSONObject):String {
     val credential=if(row.optString("application_id").isBlank())"DEVICE_PUSH_KEY"else"APPLICATION_TOKEN"

@@ -53,6 +53,7 @@ object RuntimeProtocol {
     const val TEST_DELIVERY = PING + 40
     const val HISTORY_ARCHIVE = PING + 39
     const val PENDING_REMINDERS = PING + 38
+    const val MESSAGE_SCOPES = PING + 51
     const val QUERY = PING + 18
     const val DETAIL = PING + 13
     const val MUTATE = PING + 14

@@ -30,6 +30,8 @@ fun NotificationChannelsPanel() {
                 }
             val title =
                 when (kind) {
+                    NotificationChannelKind.STATE_FIRST -> "状态首次提醒"
+                    NotificationChannelKind.STATE_UPDATE -> "状态更新"
                     NotificationChannelKind.FRESH -> stringResource(R.string.channel_fresh)
                     NotificationChannelKind.HISTORY -> stringResource(R.string.channel_history)
                     NotificationChannelKind.RUNTIME -> stringResource(R.string.channel_runtime)
@@ -49,6 +51,8 @@ fun NotificationChannelsPanel() {
                 when (kind) {
                     // Distinct within the list: the row title carries the meaning, so a repeated
                     // icon would read as a copy-paste mistake.
+                    NotificationChannelKind.STATE_FIRST -> BeaconIcons.Notifications
+                    NotificationChannelKind.STATE_UPDATE -> BeaconIcons.Topics
                     NotificationChannelKind.FRESH -> BeaconIcons.Mail
                     NotificationChannelKind.HISTORY -> BeaconIcons.QuietHours
                     NotificationChannelKind.RUNTIME -> BeaconIcons.Realtime

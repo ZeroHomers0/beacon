@@ -82,6 +82,7 @@ interface RuntimeActions {
 
     fun rotateCredentials(payload: String, onRotated: () -> Unit)
 
+    fun messageScopes(offset: Int, result: (List<io.github.beacon.app.domain.model.MessageScope>?) -> Unit) { result(null) }
     fun copyPushKey(onReady: (String) -> Unit)
 
     fun refreshConnectionSummary()

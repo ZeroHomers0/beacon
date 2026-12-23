@@ -79,7 +79,6 @@ internal fun AdminListCard(
                     androidx.compose.foundation.text.selection.SelectionContainer { BeaconText(details) }
                 } else {
                     if (subtitle.isNotBlank()) BeaconText(subtitle)
-                    SettingsHint("长按标识可复制")
                     identifiers.forEach { (name, id) ->
                         io.github.beacon.app.feature.messages.CopyField(name, id)
                     }
@@ -93,8 +92,8 @@ internal fun AdminListCard(
     BeaconListCard(modifier.clip(RoundedCornerShape(BeaconUiMetrics.CardRadius)).combinedClickable(
         enabled = enabled,
         onClick = { if (onDetails != null) onDetails() else showingDetails = true },
-        onLongClickLabel = stringResource(R.string.admin_more_actions),
-        onLongClick = { menuOpen = true },
+        onLongClickLabel = if (actions.isNotEmpty()) stringResource(R.string.admin_more_actions) else null,
+        onLongClick = if (actions.isNotEmpty()) ({ menuOpen = true }) else null,
     )) {
         Box(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap4)) {
@@ -110,10 +109,7 @@ internal fun AdminListCard(
                     color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            BeaconDropdownMenu(menuOpen && enabled, { menuOpen = false }) {
-                BeaconDropdownMenuItem({ BeaconText(stringResource(R.string.settings_view_details)) }) {
-                    menuOpen = false; if(onDetails!=null)onDetails()else showingDetails = true
-                }
+            if (actions.isNotEmpty()) BeaconDropdownMenu(menuOpen && enabled, { menuOpen = false }) {
                 actions.forEach { (label, action) ->
                     BeaconDropdownMenuItem({ BeaconText(stringResource(label), color =
                         if (label in setOf(R.string.admin_delete_device,

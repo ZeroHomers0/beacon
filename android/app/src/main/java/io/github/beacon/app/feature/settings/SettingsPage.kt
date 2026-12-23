@@ -53,6 +53,7 @@ fun SettingsPage(
     updateState: UpdateCheckState,
     onCheckUpdate: () -> Unit,
     onOpenData: (() -> Unit)? = null,
+    adminLoggedIn: Boolean = false,
     search: String = "",
     onClearSearch: () -> Unit = {},
     storageSettings: StorageSettingsState = androidx.compose.runtime.remember { StorageSettingsState() },
@@ -211,6 +212,19 @@ fun SettingsPage(
             stringResource(R.string.settings_data_failed),
             notificationForm.rulesFailure?.let { stringResource(it) }.orEmpty(), failed = true)
     }
+    var backgroundChecks by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
+    var widgetCount by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
+    if (screen == SettingsScreen.HOME) {
+        androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+            widgetCount = runCatching { io.github.beacon.app.widget.WidgetInstances.ids(context).size }.getOrNull()
+            backgroundChecks = runCatching {
+                val restricted = requireNotNull(context.getSystemService(android.app.ActivityManager::class.java)).isBackgroundRestricted
+                val optimized = !requireNotNull(context.getSystemService(android.os.PowerManager::class.java))
+                    .isIgnoringBatteryOptimizations(context.packageName)
+                listOf(restricted, optimized).count { it }
+            }.getOrNull()
+        }
+    }
     val settingsTerm = search.trim().takeIf { screen == SettingsScreen.HOME }.orEmpty()
     androidx.compose.runtime.LaunchedEffect(settingsTerm) {
         if (settingsTerm.isNotEmpty()) scroll.scrollToItem(0)
@@ -229,15 +243,20 @@ fun SettingsPage(
                                         SettingsScreen.CONNECTION -> "地址 绑定 设备 服务器"
                                         SettingsScreen.STORAGE -> "历史 清理 清理天数 删除 存储 保留"
                                         SettingsScreen.BACKUP -> "导入 导出 恢复"
+                                        SettingsScreen.NOTIFICATIONS -> "系统通知 通知渠道 状态通知 状态更新 状态首次提醒 通知权限"
                                         SettingsScreen.QUIET_HOURS -> "免打扰 静音 勿扰"
                                         SettingsScreen.DEVELOPER -> "Bark 加密 API 示例 密钥"
                                         SettingsScreen.ABOUT -> "检查更新 版本 文档"
-                                        SettingsScreen.WIDGETS -> "桌面 小部件"
+                                        SettingsScreen.WIDGETS -> "桌面 小部件 小组件设置 桌面组件"
                                         else -> ""
                                     }.contains(settingsTerm, true))
                         }
                         val data = onOpenData != null && "本机数据".contains(settingsTerm)
-                        val appearance = listOf("外观", "主题", "深色", "风格", "浅色").any { it.contains(settingsTerm) }
+                        val appearance = listOf(
+                            resources.getString(R.string.appearance_style), resources.getString(R.string.appearance_theme),
+                            resources.getString(R.string.ui_v2_style_material3), resources.getString(R.string.ui_v2_style_miuix),
+                            "外观与主题", "浅色模式", "跟随系统", "MIUIX", "Material 3", "M3", "暗色模式"
+                        ).any { it.contains(settingsTerm, true) }
                         SettingsGroup(if (destinations.isEmpty() && !data && !appearance) "未找到相关设置" else "搜索结果") {
                             destinations.forEach { target ->
                                 val category = when (target) {
@@ -296,7 +315,7 @@ fun SettingsPage(
                         }
                         SettingsRow(
                             stringResource(R.string.settings_reception_page_title),
-                            stringResource(receiveModeTitle(receivePlan.mode)),
+                            if (runtimeState.receivePlanLoaded && !polling.config.enabled) "接收已暂停" else stringResource(receiveModeTitle(receivePlan.mode)),
                             receiveModeIcon(receivePlan.mode),
                             iconTint =
                                 io.github.beacon.app.ui.components.receiveModeColor(
@@ -306,7 +325,8 @@ fun SettingsPage(
                         )
                         SettingsRow(
                             stringResource(R.string.settings_background_permissions_title),
-                            stringResource(R.string.settings_background_permissions_desc),
+                            backgroundChecks?.takeIf { it > 0 }?.let { "$it 项建议检查" }
+                                ?: stringResource(R.string.settings_background_permissions_desc),
                             BeaconIcons.BackgroundTasks,
                         ) {
                             onNavigate(SettingsScreen.BACKGROUND)
@@ -339,7 +359,11 @@ fun SettingsPage(
                         ) {
                             onNavigate(SettingsScreen.NOTIFICATION_RULES)
                         }
-                        SettingsRow("免打扰时段", "重复日期与起止时间", BeaconIcons.QuietHours) {
+                        SettingsRow("免打扰时段", when {
+                            !quietHoursForm.loaded -> "重复日期与起止时间"
+                            !quietHoursForm.saved.enabled -> "已关闭"
+                            else -> quietHoursForm.start + " – " + quietHoursForm.end
+                        }, BeaconIcons.QuietHours) {
                             onNavigate(SettingsScreen.QUIET_HOURS)
                         }
 
@@ -376,10 +400,11 @@ fun SettingsPage(
                 }
                 item {
                     SettingsGroup("数据与存储") {
-                        SettingsRow(stringResource(R.string.settings_widgets_title),"长按桌面添加，在这里调整内容和样式",BeaconIcons.Widget){onNavigate(SettingsScreen.WIDGETS)}
+                        SettingsRow(stringResource(R.string.settings_widgets_title),widgetCount?.let { if (it == 0) "尚未添加" else "已添加 $it 个" }.orEmpty(),BeaconIcons.Widget){onNavigate(SettingsScreen.WIDGETS)}
                         SettingsRow(
                             stringResource(R.string.settings_storage_title),
-                            stringResource(R.string.settings_storage_menu_description),
+                            runtimeState.cleanupPreview?.databaseBytes?.let { "本机数据库 · " + io.github.beacon.app.ui.components.formatStorageSize(context, it) }
+                                ?: stringResource(R.string.settings_storage_menu_description),
                             BeaconIcons.Storage,
                         ) {
                             onNavigate(SettingsScreen.STORAGE)
@@ -400,7 +425,7 @@ fun SettingsPage(
                         }
                         SettingsRow(
                             stringResource(R.string.admin_title),
-                            stringResource(R.string.settings_admin_menu_description),
+                            if (adminLoggedIn) "已登录" else stringResource(R.string.settings_admin_menu_description),
                             BeaconIcons.Tune,
                         ) {
                             onNavigate(SettingsScreen.SERVER_ADMIN)
@@ -575,17 +600,9 @@ fun SettingsPage(
                             iconTint = MaterialTheme.colorScheme.onSurface,
                             onClick = {
                                 updateState.acknowledge()
-                                when {
-                                    // A check is already running; report it instead of starting
-                                    // another.
-                                    updateState.checking ->
-                                        onFeedback(
-                                            resources.getString(R.string.settings_update_checking)
-                                        )
-                                    updateState.release != null -> updateState.openDialog()
-                                    else -> onCheckUpdate()
-                                }
+                                if (updateState.release != null) updateState.openDialog() else onCheckUpdate()
                             },
+                            command = true, enabled = !updateState.checking,
                             badge = updateState.hasUnreadUpdate,
                         )
                 } }

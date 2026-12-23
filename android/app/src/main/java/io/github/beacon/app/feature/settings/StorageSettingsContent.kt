@@ -184,10 +184,13 @@ internal fun StorageSettingsPanel(
                     else -> "本次清理 " + formatCount(preview.planned) + " 条消息"
                 }
                 BeaconText(summary, style = MaterialTheme.typography.titleMedium)
-                if (preview != null && state.runtimeConnected && preview.eligible != preview.planned.toLong()) {
-                    SettingsHint("可清理 " + formatCount(preview.eligible) + " 条 · 受保护 " + formatCount(preview.protected) + " 条")
-                } else if (preview != null && state.runtimeConnected && preview.protected > 0) {
-                    SettingsHint("受保护 " + formatCount(preview.protected) + " 条")
+                if (preview != null && state.runtimeConnected) {
+                    val details = buildList {
+                        if (preview.eligible > 0 && preview.eligible != preview.planned.toLong())
+                            add("可清理 " + formatCount(preview.eligible) + " 条")
+                        if (preview.protected > 0) add("受保护 " + formatCount(preview.protected) + " 条")
+                    }
+                    if (details.isNotEmpty()) SettingsHint(details.joinToString(" · "))
                 }
                 if (state.runtimeConnected && preview != null && preview.planned > 0) {
                     BeaconButton(onClick = { confirmation = preview }, modifier = Modifier.fillMaxWidth(),

@@ -73,12 +73,13 @@ class SettingsInteractionRegressionTest {
             rule.onNodeWithText(rule.activity.getString(R.string.push_examples_title)).performClick()
             rule.onNodeWithText(rule.activity.getString(R.string.settings_example_shell)).assertDoesNotExist()
             rule.onNodeWithText(rule.activity.getString(R.string.settings_example_format)).assertDoesNotExist()
-            val examples = listOf(R.string.push_example_curl to "curl --fail-with-body",
-                R.string.push_example_powershell to "Invoke-RestMethod",
-                R.string.push_example_json_curl to "--data",
-                R.string.push_example_json_powershell to "UTF8.GetBytes")
+            val examples = listOf("curl" to "curl --fail-with-body",
+                "PowerShell" to "Invoke-RestMethod",
+                "JSON · curl" to "--data",
+                "JSON · PowerShell" to "UTF8.GetBytes")
             for ((label, expected) in examples) {
-                rule.onNodeWithText(rule.activity.getString(label)).performScrollTo().performClick()
+                rule.onNodeWithText(label).performScrollTo().performClick()
+                rule.onNodeWithText("复制示例").performClick()
                 rule.runOnIdle { assertTrue(clipboard.primaryClip!!.getItemAt(0).text.toString().contains(expected)) }
             }
             rule.runOnIdle { assertEquals(5, reads) }

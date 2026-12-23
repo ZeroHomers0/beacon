@@ -432,6 +432,7 @@ class RuntimeProbeService : Service() {
                             SET_POLLING,
                             AUTO_SYNC,
                             STOP_RUN,
+                            io.github.beacon.app.ipc.RuntimeProtocol.MESSAGE_SCOPES,
                             QUERY,
                             DETAIL,
                             MUTATE,
