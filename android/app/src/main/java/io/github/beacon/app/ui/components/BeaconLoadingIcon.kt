@@ -90,16 +90,10 @@ fun BeaconSaveAction(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val actionable = dirty && enabled && !saving
-    BeaconActionTooltip(description) {
-    BeaconIconButton(onClick = onClick, enabled = actionable) {
-        Icon(
-            io.github.beacon.app.ui.icons.BeaconIcons.Save,
-            description,
-            tint = if (actionable && LocalGlassHeader.current) MaterialTheme.colorScheme.primary
-                else if (actionable) MaterialTheme.colorScheme.onSurface
-                else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f),
-        )
-    }
-    }
+    BeaconActionIcon(
+        icon = io.github.beacon.app.ui.icons.BeaconIcons.Save,
+        description = description,
+        enabled = dirty && enabled && !saving,
+        onClick = onClick,
+    )
 }

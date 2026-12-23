@@ -4,6 +4,8 @@ import android.appwidget.AppWidgetManager
 import io.github.beacon.app.domain.model.DataStatus
 import android.util.SizeF
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.*
@@ -76,7 +78,7 @@ internal fun WidgetMetricSelector(row:JSONObject,config:JSONObject,onChange:(JSO
         val index=values.indexOf(key);val next=index+delta
         if(index>=0&&next in values.indices){java.util.Collections.swap(values,index,next);changed(JSONObject(latest.toString()).put("metrics",JSONArray(values)))}
     })
-    SettingsGroup("选择与排序"){
+    WidgetOptionGroup("选择与排序"){
         Column(Modifier.padding(horizontal=BeaconUiMetrics.CardInset)){
             ordered.forEach{block->
                 val key=block.optString("id");val selected=key in chosen
@@ -103,14 +105,14 @@ internal fun WidgetMetricSelector(row:JSONObject,config:JSONObject,onChange:(JSO
                     }
                 }
             }
-            if (chosen.size > 1) Box(Modifier.padding(vertical=BeaconUiMetrics.Gap8)){SettingsHint("长按内容行拖动排序，也可使用上下移动按钮。")}
+            if (chosen.size > 1) Box(Modifier.padding(vertical=BeaconUiMetrics.Gap8)){SettingsHint("长按拖动排序")}
         }
     }
 }
 
 @Composable
 internal fun WidgetTemplateSelector(row:JSONObject,config:JSONObject,size:SizeF,onSelect:(String)->Unit){
-    SettingsGroup("") {
+    WidgetOptionGroup("") {
         Column(Modifier.padding(BeaconUiMetrics.CardInset),verticalArrangement=Arrangement.spacedBy(BeaconUiMetrics.Gap8)){
             var showUnavailable by remember { mutableStateOf(false) }
             val current = config.optString("template")
@@ -202,12 +204,24 @@ private fun TemplateGlyph(type:String,enabled:Boolean=true){
     }
 }
 
+/** Expanded editor sections sit one level below their summary rows. */
+@Composable
+internal fun WidgetOptionGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().padding(start = BeaconUiMetrics.Gap12)
+            .clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = .045f))
+    ) {
+        if (title.isNotBlank()) SettingsLabel(title, Modifier.padding(top = BeaconUiMetrics.Gap12))
+        content()
+    }
+}
+
 @Composable
 internal fun WidgetStateDetail(row:JSONObject,id:Int,cache:StateCache,onEdit:()->Unit){
     val context=androidx.compose.ui.platform.LocalContext.current
     val key=row.optString("local_source")+":"+row.optString("local_identity")
     var notify by remember(key){mutableStateOf(cache.preference("notify:$key")=="1")}
-    var hidden by remember(key){mutableStateOf(cache.preference("hidden:$key")=="1")}
     val array=row.optJSONArray("blocks")?:JSONArray()
     val progress=(0 until array.length()).map{array.getJSONObject(it)}.filter{it.optString("kind")=="progress"}
     var primary by remember(key){mutableStateOf(cache.preference("primary:$key"))}
@@ -219,10 +233,16 @@ internal fun WidgetStateDetail(row:JSONObject,id:Int,cache:StateCache,onEdit:()-
     val hasBody = !unavailable && row.optString("body").isNotBlank()
     val hasDetails = !unavailable && (array.length() > 0 || actions.isNotEmpty())
     Column(verticalArrangement=Arrangement.spacedBy(BeaconUiMetrics.SettingsGroupGap)){
-        SettingsGroup("状态概览"){
+        SettingsGroup(""){
             Column(Modifier.padding(BeaconUiMetrics.CardInset),verticalArrangement=Arrangement.spacedBy(BeaconUiMetrics.Gap8)){
                 BeaconText(row.optString("title").ifBlank { row.optString("topic_key") },style=MaterialTheme.typography.titleLarge)
                 SettingsHint(listOf(row.optString("application_name"),status).filter{it.isNotBlank()}.joinToString(" · "))
+                if (!unavailable) {
+                    val observed = row.optLong("observed_at_ms")
+                    val accepted = row.optLong("accepted_at_ms")
+                    if (observed > 0 && observed != accepted) SettingsHint("采样于 " + formatStateTime(observed))
+                    if (accepted > 0) SettingsHint("更新于 " + formatStateTime(accepted))
+                }
                 if (!hasBody && !hasDetails) SettingsHint(when (dataStatus) {
                     DataStatus.WAITING -> "首次上报后，数据会显示在这里。"
                     DataStatus.CLEARED -> "下次上报后将显示新数据。"
@@ -233,31 +253,22 @@ internal fun WidgetStateDetail(row:JSONObject,id:Int,cache:StateCache,onEdit:()-
                     io.github.beacon.app.feature.messages.CopyField("正文", row.optString("body"), showLabel = false)
             }
         }
-        if (hasDetails) SettingsGroup("内容详情") { Column(Modifier.padding(BeaconUiMetrics.CardInset)){
+        if (hasDetails) SettingsGroup("") { Column(Modifier.padding(BeaconUiMetrics.CardInset)){
             if (array.length() > 0) StructuredBlocksPanel(array.toString())
             if (actions.isNotEmpty()) MessageActionsPanel(actions,"")
         }}
-        val observed = row.optLong("observed_at_ms")
-        val accepted = row.optLong("accepted_at_ms")
-        if (!unavailable && (observed > 0 || accepted > 0)) SettingsGroup("时间信息") { Column(Modifier.padding(BeaconUiMetrics.CardInset),verticalArrangement=Arrangement.spacedBy(BeaconUiMetrics.Gap8)){
-            if (observed > 0 && observed != accepted) SettingsHint("采样时间："+formatStateTime(observed))
-            if (accepted > 0) SettingsHint("最后更新："+formatStateTime(accepted))
-        }}
         SettingsGroup("通知设置"){
             SettingsPreferenceRows{
-                BeaconPreferenceToggle("显示静默状态通知","仅更新这一主题的通知",notify,icon=BeaconIcons.Notifications){value->notify=value;cache.preference("notify:$key",if(value)"1"else"0");cache.preference("dismiss:$key","");StateNotifications.refresh(context);StateRefreshReceiver.schedule(context)}
+                BeaconPreferenceToggle("静默通知","在通知栏显示最新数据",notify,icon=BeaconIcons.Notifications){value->notify=value;cache.preference("notify:$key",if(value)"1"else"0");cache.preference("dismiss:$key","");StateNotifications.refresh(context);StateRefreshReceiver.schedule(context)}
             }
             io.github.beacon.app.feature.settings.TemporaryMuteAction(
                 io.github.beacon.app.domain.model.MuteScope(io.github.beacon.app.domain.model.MuteKind.TOPIC,
                     row.optString("local_source"),row.optString("local_identity")),
                 androidx.compose.ui.res.stringResource(io.github.beacon.app.R.string.mute_topic))
-            if(!unavailable && progress.isNotEmpty())BeaconDropdownPreference("通知主内容",progress.map{it.optString("label",it.optString("id"))},progress.indexOfFirst{it.optString("id")==primary}.coerceAtLeast(0),settingsRow=true,icon=BeaconIcons.Tune){index->primary=progress[index].optString("id");cache.preference("primary:$key",primary);StateNotifications.refresh(context)}
+            if(notify && !unavailable && progress.size > 1)BeaconDropdownPreference("通知主内容",progress.map{it.optString("label",it.optString("id"))},progress.indexOfFirst{it.optString("id")==primary}.coerceAtLeast(0),settingsRow=true,icon=BeaconIcons.Tune){index->primary=progress[index].optString("id");cache.preference("primary:$key",primary);StateNotifications.refresh(context)}
         }
-        SettingsGroup("主题显示"){
-            SettingsPreferenceRows{
-                BeaconPreferenceToggle("在状态列表显示","隐藏不会删除数据或桌面组件",!hidden,icon=BeaconIcons.Topics){show->hidden=!show;cache.preference("hidden:$key",if(hidden)"1"else"0")}
-            }
-            SettingsRow(if(id==AppWidgetManager.INVALID_APPWIDGET_ID)"桌面添加说明"else"编辑小组件",if(id==AppWidgetManager.INVALID_APPWIDGET_ID)"长按桌面空白处，选择 Beacon"else"设置模板、内容和外观",BeaconIcons.Widget,onClick=onEdit)
+        if (id != AppWidgetManager.INVALID_APPWIDGET_ID) SettingsGroup("") {
+            SettingsRow("编辑小组件", "", BeaconIcons.Widget, onClick = onEdit)
         }
     }
 }

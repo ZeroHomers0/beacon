@@ -115,16 +115,14 @@ class AdminTopicsTest {
         rule.onNodeWithText("创建",substring=false).performClick()
         rule.waitUntil(10000){backend.catalogRow!=null&&!model.state.value.busy}
         rule.onNodeWithText("等待数据",substring=false).assertExists()
-        val title=rule.onNodeWithText("预创建主题", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val more=rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_more_actions)).fetchSemanticsNode().boundsInRoot
-        assertEquals(title.center.y,more.center.y,2f)
-        rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_more_actions)).performClick()
+        rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_more_actions)).assertDoesNotExist()
+        rule.onNodeWithText("预创建主题").performTouchInput { longClick() }
         rule.onNodeWithText("修改名称",substring=false).performClick()
         rule.onNodeWithText("保存",substring=false).assertIsNotEnabled()
         rule.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("topic-name"))).performTextReplacement("新主题名称")
         rule.onNodeWithText("保存",substring=false).performClick()
         rule.waitUntil(10000){backend.catalogRow?.optString("name")=="新主题名称"&&!model.state.value.busy}
-        rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_more_actions)).performClick()
+        rule.onNodeWithText("新主题名称").performTouchInput { longClick() }
         rule.onNodeWithText("删除主题",substring=false).performClick()
         rule.onNodeWithText("删除",substring=false).performClick()
         rule.waitUntil(10000){backend.catalogRow==null&&!model.state.value.busy}
@@ -151,10 +149,8 @@ class AdminTopicsTest {
         rule.waitUntil(10000){backend.query.get().has("application_id")&&!model.state.value.busy}
         assertEquals("",backend.query.get().getString("application_id"))
         assertTrue(model.state.value.applications.isEmpty())
-        val title=rule.onNodeWithText("无应用额度", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val more=rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_more_actions)).fetchSemanticsNode().boundsInRoot
-        assertEquals("overflow menu aligns with first title line",title.center.y,more.center.y,2f)
-        rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_more_actions)).performClick()
+        rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_more_actions)).assertDoesNotExist()
+        rule.onNodeWithText("无应用额度").performTouchInput { longClick() }
         rule.onNodeWithText(rule.activity.getString(R.string.settings_view_details)).performClick()
         rule.waitUntil(10000){rule.onAllNodesWithText("剩余24%").fetchSemanticsNodes().isNotEmpty()}
         rule.onNodeWithText("关闭").performClick()
@@ -165,7 +161,7 @@ class AdminTopicsTest {
         rule.waitForIdle()
         val folder=requireNotNull(rule.activity.getExternalFilesDir("state-qa"));folder.mkdirs()
         java.io.File(folder,"admin_topics_${style.name}.png").outputStream().use{rule.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG,100,it)}
-        rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_more_actions)).performClick()
+        rule.onNodeWithText("无应用额度").performTouchInput { longClick() }
         rule.onNodeWithText(rule.activity.getString(R.string.admin_topic_clear)).performClick()
         rule.onNodeWithText("清空",substring=false).performClick()
         rule.waitUntil(10000){backend.cleared&&!model.state.value.busy}

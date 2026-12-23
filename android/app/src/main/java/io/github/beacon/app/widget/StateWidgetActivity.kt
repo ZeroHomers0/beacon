@@ -178,7 +178,7 @@ private fun StateWidgetEditorContent(id:Int, detail:Boolean, source:String?, ide
     val styleLabel = androidx.compose.ui.res.stringResource(io.github.beacon.app.R.string.widget_display_style)
     val bar=rememberBeaconBarBehavior()
     BeaconScaffold(glassHeader = true, topBar={
-        BeaconTopBar(if(editing)"小组件设置"else"内容详情",!editing,bar,
+        BeaconTopBar(if(editing)"小组件设置"else"内容详情",!editing,bar, compactScrolled = scroll.canScrollBackward,
             navigationIcon={BeaconIconButton(onClick={back()}){Icon(BeaconIcons.Back,"返回")}},
             actions={if(editing){
                 BeaconActionIcon(BeaconIcons.Sync, "同步主题", enabled = !topicSyncing, onClick = { topicSyncKey++ })
@@ -322,14 +322,20 @@ private fun StateWidgetEditorContent(id:Int, detail:Boolean, source:String?, ide
                             }
                         }
                     }
-                    option("colors", "颜色与背景", background, BeaconIcons.Palette)
+                    val palette = when {
+                        config.optString("global_color").isNotBlank() -> "指定颜色"
+                        type == "text" || type == "text_list" -> "跟随背景"
+                        type == "segmented_ring" -> "自动分色"
+                        WidgetColors.defaultMode(config) == 1 -> "按状态"
+                        else -> "按内容"
+                    }
+                    option("colors", "颜色与背景", if (ready) "$palette · $background" else background, BeaconIcons.Palette)
                     if ("colors" in expandedPanels) item { WidgetSimpleAppearance(row,config){draft=it.toString()} }
                     option("more", "更多设置", "$refresh · $tap", BeaconIcons.Tune)
                     if ("more" in expandedPanels) {
-                        item { SettingsGroup("名称与标题") { Column(Modifier.padding(BeaconUiMetrics.CardInset)){
+                        item { WidgetOptionGroup("名称与标题") { Column(Modifier.padding(BeaconUiMetrics.CardInset)){
                             BeaconTextField(config.optString("instance_name"),{value->update{it.put("instance_name",WidgetTextLimits.cap(value,24))}},Modifier.fillMaxWidth(),label={BeaconText("组件名称")},labelText="组件名称",singleLine=true,placeholder="仅在管理页显示")
-                            BeaconTextField(config.optString("title"),{value->update{it.put("title",if(value.codePointCount(0,value.length)>12)value.substring(0,value.offsetByCodePoints(0,12))else value)}},Modifier.fillMaxWidth(),label={BeaconText("桌面标题")},labelText="桌面标题",singleLine=true,placeholder="留空使用主题名称")
-                            SettingsHint("桌面标题最多12字，留空使用主题名称。")
+                            BeaconTextField(config.optString("title"),{value->update{it.put("title",if(value.codePointCount(0,value.length)>12)value.substring(0,value.offsetByCodePoints(0,12))else value)}},Modifier.fillMaxWidth(),label={BeaconText("桌面标题")},labelText="桌面标题",singleLine=true,placeholder="最多 12 字，留空用主题名")
                         }}}
                         if (ready && type == "text_list")
                             item { WidgetListSettings(resolved){next->draft=next.toString()} }
@@ -337,7 +343,7 @@ private fun StateWidgetEditorContent(id:Int, detail:Boolean, source:String?, ide
                         if (ready && supportsNumberFormat(type))
                             item { WidgetMoreSettings(resolved){next->draft=next.toString()} }
                         item { WidgetTapSettings(config){next->draft=next.toString()} }
-                        item { SettingsGroup(androidx.compose.ui.res.stringResource(io.github.beacon.app.R.string.widget_update_hints)){
+                        item { WidgetOptionGroup(androidx.compose.ui.res.stringResource(io.github.beacon.app.R.string.widget_update_hints)){
                             BeaconDropdownPreference("刷新策略",listOf("及时 · 约5秒","均衡 · 任务约5秒，其他约15秒","省电 · 约1分钟"),listOf("fast","balanced","economy").indexOf(config.optString("refresh","balanced")).coerceAtLeast(0),settingsRow=true,icon=BeaconIcons.Sync){index->update{it.put("refresh",listOf("fast","balanced","economy")[index])}}
                             SettingsPreferenceRows{
                                 BeaconPreferenceToggle("显示更新时间","空间不足时自动隐藏",config.optBoolean("updated",true)){value->update{it.put("updated",value)}}
@@ -347,7 +353,7 @@ private fun StateWidgetEditorContent(id:Int, detail:Boolean, source:String?, ide
 
                 }
             }else if(row!=null){
-                item { WidgetStateDetail(row,id,cache,onEdit={if(existing){baseline=draft;editing=true}else feedback="请长按桌面空白处，从小组件列表选择 Beacon；添加后可在管理页面编辑。"}) }
+                item { WidgetStateDetail(row, id, cache) { baseline = draft; editing = true } }
             }else item { SettingsGroup("内容不可用"){Column(Modifier.padding(BeaconUiMetrics.CardInset)){SettingsHint("原有配置保留，可返回设置重新选择数据。")}} }
         }
     }

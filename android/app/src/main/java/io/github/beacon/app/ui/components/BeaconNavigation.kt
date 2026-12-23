@@ -181,9 +181,12 @@ fun BeaconDropdownPreference(
             }
         BeaconDropdownMenu(expanded && enabled, { expanded = false }) {
             items.forEachIndexed { index, label ->
-                BeaconDropdownMenuItem({ BeaconSelectableRow(label, index == selectedIndex,leading=itemLeading?.let{render->{render(index)}}) }) {
+                BeaconMenuRow(selected = index == selectedIndex, onClick = {
                     expanded = false
                     onSelected(index)
+                }) {
+                    BeaconSelectableRow(label, index == selectedIndex,
+                        leading = itemLeading?.let { render -> { render(index) } })
                 }
             }
         }

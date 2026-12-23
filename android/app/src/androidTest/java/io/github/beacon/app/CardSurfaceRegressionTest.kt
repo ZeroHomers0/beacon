@@ -89,14 +89,11 @@ class CardSurfaceRegressionTest {
                     }
                 }
             } }
-            val menu = rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_more_actions))
-                .getUnclippedBoundsInRoot()
-            val name = rule.onNodeWithText(title).getUnclippedBoundsInRoot()
-            assertTrue("Menu must stay centred on the first name line", kotlin.math.abs((menu.top + menu.bottom).value / 2 -
-                (name.top + name.bottom).value / 2) < 2 * scale)
-            assertEquals(32.dp, menu.right - menu.left)
-            val status = rule.onNodeWithText("有效").getUnclippedBoundsInRoot()
-            val priority = rule.onNodeWithText(rule.activity.getString(R.string.settings_priority_normal)).getUnclippedBoundsInRoot()
+            rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_more_actions)).assertDoesNotExist()
+            rule.onNodeWithTag("admin-card").assert(SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.OnLongClick))
+            val name = rule.onNodeWithText(title, useUnmergedTree = true).getUnclippedBoundsInRoot()
+            val status = rule.onNodeWithText("有效", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            val priority = rule.onNodeWithText(rule.activity.getString(R.string.settings_priority_normal), useUnmergedTree = true).getUnclippedBoundsInRoot()
             assertEquals(status.bottom, priority.bottom)
             assertTrue(status.left > name.left)
             assertTrue(priority.left > status.right)

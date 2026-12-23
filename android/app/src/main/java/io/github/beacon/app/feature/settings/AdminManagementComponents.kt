@@ -3,7 +3,7 @@ package io.github.beacon.app.feature.settings
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -90,12 +90,14 @@ internal fun AdminListCard(
         },
         confirmButton = { BeaconButton({ showingDetails = false }) { BeaconText(stringResource(R.string.action_close)) } },
     )
-    BeaconListCard(modifier.clip(RoundedCornerShape(BeaconUiMetrics.CardRadius)).clickable(enabled = enabled) {
-        if (onDetails != null) onDetails() else showingDetails = true
-    }) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap12)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap4)) {
+    BeaconListCard(modifier.clip(RoundedCornerShape(BeaconUiMetrics.CardRadius)).combinedClickable(
+        enabled = enabled,
+        onClick = { if (onDetails != null) onDetails() else showingDetails = true },
+        onLongClickLabel = stringResource(R.string.admin_more_actions),
+        onLongClick = { menuOpen = true },
+    )) {
+        Box(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap4)) {
                 BeaconText(title, Modifier.fillMaxWidth(),
                     color = if (revoked) androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant else androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                     style = androidx.compose.material3.MaterialTheme.typography.titleMedium.copy(
@@ -108,27 +110,20 @@ internal fun AdminListCard(
                     color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            FirstLineSlot(BeaconListText.TitleLineHeight) {
-              Box {
-                BeaconCardMoreAction(
-                    stringResource(R.string.admin_more_actions), enabled = enabled,
-                ) { menuOpen = true }
-                BeaconDropdownMenu(menuOpen && enabled, { menuOpen = false }) {
-                    BeaconDropdownMenuItem({ BeaconText(stringResource(R.string.settings_view_details)) }) {
-                        menuOpen = false; if(onDetails!=null)onDetails()else showingDetails = true
-                    }
-                    actions.forEach { (label, action) ->
-                        BeaconDropdownMenuItem({ BeaconText(stringResource(label), color =
-                            if (label in setOf(R.string.admin_delete_device,
-                                R.string.admin_delete_application, R.string.admin_topic_clear, R.string.admin_topic_delete))
-                                androidx.compose.material3.MaterialTheme.colorScheme.error
-                            else androidx.compose.material3.MaterialTheme.colorScheme.onSurface) }) {
-                            menuOpen = false
-                            action()
-                        }
+            BeaconDropdownMenu(menuOpen && enabled, { menuOpen = false }) {
+                BeaconDropdownMenuItem({ BeaconText(stringResource(R.string.settings_view_details)) }) {
+                    menuOpen = false; if(onDetails!=null)onDetails()else showingDetails = true
+                }
+                actions.forEach { (label, action) ->
+                    BeaconDropdownMenuItem({ BeaconText(stringResource(label), color =
+                        if (label in setOf(R.string.admin_delete_device,
+                            R.string.admin_delete_application, R.string.admin_topic_clear, R.string.admin_topic_delete))
+                            androidx.compose.material3.MaterialTheme.colorScheme.error
+                        else androidx.compose.material3.MaterialTheme.colorScheme.onSurface) }) {
+                        menuOpen = false
+                        action()
                     }
                 }
-              }
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,

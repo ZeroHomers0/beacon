@@ -9,8 +9,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.*
 import androidx.compose.material3.Icon
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import io.github.beacon.app.ui.theme.LocalBeaconUiStyle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.beacon.app.data.local.UiStyleStore
@@ -35,11 +33,11 @@ class WidgetContentActivity:ComponentActivity() {
             val row=snapshot?.rows?.firstOrNull{it.optString("local_source")==config.optString("source")&&it.optString("local_identity")==config.optString("identity")}
             ObserveStateDeadline(listOfNotNull(row)){model.reload(id)}
             val bar=rememberBeaconBarBehavior()
-            val uiStyle = LocalBeaconUiStyle.current
-            BeaconScaffold(glassHeader = true, topBar={BeaconTopBar("内容详情",false,bar,navigationIcon={BeaconIconButton(onClick={finish()}){Icon(BeaconIcons.Back,"返回")}},actions={})},bottomBar={}){padding->
+            val scroll = rememberLazyListState()
+            BeaconScaffold(glassHeader = true, topBar={BeaconTopBar("内容详情",true,bar,compactScrolled = scroll.canScrollBackward,navigationIcon={BeaconIconButton(onClick={finish()}){Icon(BeaconIcons.Back,"返回")}},actions={})},bottomBar={}){padding->
                 BeaconSettingsList(
-                    rememberLazyListState(),
-                    Modifier.fillMaxSize().nestedScroll(bar.connection(uiStyle)),
+                    scroll,
+                    Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         start = BeaconUiMetrics.PageInset, end = BeaconUiMetrics.PageInset,
                         top = padding.calculateTopPadding() + BeaconUiMetrics.PageTopInset,

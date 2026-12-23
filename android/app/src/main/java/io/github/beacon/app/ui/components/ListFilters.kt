@@ -20,35 +20,25 @@ import io.github.beacon.app.ui.icons.BeaconIcons
 @Composable
 internal fun FilterHeading(title: String) {
     BeaconText(title, Modifier.padding(horizontal = BeaconUiMetrics.Gap12)
-        .padding(top = BeaconUiMetrics.Gap12, bottom = BeaconUiMetrics.Gap4).semantics { heading() },
+        .padding(top = BeaconUiMetrics.Gap8, bottom = BeaconUiMetrics.Gap4).semantics { heading() },
         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
 internal fun FilterChoice(label: String, active: Boolean, choose: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val tint = if (active) scheme.onSecondaryContainer else scheme.onSurface
-    Row(Modifier.fillMaxWidth().padding(vertical = BeaconUiMetrics.Gap2)
-        .clip(MaterialTheme.shapes.medium)
-        .then(if (active) Modifier.background(scheme.secondaryContainer) else Modifier)
-        .semantics { selected = active }
-        .clickable(role = Role.RadioButton, onClick = choose)
-        .heightIn(min = BeaconUiMetrics.ControlMinHeight)
-        .padding(horizontal = BeaconUiMetrics.Gap12, vertical = BeaconUiMetrics.Gap8),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
+    val tint = when {
+        !active -> scheme.onSurface
+        miuix() -> scheme.primary
+        else -> scheme.onSecondaryContainer
+    }
+    BeaconMenuRow(onClick = choose, selected = active) {
         BeaconText(label, Modifier.weight(1f), color = tint, style = MaterialTheme.typography.bodyMedium,
             maxLines = 2, overflow = TextOverflow.Ellipsis)
         Box(Modifier.size(BeaconUiMetrics.MessageCardActionIconSize)) {
             if (active) Icon(BeaconIcons.Check, null, tint = tint)
         }
     }
-}
-
-@Composable
-internal fun FilterOptions(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.width(BeaconUiMetrics.FilterMenuWidth).padding(horizontal = BeaconUiMetrics.Gap8)
-        .padding(bottom = BeaconUiMetrics.Gap8), content = content)
 }
 
 @Composable

@@ -23,6 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -43,7 +44,22 @@ import top.yukonga.miuix.kmp.glass.*
 // Keep persisted page ids stable while placing data between messages and settings.
 internal val homeRoutes = listOf(0, 2, 1)
 internal val LocalHomeSearchBounds = compositionLocalOf<Rect?> { null }
-internal val HomeActionDiameter get() = GlassNavigationBarDefaults.Height
+internal val HomeActionDiameter get() = BeaconUiMetrics.GlassHeaderControlSize
+
+@Composable
+internal fun HomeGlassButton(
+    onClick: () -> Unit,
+    modifier: Modifier,
+    backdrop: top.yukonga.miuix.kmp.blur.LayerBackdrop?,
+    content: @Composable () -> Unit,
+) {
+    GlassIconButton(
+        onClick = onClick, modifier = modifier, backdrop = backdrop,
+        size = HomeActionDiameter, material = GlassTopAppBarDefaults.buttonMaterial(),
+        fill = GlassTopAppBarDefaults.buttonFill(), stroke = GlassTopAppBarDefaults.buttonStroke(),
+        content = content,
+    )
+}
 
 private val HomeNavigationLift = 8.dp
 internal val HomeClearance: androidx.compose.ui.unit.Dp
@@ -121,7 +137,7 @@ internal fun HomeNavigation(
             2 -> "搜索数据"
             else -> "搜索消息"
         }
-        val diameter = HomeActionDiameter
+        val diameter = GlassNavigationBarDefaults.Height
         val navItems = labels.mapIndexed { index, label ->
             GlassNavigationItem(icons[index], label, badge = if (index == 2 && update) {
                 { Badge() }
@@ -132,10 +148,10 @@ internal fun HomeNavigation(
                 backdrop = null, showToggle = false, expandedWidth = railWidth,
                 modifier = Modifier.align(Alignment.CenterStart))
             if (!expanded) {
-                GlassIconButton(
+                HomeGlassButton(
                     openSearch,
                     modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(20.dp).then(searchAnchor),
-                    backdrop = layer, size = diameter,
+                    backdrop = layer,
                 ) {
                     Icon(BeaconIcons.Search, searchAction)
                 }
@@ -201,8 +217,9 @@ internal fun HomeNavigation(
             contentAlignment = Alignment.CenterEnd,
             transitionSpec = {
                 if (glass) {
-                    (fadeIn(GlassMotion.fadeIn()) + expandHorizontally(GlassMotion.barExpand(), Alignment.End)) togetherWith
-                        (fadeOut(GlassMotion.fadeOut()) + shrinkHorizontally(GlassMotion.barCollapse(), Alignment.End))
+                    // Keep glass sampling at the final width while the IME moves the row.
+                    (fadeIn(GlassMotion.fadeIn()) togetherWith fadeOut(GlassMotion.fadeOut()))
+                        .using(SizeTransform(clip = false))
                 } else (fadeIn() + expandHorizontally(expandFrom = Alignment.End)) togetherWith fadeOut()
             },
             label = "Message search",
@@ -211,8 +228,8 @@ internal fun HomeNavigation(
                 if (active) {
                     val requester = remember { FocusRequester() }
                     if (glass) {
-                        GlassFloatingToolbar(Modifier.weight(1f), backdrop = layer, outSidePadding = PaddingValues(0.dp),
-                            cornerRadius = diameter / 2) {
+                        GlassFloatingToolbar(Modifier.weight(1f).clip(CircleShape), backdrop = layer,
+                            outSidePadding = PaddingValues(0.dp), shadow = null, cornerRadius = diameter / 2) {
                             GlassTextField(
                                 value = query, onValueChange = { if (it.length <= 256) onQuery(it) },
                                 modifier = Modifier.fillMaxWidth().heightIn(min = diameter)
@@ -241,7 +258,7 @@ internal fun HomeNavigation(
                             }
                         }
                     }
-                    if (glass) GlassIconButton(close, backdrop = layer, size = diameter) {
+                    if (glass) HomeGlassButton(close, Modifier.clip(CircleShape), layer) {
                         Icon(BeaconIcons.Close, stringResource(R.string.action_cancel))
                     } else TextButton(onClick = close) { Text(stringResource(R.string.action_cancel)) }
                     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
@@ -271,7 +288,7 @@ internal fun HomeNavigation(
                     // Keep the search button in the row on every tab; removing it resized the
                     // navigation bar and made the tab switch look like a horizontal zoom.
                     val icon: @Composable () -> Unit = { Icon(BeaconIcons.Search, searchAction) }
-                    if (glass) GlassIconButton(openSearch, modifier = searchAnchor, backdrop = layer, size = diameter, content = icon)
+                    if (glass) HomeGlassButton(openSearch, searchAnchor, layer, icon)
                     else FloatingActionButton(openSearch, searchAnchor.size(diameter), shape = CircleShape, content = icon)
                 }
             }

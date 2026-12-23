@@ -2,7 +2,7 @@ package io.github.beacon.app.feature.messages
 
 import android.content.Intent
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -21,6 +21,7 @@ import io.github.beacon.app.ui.components.*
 import io.github.beacon.app.ui.icons.BeaconIcons
 import io.github.beacon.app.widget.StateWidgetActivity
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 import io.github.beacon.app.data.remote.topicSnapshot
 import io.github.beacon.app.core.labelResource
@@ -31,13 +32,11 @@ internal fun StatesFilterAction(showHidden: Boolean, onChange: (Boolean) -> Unit
     Box {
         BeaconActionIcon(BeaconIcons.Filter, "筛选数据", showBadge=showHidden) { open=true }
         BeaconDropdownMenu(open, { open=false }) {
-            FilterOptions {
-                FilterHeading("显示范围")
-                listOf(false to "仅显示未隐藏主题", true to "包含已隐藏主题").forEach { (value, title) ->
-                    FilterChoice(title, showHidden == value) {
-                        onChange(value)
-                        open = false
-                    }
+            FilterHeading("显示范围")
+            listOf(false to "仅显示未隐藏主题", true to "包含已隐藏主题").forEach { (value, title) ->
+                FilterChoice(title, showHidden == value) {
+                    onChange(value)
+                    open = false
                 }
             }
         }
@@ -55,9 +54,11 @@ internal fun StatesPage(
     search: String = "",
     onClearSearch: () -> Unit = {},
     onClearHidden: (() -> Unit)? = null,
+    scrollModifier: Modifier = Modifier,
     topInset: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     val context=LocalContext.current
+    val scope = rememberCoroutineScope()
     val repository=remember(context) { StateListRepository(context) }
     var rows by remember { mutableStateOf(emptyList<JSONObject>()) }
     var version by remember { mutableIntStateOf(0) }
@@ -97,7 +98,7 @@ internal fun StatesPage(
     SettingsRetryFeedback("数据加载失败",failed&&loaded,onRetry={version++})
     Column(modifier) {
         BeaconPullToRefresh(refreshing,{if(!busy){refreshing=true;onRefresh();version++}},Modifier.fillMaxWidth().weight(1f),enabled=connected, indicatorPadding=PaddingValues(top=topInset)) {
-            PageStateHost(AsyncPageState.resolve(loaded,loading,failed,visible.isEmpty()),Modifier.fillMaxSize(),
+            PageStateHost(AsyncPageState.resolve(loaded,loading,failed,visible.isEmpty()),Modifier.fillMaxSize().then(scrollModifier),
                 empty = {
                     Column(Modifier.fillMaxSize().padding(top = topInset).verticalScroll(rememberScrollState())) {
                         if (search.isNotBlank()) {
@@ -121,6 +122,17 @@ internal fun StatesPage(
                         StateListCard(row, id in pinned, {
                             pinned = if (id in pinned) pinned - id else pinned + id
                             pins.edit().putStringSet("ids", pinned).apply()
+                        }, onVisibilityChange = { hide ->
+                            scope.launch {
+                                try {
+                                    repository.setHidden(id, hide)
+                                    version++
+                                    if (hide) android.widget.Toast.makeText(context,
+                                        "已隐藏，可在筛选中选择「包含已隐藏主题」恢复", android.widget.Toast.LENGTH_SHORT).show()
+                                } catch (error: android.database.sqlite.SQLiteException) {
+                                    android.widget.Toast.makeText(context, "未能更改显示状态", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            }
                         }) {
                             context.startActivity(Intent(context,StateWidgetActivity::class.java)
                                 .putExtra("source",row.optString("local_source")).putExtra("identity",row.optString("local_identity")).putExtra("detail",true))
@@ -133,32 +145,38 @@ internal fun StatesPage(
 }
 
 @Composable
-internal fun StateListCard(row: JSONObject, pinned: Boolean = false, onPin: (() -> Unit)? = null, onOpen: () -> Unit) {
+internal fun StateListCard(row: JSONObject, pinned: Boolean = false, onPin: (() -> Unit)? = null, onVisibilityChange: ((Boolean) -> Unit)? = null, onOpen: () -> Unit) {
     val now = System.currentTimeMillis()
     val dataStatus = row.topicSnapshot().status(now)
     val status = androidx.compose.ui.res.stringResource(dataStatus.labelResource)
     val preview = remember(row.toString(), dataStatus) { topicListPreview(row, dataStatus) }
     val hasPreview = preview.summary.isNotBlank()
     var menu by remember { mutableStateOf(false) }
+    val hidden = row.optBoolean("_local_hidden")
     val appName = row.optString("application_name")
     val time = row.optLong("accepted_at_ms").takeIf { it > 0 }?.let { formatMessageTime(it) }.orEmpty()
-    BeaconFeedSurface(Modifier.fillMaxWidth().clip(beaconFeedShape()).clickable(onClick = onOpen)) {
+    BeaconFeedSurface(Modifier.fillMaxWidth().clip(beaconFeedShape()).combinedClickable(
+        onClick = onOpen,
+        onLongClickLabel = if (onPin != null) "主题操作" else null,
+        onLongClick = if (onPin != null) ({ menu = true }) else null,
+    )) {
         BeaconListCardColumn {
-            Row(verticalAlignment = androidx.compose.ui.Alignment.Top) {
+            Box(Modifier.fillMaxWidth()) {
                 BeaconText(row.optString("title").ifBlank { row.optString("topic_key") },
-                    Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.copy(
+                    Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium.copy(
                         fontSize = BeaconListText.TitleSize, lineHeight = BeaconListText.TitleLineHeight,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (onPin != null) FirstLineSlot(BeaconListText.TitleLineHeight) {
-                    Box {
-                        BeaconCardMoreAction("主题操作") { menu = true }
-                        BeaconDropdownMenu(menu, { menu = false }) {
-                            BeaconDropdownMenuItem({ BeaconText(if (pinned) "取消置顶" else "置顶") }) {
-                                menu = false
-                                onPin()
-                            }
-                        }
+                if (onPin != null) BeaconDropdownMenu(menu, { menu = false }) {
+                    BeaconDropdownMenuItem({ BeaconText(if (pinned) "取消置顶" else "置顶") }) {
+                        menu = false
+                        onPin()
+                    }
+                    if (onVisibilityChange != null) BeaconDropdownMenuItem({
+                        BeaconText(if (hidden) "恢复显示" else "从列表隐藏")
+                    }) {
+                        menu = false
+                        onVisibilityChange(!hidden)
                     }
                 }
             }
@@ -190,7 +208,11 @@ internal fun StateListCard(row: JSONObject, pinned: Boolean = false, onPin: (() 
                 BeaconText(listOf(appName, time).filter { it.isNotBlank() }.joinToString(" · "),
                     Modifier.weight(1f), style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (pinned) MessageFilterTag("已置顶")
+                if (pinned || hidden) MessageFilterTag(when {
+                    pinned && hidden -> "已置顶 · 已隐藏"
+                    hidden -> "已隐藏"
+                    else -> "已置顶"
+                })
                 MessageFilterTag(if(row.optBoolean("local_imported"))"离线数据"else status,
                     tone=if(row.optBoolean("local_imported")) BeaconTagTone.NEUTRAL else when(dataStatus) {
                         io.github.beacon.app.domain.model.DataStatus.ACTIVE -> BeaconTagTone.SUCCESS

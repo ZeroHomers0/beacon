@@ -100,9 +100,10 @@ fun SettingsToolAction(
     onClick: () -> Unit,
 ) {
     BeaconActionTooltip(description) {
+    val target = if (LocalGlassHeader.current) modifier else modifier.sizeIn(
+        minWidth = BeaconUiMetrics.ControlMinHeight, minHeight = BeaconUiMetrics.ControlMinHeight)
     BeaconIconButton(onClick = onClick,
-        modifier = modifier.sizeIn(minWidth = BeaconUiMetrics.ControlMinHeight, minHeight = BeaconUiMetrics.ControlMinHeight)
-            .semantics { if (loading) progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
+        modifier = target.semantics { if (loading) progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
         enabled = enabled && !loading) {
         BeaconLoadingIcon(if (completed) BeaconIcons.Check else icon, loading,
             modifier = Modifier.size(BeaconUiMetrics.IconMedium).semantics {

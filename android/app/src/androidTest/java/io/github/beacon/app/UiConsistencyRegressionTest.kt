@@ -95,14 +95,14 @@ class UiConsistencyRegressionTest {
             }
         }
         val before = rule.onNodeWithTag("message-card").getUnclippedBoundsInRoot()
-        val titleBefore = rule.onNodeWithText(title).getUnclippedBoundsInRoot()
-        val more = rule.onNodeWithContentDescription(rule.activity.getString(R.string.ui_message_more_action))
-            .getUnclippedBoundsInRoot()
+        val titleBefore = rule.onNodeWithText(title, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        rule.onNodeWithContentDescription(rule.activity.getString(R.string.ui_message_more_action)).assertDoesNotExist()
+        rule.onNodeWithTag("message-card").assert(SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.OnLongClick))
         rule.runOnIdle { selecting.value = true }
         assertEquals(before, rule.onNodeWithTag("message-card").getUnclippedBoundsInRoot())
-        assertEquals(titleBefore, rule.onNodeWithText(title).getUnclippedBoundsInRoot())
+        assertEquals(titleBefore.top, rule.onNodeWithText(title, useUnmergedTree = true).getUnclippedBoundsInRoot().top)
         val selector = rule.onNode(hasContentDescription(title) and isToggleable())
-        assertEquals(more, selector.getUnclippedBoundsInRoot())
+        selector.assertIsDisplayed()
         selector.performClick()
         rule.runOnIdle { assertTrue(checked.value); assertEquals(1, calls) }
         capture("SELECTION_${style}")

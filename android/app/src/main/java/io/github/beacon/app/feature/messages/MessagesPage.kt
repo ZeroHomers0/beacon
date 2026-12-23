@@ -57,7 +57,7 @@ import io.github.beacon.app.ui.icons.BeaconIcons
 import io.github.beacon.app.ui.HomeActionDiameter
 import io.github.beacon.app.ui.LocalHomeSearchBounds
 import io.github.beacon.app.ui.components.glassEnabled
-import top.yukonga.miuix.kmp.glass.GlassIconButton
+import io.github.beacon.app.ui.HomeGlassButton
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -578,13 +578,21 @@ private fun MessagesContent(
                             IntOffset(dx.roundToInt(), 0)
                         }) {
                         when {
+                            glassEnabled() -> HomeGlassButton(
+                                onClick = { if (!busy) jump() },
+                                modifier = button.semantics { if (busy) disabled() },
+                                backdrop = arrivalsLayer,
+                            ) {
+                                androidx.compose.runtime.CompositionLocalProvider(
+                                    androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface.copy(alpha = if (busy) .38f else 1f),
+                                    content = arrow,
+                                )
+                            }
                             busy -> Surface(button.semantics(mergeDescendants = true) { disabled() },
                                 shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh,
                                 contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)) {
                                 Box(contentAlignment = Alignment.Center) { arrow() }
                             }
-                            glassEnabled() -> GlassIconButton(jump, modifier = button,
-                                backdrop = arrivalsLayer, size = HomeActionDiameter, content = arrow)
                             else -> FloatingActionButton(jump, button, shape = CircleShape, content = arrow)
                         }
                         if (count > 0) Badge(Modifier.align(Alignment.TopEnd)) {

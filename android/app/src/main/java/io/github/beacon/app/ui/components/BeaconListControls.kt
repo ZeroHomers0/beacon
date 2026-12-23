@@ -224,15 +224,6 @@ fun BeaconActionIcon(
     }
 }
 
-/** Compact overflow trigger shared by message, topic and management cards. */
-@Composable
-internal fun BeaconCardMoreAction(description: String, enabled: Boolean = true, onClick: () -> Unit) {
-    BeaconIconButton(onClick, Modifier.size(BeaconUiMetrics.MessageCardActionSize), enabled) {
-        Icon(BeaconIcons.More, description, Modifier.size(BeaconUiMetrics.MessageCardActionIconSize),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) .7f else .38f))
-    }
-}
-
 @Composable
 internal fun preferenceRowShape() = if (miuix())
     androidx.compose.foundation.shape.RoundedCornerShape(BeaconUiMetrics.ActionRadius)

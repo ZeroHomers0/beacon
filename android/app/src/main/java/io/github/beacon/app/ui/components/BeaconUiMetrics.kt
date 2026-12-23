@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.sp
 object BeaconUiMetrics {
     val PageInset = 16.dp
     val FilterPillHeight = 36.dp
-    val FilterMenuWidth = 248.dp
+    val MenuWidth = 248.dp
     val PageTopInset = 12.dp
     val PageBottomInset = 24.dp
     val CardInset = 16.dp

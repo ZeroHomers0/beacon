@@ -38,14 +38,12 @@ internal fun AdminApplicationDeviceFilterAction(filters: AdminListFilterState,
         BeaconActionIcon(io.github.beacon.app.ui.icons.BeaconIcons.Filter,
             stringResource(R.string.admin_filter_title), enabled, showBadge = filters.applicationDevice.isNotBlank()) { filters.open = true }
         BeaconDropdownMenu(filters.open, { filters.open = false }) {
-            FilterOptions {
-                FilterHeading("所属设备")
-                val options = listOf("" to stringResource(R.string.settings_all_devices)) + devices.map { it.id to it.name.ifBlank { it.id } }
-                options.forEach { (id, name) ->
-                    FilterChoice(name, filters.applicationDevice == id) {
-                        filters.applicationDevice = id
-                        filters.open = false
-                    }
+            FilterHeading("所属设备")
+            val options = listOf("" to stringResource(R.string.settings_all_devices)) + devices.map { it.id to it.name.ifBlank { it.id } }
+            options.forEach { (id, name) ->
+                FilterChoice(name, filters.applicationDevice == id) {
+                    filters.applicationDevice = id
+                    filters.open = false
                 }
             }
         }
@@ -122,26 +120,24 @@ internal fun AdminTopicFilterAction(
             filters.topicOpen = true
         }
         BeaconDropdownMenu(filters.topicOpen, { filters.topicOpen = false }) {
-            FilterOptions {
-                FilterHeading("数据状态")
-                topicStatusOptions(catalog).forEach { (id, label) ->
-                    FilterChoice(label, filters.topicStatus == id) { filters.topicStatus = id; finish() }
-                }
-                FilterHeading("所属设备")
-                (listOf("" to "全部设备") + devices.map { it.id to it.name.ifBlank { it.id } }).forEach { (id, label) ->
-                    FilterChoice(label, filters.topicDevice == id) {
-                        if (filters.topicDevice != id) filters.topicApplication = "*"
-                        filters.topicDevice = id
-                        finish()
-                    }
-                }
-                FilterHeading("发送应用")
-                val apps = applications.filter { filters.topicDevice.isBlank() || it.deviceId == filters.topicDevice }
-                (listOf("*" to "全部应用", "" to "未关联应用") + apps.map { it.id to it.name.ifBlank { it.id } })
-                    .forEach { (id, label) ->
-                        FilterChoice(label, filters.topicApplication == id) { filters.topicApplication = id; finish() }
-                    }
+            FilterHeading("数据状态")
+            topicStatusOptions(catalog).forEach { (id, label) ->
+                FilterChoice(label, filters.topicStatus == id) { filters.topicStatus = id; finish() }
             }
+            FilterHeading("所属设备")
+            (listOf("" to "全部设备") + devices.map { it.id to it.name.ifBlank { it.id } }).forEach { (id, label) ->
+                FilterChoice(label, filters.topicDevice == id) {
+                    if (filters.topicDevice != id) filters.topicApplication = "*"
+                    filters.topicDevice = id
+                    finish()
+                }
+            }
+            FilterHeading("发送应用")
+            val apps = applications.filter { filters.topicDevice.isBlank() || it.deviceId == filters.topicDevice }
+            (listOf("*" to "全部应用", "" to "未关联应用") + apps.map { it.id to it.name.ifBlank { it.id } })
+                .forEach { (id, label) ->
+                    FilterChoice(label, filters.topicApplication == id) { filters.topicApplication = id; finish() }
+                }
         }
     }
 }

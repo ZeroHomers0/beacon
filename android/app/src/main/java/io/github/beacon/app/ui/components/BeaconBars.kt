@@ -59,6 +59,9 @@ fun rememberBeaconBarBehavior(): BeaconBarBehavior {
     return remember(miuix, material) { BeaconBarBehavior(miuix, material) }
 }
 
+// Compact bars have no scroll behavior, so derive their glass from the reading position.
+internal val LocalCompactHeaderScrolled = compositionLocalOf { false }
+
 @Composable
 fun BeaconTopBar(
     title: String,
@@ -67,12 +70,17 @@ fun BeaconTopBar(
     navigationIcon: @Composable () -> Unit,
     actions: @Composable RowScope.() -> Unit,
     prioritizeTitle: Boolean = false,
+    compactScrolled: Boolean = LocalCompactHeaderScrolled.current,
 ) {
     val groupedActions: @Composable RowScope.() -> Unit = { BeaconToolbarActions(actions) }
     val layer = LocalHeaderLayer.current
     if (LocalGlassHeader.current) {
         val surface = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface
+        val scrolled = if (compact) compactScrolled else remember(behavior.miuix) {
+            derivedStateOf { behavior.miuix.state.contentOffset < -1f }
+        }.value
         top.yukonga.miuix.kmp.glass.GlassTopAppBar(
+            isContentScrolled = scrolled,
             bandBrush = remember(surface) { top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults.bandBrush(surface) },
             title = title, expandable = !compact, progressiveBlur = layer != null, backdrop = layer,
             scrollBehavior = if (compact) null else behavior.miuix,

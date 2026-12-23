@@ -86,9 +86,8 @@ internal fun BeaconGlassMenu(
     if (bounds == Rect.Zero) return
     GlassMenuHost(expanded) { show ->
         GlassDropdownPopup(show = show, onDismissRequest = dismiss, anchorBounds = bounds,
-            backdrop = layer, sizing = GlassPopupSizing(maxHeight = 420.dp)) {
-            Column(Modifier.padding(horizontal = BeaconUiMetrics.Gap8), content = content)
-        }
+            backdrop = layer, sizing = GlassPopupSizing(maxHeight = 420.dp),
+            contentPadding = PaddingValues(vertical = BeaconUiMetrics.Gap8), content = content)
     }
 }
 

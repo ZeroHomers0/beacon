@@ -142,7 +142,8 @@ BeaconMessageTransition(
                         bottom = pageInsets.calculateBottomPadding(),
                     ) else Modifier.fillMaxSize().padding(pageInsets)
                     io.github.beacon.app.feature.messages.StatesPage(
-                        contentModifier.nestedScroll(pageBarBehaviors.getValue(2).connection(ui.uiStyle)),
+                        contentModifier,
+                        scrollModifier = Modifier.nestedScroll(pageBarBehaviors.getValue(2).connection(ui.uiStyle)),
                         busy = runtimeState.messageBusy || runtimeState.transportBusy,
                         connected = runtimeState.runtimeConnected, showHidden = ui.statesShowHidden, search = ui.statesSearch,
                         onClearSearch = { ui.statesSearch = "" },

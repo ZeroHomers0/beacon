@@ -6,15 +6,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import top.yukonga.miuix.kmp.glass.*
@@ -22,9 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -120,78 +114,57 @@ internal fun ReceiveModePicker(
     val colors = MaterialTheme.colorScheme
     val haptic = LocalHapticFeedback.current
     Box {
-        var anchorBounds by remember { mutableStateOf(Rect.Zero) }
-        val themed = glassEnabled()
-        val trigger: @Composable () -> Unit = {
-            ReceiveModeButton(mode, status, expanded, { onExpand(!expanded) }, serverIssue, paused, connecting)
-        }
-        Box(Modifier.onGloballyPositioned {
-            anchorBounds = it.boundsInWindow()
-        }) { trigger() }
-        val choices: @Composable ColumnScope.() -> Unit = {
-            Column(Modifier.width(248.dp)) {
-                Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
-                    .then(if (serverIssue) Modifier.clickable {
-                        onExpand(false)
-                        onSettings(SettingsScreen.CONNECTION)
-                    } else Modifier).padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    BeaconText(if (serverIssue) "$status · 服务器配置" else status, Modifier.weight(1f),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (serverIssue) colors.error else colors.onSurfaceVariant)
-                    if (serverIssue) Icon(BeaconIcons.Arrow, null, Modifier.size(18.dp), tint = colors.error)
-                }
-                Column(Modifier.selectableGroup()) {
-                    for (item in listOf(ReceiveMode.REALTIME, ReceiveMode.POWER_SAVING, ReceiveMode.RULES)) {
-                        val selected = mode == item
-                        Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
-                            .then(if (selected) Modifier.background(colors.surfaceContainerHigh) else Modifier)
-                            .selectable(selected, enabled = enabled, role = Role.RadioButton) {
-                                onExpand(false)
-                                if (!selected) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                    onSelect(item)
-                                }
-                            }.heightIn(min = 60.dp).padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap12)) {
-                            Icon(receiveModeIcon(item), null, Modifier.size(20.dp), tint = receiveModeColor(item))
-                            Column(Modifier.weight(1f)) {
-                                BeaconText(stringResource(receiveModeTitle(item)),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = colors.onSurface.copy(alpha = if (enabled) 1f else .45f))
-                                val summary = when (item) {
-                                    ReceiveMode.REALTIME -> stringResource(R.string.receive_mode_realtime_description)
-                                    ReceiveMode.POWER_SAVING -> "每 $intervalMinutes 分钟同步一次"
-                                    ReceiveMode.RULES -> stringResource(R.string.receive_mode_rules_description)
-                                }
-                                BeaconText(summary, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                            }
-                            if (selected) Icon(BeaconIcons.Check, null, Modifier.size(18.dp), tint = colors.primary)
-                        }
-                    }
-                }
-                HorizontalDivider(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = colors.outlineVariant)
-                BeaconDropdownMenuItem({
-                    Row(verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap12)) {
-                        Icon(BeaconIcons.Settings, null, Modifier.size(20.dp))
-                        BeaconText("接收设置", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                        Icon(BeaconIcons.Arrow, null, Modifier.size(18.dp))
-                    }
-                }) {
+        ReceiveModeButton(mode, status, expanded, { onExpand(!expanded) }, serverIssue, paused, connecting)
+        BeaconDropdownMenu(expanded, { onExpand(false) }) {
+            Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+                .then(if (serverIssue) Modifier.clickable {
                     onExpand(false)
-                    onSettings(SettingsScreen.RECEPTION)
+                    onSettings(SettingsScreen.CONNECTION)
+                } else Modifier).padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                BeaconText(if (serverIssue) "$status · 服务器配置" else status, Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (serverIssue) colors.error else colors.onSurfaceVariant)
+                if (serverIssue) Icon(BeaconIcons.Arrow, null, Modifier.size(18.dp), tint = colors.error)
+            }
+            Column(Modifier.selectableGroup()) {
+                for (item in listOf(ReceiveMode.REALTIME, ReceiveMode.POWER_SAVING, ReceiveMode.RULES)) {
+                    val selected = mode == item
+                    BeaconMenuRow(selected = selected, enabled = enabled, onClick = {
+                        onExpand(false)
+                        if (!selected) {
+                            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            onSelect(item)
+                        }
+                    }) {
+                        Icon(receiveModeIcon(item), null, Modifier.size(20.dp), tint = receiveModeColor(item))
+                        Column(Modifier.weight(1f)) {
+                            BeaconText(stringResource(receiveModeTitle(item)),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurface.copy(alpha = if (enabled) 1f else .45f))
+                            val summary = when (item) {
+                                ReceiveMode.REALTIME -> stringResource(R.string.receive_mode_realtime_description)
+                                ReceiveMode.POWER_SAVING -> "每 $intervalMinutes 分钟同步一次"
+                                ReceiveMode.RULES -> stringResource(R.string.receive_mode_rules_description)
+                            }
+                            BeaconText(summary, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        }
+                        if (selected) Icon(BeaconIcons.Check, null, Modifier.size(18.dp), tint = colors.primary)
+                    }
                 }
             }
-        }
-        if (themed) {
-            val layer = LocalOverlayLayer.current
-            GlassMenuHost(expanded) { show ->
-                GlassDropdownPopup(show, { onExpand(false) }, anchorBounds, layer,
-                    sizing = GlassPopupSizing(maxHeight = 420.dp),
-                    content = choices)
+            Spacer(Modifier.height(BeaconUiMetrics.Gap8))
+            BeaconDropdownMenuItem({
+                Row(verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap12)) {
+                    Icon(BeaconIcons.Settings, null, Modifier.size(20.dp))
+                    BeaconText("接收设置", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Icon(BeaconIcons.Arrow, null, Modifier.size(18.dp))
+                }
+            }) {
+                onExpand(false)
+                onSettings(SettingsScreen.RECEPTION)
             }
-        } else BeaconDropdownMenu(expanded, { onExpand(false) }, choices)
+        }
     }
 }

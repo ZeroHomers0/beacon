@@ -513,87 +513,78 @@ fun MessageItem(
                 onFilterApplication,
                 onFilterGroup,
             )
-            // Top-aligned, and the trailing controls are pinned to the height of one title line:
-            // the action belongs to the first line of the title, so it must not travel down when
-            // the title wraps to two.
-            Row(
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap6),
-            ) {
-                Column(
-                    Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap2),
+            Box {
+                Row(
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap6),
                 ) {
-                    MessageMatch(highlight,
-                        message.title.ifBlank { stringResource(R.string.msg_untitled_message) },
-                        style =
-                            MaterialTheme.typography.titleMedium.copy(
-                                fontSize = BeaconListText.TitleSize,
-                                lineHeight = BeaconListText.TitleLineHeight,
-                                fontWeight = if (message.isRead) androidx.compose.ui.text.font.FontWeight.Medium
-                                    else androidx.compose.ui.text.font.FontWeight.Bold,
-                            ),
-                        color = if (message.isRead) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (!message.isRead)
-                    FirstLineSlot(BeaconListText.TitleLineHeight) {
-                        Box(
-                            Modifier.size(BeaconUiMetrics.UnreadDotSize)
-                                .background(
-                                    MaterialTheme.colorScheme.primary,
-                                    androidx.compose.foundation.shape.CircleShape,
-                                )
-                                .semantics { contentDescription = unreadLabel }
+                    Column(
+                        Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap2),
+                    ) {
+                        MessageMatch(highlight,
+                            message.title.ifBlank { stringResource(R.string.msg_untitled_message) },
+                            style =
+                                MaterialTheme.typography.titleMedium.copy(
+                                    fontSize = BeaconListText.TitleSize,
+                                    lineHeight = BeaconListText.TitleLineHeight,
+                                    fontWeight = if (message.isRead) androidx.compose.ui.text.font.FontWeight.Medium
+                                        else androidx.compose.ui.text.font.FontWeight.Bold,
+                                ),
+                            color = if (message.isRead) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
-                if (selectionMode)
-                    FirstLineSlot(BeaconListText.TitleLineHeight) {
-                        BeaconSelectionAction(selected, onSelect, Modifier.size(BeaconUiMetrics.MessageCardActionSize),
-                            enabled = !busy, description = message.title)
-                    }
-                if (!selectionMode)
-                    FirstLineSlot(BeaconListText.TitleLineHeight) {
-                        Box {
-                            BeaconCardMoreAction(stringResource(R.string.ui_message_more_action), enabled = !busy) {
-                                menu = true
-                            }
-                            BeaconDropdownMenu(menu && !busy, { menu = false }) {
-                                BeaconDropdownMenuItem({ BeaconText("多选") }) { menu = false; onLongPress() }
-                                MessageMenuItems(
-                                    message.isRead,
-                                    onShare =
-                                        onShare?.let { action ->
-                                            {
-                                                menu = false
-                                                action()
-                                            }
-                                        },
-                                    onRemind =
-                                        onRemind?.let { action ->
-                                            {
-                                                menu = false
-                                                action()
-                                            }
-                                        },
-                                    onToggleRead = {
-                                        menu = false
-                                        onToggleRead()
-                                    },
-                                    onCopy = { body ->
-                                        menu = false
-                                        onCopy(body)
-                                    },
-                                    onDelete = {
-                                        menu = false
-                                        onDelete()
-                                    },
-                                )
-                            }
+                    if (!message.isRead)
+                        FirstLineSlot(BeaconListText.TitleLineHeight) {
+                            Box(
+                                Modifier.size(BeaconUiMetrics.UnreadDotSize)
+                                    .background(
+                                        MaterialTheme.colorScheme.primary,
+                                        androidx.compose.foundation.shape.CircleShape,
+                                    )
+                                    .semantics { contentDescription = unreadLabel }
+                            )
                         }
-                    }
+                    if (selectionMode)
+                        FirstLineSlot(BeaconListText.TitleLineHeight) {
+                            BeaconSelectionAction(selected, onSelect, Modifier.size(BeaconUiMetrics.MessageCardActionSize),
+                                enabled = !busy, description = message.title)
+                        }
+                }
+                BeaconDropdownMenu(menu && !busy && !selectionMode, { menu = false }) {
+                    BeaconDropdownMenuItem({ BeaconText("多选") }) { menu = false; onLongPress() }
+                    MessageMenuItems(
+                        message.isRead,
+                        onShare =
+                            onShare?.let { action ->
+                                {
+                                    menu = false
+                                    action()
+                                }
+                            },
+                        onRemind =
+                            onRemind?.let { action ->
+                                {
+                                    menu = false
+                                    action()
+                                }
+                            },
+                        onToggleRead = {
+                            menu = false
+                            onToggleRead()
+                        },
+                        onCopy = { body ->
+                            menu = false
+                            onCopy(body)
+                        },
+                        onDelete = {
+                            menu = false
+                            onDelete()
+                        },
+                    )
+                }
             }
             if (message.subtitle.isNotBlank())
                 MessageMatch(highlight,

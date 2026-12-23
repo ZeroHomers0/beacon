@@ -104,7 +104,12 @@ class StateWidgetEditorTest {
                 ActivityScenario.launch<StateWidgetActivity>(Intent(context,StateWidgetActivity::class.java).putExtra("source",source).putExtra("identity",":editor:test").putExtra("detail",true)).use{
                     rule.waitUntil(10000){rule.onAllNodesWithText("内容详情").fetchSemanticsNodes().isNotEmpty()}
                     rule.onNodeWithTag("settings-list").performScrollToNode(hasText("通知设置"))
-                    rule.onNodeWithText("通知主内容").assertExists()
+                    rule.onNodeWithText("在状态列表显示").assertDoesNotExist()
+                    rule.onNodeWithText("通知主内容").assertDoesNotExist()
+                    rule.onNodeWithText("静默通知").performScrollTo().performClick()
+                    rule.onNodeWithText("通知主内容").performScrollTo().assertIsDisplayed()
+                    rule.onNodeWithText("静默通知").performScrollTo().performClick()
+                    rule.onNodeWithText("通知主内容").assertDoesNotExist()
                     val folder=requireNotNull(context.getExternalFilesDir("state-qa"));folder.mkdirs()
                     java.io.File(folder,"widget_detail_${style.name}.png").outputStream().use{stream->rule.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG,100,stream)}
                 }

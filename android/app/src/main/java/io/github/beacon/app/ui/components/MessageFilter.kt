@@ -33,18 +33,16 @@ internal fun MessageFilter(
     Box {
         BeaconActionIcon(BeaconIcons.Filter, "筛选消息", enabled, scoped || selected != MessageReadFilter.ALL) { open = true }
         BeaconDropdownMenu(open, { open = false }) {
-            FilterOptions {
-                FilterHeading("阅读状态")
-                for ((filter, label) in items) FilterChoice(label, selected == filter) { choose(filter) }
-                if (onAdvanced != null) {
-                    FilterHeading("更多条件")
-                    BeaconDropdownMenuItem({
-                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            BeaconText("应用、分组与时间", Modifier.weight(1f), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
-                            androidx.compose.material3.Icon(BeaconIcons.Arrow, null, Modifier.size(20.dp))
-                        }
-                    }) { open = false; onAdvanced() }
-                }
+            FilterHeading("阅读状态")
+            for ((filter, label) in items) FilterChoice(label, selected == filter) { choose(filter) }
+            if (onAdvanced != null) {
+                FilterHeading("更多条件")
+                BeaconDropdownMenuItem({
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        BeaconText("应用、分组与时间", Modifier.weight(1f), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
+                        androidx.compose.material3.Icon(BeaconIcons.Arrow, null, Modifier.size(20.dp))
+                    }
+                }) { open = false; onAdvanced() }
             }
         }
     }

@@ -29,7 +29,7 @@ object WidgetTuning {
 @Composable internal fun WidgetTuningSettings(config:JSONObject,onChange:(JSONObject)->Unit){
     val type=config.optString("template")
     if(type in listOf("text","text_list")){
-        SettingsGroup("字号与排版"){
+        WidgetOptionGroup("字号与排版"){
             val sizes=listOf(12,14,16,18,20,24)
             if(type=="text_list"){
                 val options=listOf(0,12,14,16,18,20,24)
@@ -39,7 +39,7 @@ object WidgetTuning {
         }
         return
     }
-    SettingsGroup("字号与粗细"){
+    WidgetOptionGroup("字号与粗细"){
         listOf("number_scale" to "数字大小","label_scale" to "说明文字大小").forEach{(key,label)->
             BeaconDropdownPreference(label,listOf("小","标准","大"),WidgetTuning.values(key).indexOf(config.optInt(key,100)).coerceAtLeast(0),settingsRow=true,icon=BeaconIcons.Tune){i->onChange(JSONObject(config.toString()).put(key,WidgetTuning.values(key)[i]))}
         }

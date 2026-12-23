@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -181,15 +182,16 @@ fun BeaconIconButton(
     val actionModifier = if (compact) modifier.size(BeaconUiMetrics.ControlMinHeight) else modifier
     if (miuix()) {
         if (LocalGlassHeader.current) {
-            if (enabled) {
-                top.yukonga.miuix.kmp.glass.GlassIconButton(
-                    onClick = onClick, modifier = modifier, content = content,
-                )
-            } else {
-                Box(modifier.size(top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults.ButtonSize)
-                    .headerGlassSurface().semantics(mergeDescendants = true) { disabled() },
-                    contentAlignment = Alignment.Center) { content() }
-            }
+            // GlassIconButton has no enabled parameter. Keep the top bar's shared
+            // backdrop, shadow and scroll progress even while an action is unavailable.
+            top.yukonga.miuix.kmp.glass.GlassIconButton(
+                onClick = { if (enabled) onClick() },
+                modifier = modifier.semantics(mergeDescendants = true) {
+                    role = Role.Button
+                    if (!enabled) disabled()
+                },
+                content = content,
+            )
         } else if (compact) {
             // Inside a glass control group the circular MIUIX ripple reads as a grey disc that does
             // not match the pill, so the compact variant presses with the glass scale only.

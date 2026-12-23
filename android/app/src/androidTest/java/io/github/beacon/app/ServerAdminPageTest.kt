@@ -183,7 +183,7 @@ class ServerAdminPageTest {
             .performScrollToNode(hasText("NAS") and !hasSetTextAction())
         rule.onNode(hasText("NAS") and !hasSetTextAction()).assertIsDisplayed()
         rule.onNodeWithText("复制推送地址").assertDoesNotExist()
-        rule.onNodeWithContentDescription("更多操作").performScrollTo().performClick()
+        rule.onNode(hasText("NAS") and hasClickAction()).performScrollTo().performTouchInput { longClick() }
         rule.onNodeWithText("撤销应用令牌").assertDoesNotExist()
         rule.onNodeWithText("删除发送应用").performClick()
         rule

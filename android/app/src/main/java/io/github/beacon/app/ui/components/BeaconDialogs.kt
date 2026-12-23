@@ -5,7 +5,13 @@
 
 package io.github.beacon.app.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -155,13 +161,17 @@ fun BeaconDropdownMenu(
     onDismissRequest: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val rows: @Composable ColumnScope.() -> Unit = {
+        Column(Modifier.width(BeaconUiMetrics.MenuWidth).padding(horizontal = BeaconUiMetrics.Gap8),
+            content = content)
+    }
     if (!miuix()) {
         androidx.compose.material3.DropdownMenu(expanded, onDismissRequest,
-            containerColor = MaterialTheme.colorScheme.surfaceContainer, content = content)
+            containerColor = MaterialTheme.colorScheme.surfaceContainer, content = rows)
         return
     }
     if (glassEnabled()) {
-        BeaconGlassMenu(expanded, onDismissRequest, content)
+        BeaconGlassMenu(expanded, onDismissRequest, rows)
         return
     }
     top.yukonga.miuix.kmp.window.WindowListPopup(
@@ -171,11 +181,10 @@ fun BeaconDropdownMenu(
         alignment = top.yukonga.miuix.kmp.basic.PopupPositionProvider.Align.TopEnd,
         enableWindowDim = true,
         onDismissRequest = onDismissRequest,
-        maxHeight = 360.dp,
+        maxHeight = 420.dp,
     ) {
-        // Both styles use the same window interaction; menu typography and items remain themed.
         top.yukonga.miuix.kmp.basic.ListPopupColumn {
-            Column(Modifier.padding(8.dp), content = content)
+            Column(Modifier.padding(vertical = BeaconUiMetrics.Gap8), content = rows)
         }
     }
 }
@@ -183,9 +192,41 @@ fun BeaconDropdownMenu(
 @Composable
 fun BeaconDropdownMenuItem(text: @Composable () -> Unit, onClick: () -> Unit) {
     if (miuix()) {
-        top.yukonga.miuix.kmp.basic.BasicComponent(onClick = onClick,
-            insideMargin = PaddingValues(horizontal = BeaconUiMetrics.Gap12, vertical = BeaconUiMetrics.Gap8)) {
-            text()
-        }
-    } else androidx.compose.material3.DropdownMenuItem(text, onClick)
+        BeaconMenuRow(onClick = onClick) { text() }
+    } else {
+        androidx.compose.material3.DropdownMenuItem(
+            text = { androidx.compose.material3.ProvideTextStyle(MaterialTheme.typography.bodyMedium, text) },
+            onClick = onClick,
+            modifier = Modifier.clip(MaterialTheme.shapes.medium),
+            contentPadding = PaddingValues(horizontal = BeaconUiMetrics.Gap12, vertical = BeaconUiMetrics.Gap8),
+        )
+    }
+}
+
+@Composable
+internal fun BeaconMenuRow(
+    onClick: () -> Unit,
+    selected: Boolean? = null,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val highlight = if (miuix()) colors.primary.copy(alpha = .10f) else colors.secondaryContainer
+    val interaction = if (selected == null) {
+        Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+    } else {
+        Modifier.selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+    }
+    androidx.compose.material3.ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
+        Row(
+            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+                .then(if (selected == true) Modifier.background(highlight) else Modifier)
+                .then(interaction)
+                .heightIn(min = BeaconUiMetrics.ControlMinHeight)
+                .padding(horizontal = BeaconUiMetrics.Gap12, vertical = BeaconUiMetrics.Gap8),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap12),
+            content = content,
+        )
+    }
 }

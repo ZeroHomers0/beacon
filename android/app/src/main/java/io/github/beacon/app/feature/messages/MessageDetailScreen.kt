@@ -68,7 +68,7 @@ fun MessageDetailScreen(
         if (rawInfo) io.github.beacon.app.ui.components.BeaconAlertDialog(
             onDismissRequest = { rawInfo = false },
             title = { BeaconText(stringResource(R.string.msg_detail_raw_heading)) },
-            text = { ArticleInfoCard(message, missing) },
+            text = { ArticleInfo(message, missing) },
             confirmButton = { BeaconTextButton({ rawInfo = false }) { BeaconText(stringResource(R.string.action_close)) } },
         )
         val menuContent: @Composable () -> Unit = {
@@ -121,15 +121,18 @@ fun MessageDetailScreen(
             val barkUrl = remember(message.bark) {
                 runCatching { org.json.JSONObject(message.bark).optString("url") }.getOrDefault("")
             }
+            val readingKey = MessageKey(message.server, message.id)
+            val reading = rememberScrollState(offsets?.get(readingKey) ?: 0)
             BeaconScaffold(glassHeader = true, topBar = {
-                CompositionLocalProvider(LocalArticleTitle provides title.takeIf { collapsed }) {
+                CompositionLocalProvider(
+                    LocalArticleTitle provides title.takeIf { collapsed },
+                    LocalCompactHeaderScrolled provides reading.canScrollBackward,
+                ) {
                     topBar(menuContent)
                 }
             }, bottomBar = {
                 MessageActionsPanel(message.actions, barkUrl, grouped = false)
             }) { contentInsets ->
-                val readingKey = MessageKey(message.server, message.id)
-                val reading = rememberScrollState(offsets?.get(readingKey) ?: 0)
                 DisposableEffect(readingKey, reading) {
                     onDispose { offsets?.put(readingKey, reading.value) }
                 }
@@ -219,58 +222,27 @@ fun MessageDetailScreen(
 
 /** Full delivery metadata, collapsed by default at the end of the article. */
 @Composable
-private fun ArticleInfoCard(message: IncomingMessage, missing: String) {
-    BeaconCard(
-        Modifier.fillMaxWidth().testTag("message-detail-raw-content"),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
-        Column(
-            Modifier.padding(BeaconUiMetrics.CardInset),
-            verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.SectionGap),
-        ) {
-            if (message.group.isNotBlank()) MessageFact(stringResource(R.string.detail_group), message.group)
-            SettingsFieldGroup(
-                {
-                    MessageFact(stringResource(R.string.ui_v2_priority), message.priority.toString())
-                },
-                {
-                    MessageFact(stringResource(R.string.ui_v2_read_state),
-                        stringResource(if (message.isRead) R.string.msg_read_label else R.string.msg_unread_label))
-                },
-                {
-                    MessageFact(stringResource(R.string.ui_v2_expiry), detailTime(message.expiresAtMs, missing))
-                },
-                {
-                    MessageFact(
-                        stringResource(R.string.msg_detail_reminder_state_label),
-                        stringResource(
-                            if (message.reminderPending) R.string.msg_detail_reminder_pending
-                            else R.string.msg_detail_reminder_none
-                        ),
-                    )
-                },
-                {
-                    MessageFact(
-                        stringResource(R.string.msg_detail_sent_time_label),
-                        detailTime(message.createdAtMs, missing),
-                    )
-                },
-                {
-                    MessageFact(
-                        stringResource(R.string.msg_detail_received_time_label),
-                        detailTime(message.receivedAtMs, missing),
-                    )
-                },
-            )
-            SelectionContainer {
-                Column(verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
-                    CopyField("消息 ID", message.id)
-                    CopyField("服务器标识", message.server)
-                }
-            }
-            SettingsHint(stringResource(R.string.msg_detail_reminder_hint))
-            SettingsHint(stringResource(R.string.msg_detail_timezone_hint))
-        }
+private fun ArticleInfo(message: IncomingMessage, missing: String) {
+    Column(Modifier.fillMaxWidth().testTag("message-detail-raw-content")) {
+        if (message.group.isNotBlank()) MessageFact(stringResource(R.string.detail_group), message.group)
+        MessageFact(stringResource(R.string.ui_v2_priority), message.priority.toString())
+        MessageFact(stringResource(R.string.ui_v2_read_state),
+            stringResource(if (message.isRead) R.string.msg_read_label else R.string.msg_unread_label))
+        MessageFact(stringResource(R.string.msg_detail_reminder_state_label),
+            stringResource(if (message.reminderPending) R.string.msg_detail_reminder_pending
+                else R.string.msg_detail_reminder_none))
+
+        Spacer(Modifier.height(BeaconUiMetrics.Gap8))
+        MessageFact(stringResource(R.string.msg_detail_sent_time_label), detailTime(message.createdAtMs, missing))
+        MessageFact(stringResource(R.string.msg_detail_received_time_label), detailTime(message.receivedAtMs, missing))
+        MessageFact(stringResource(R.string.ui_v2_expiry), detailTime(message.expiresAtMs, missing))
+
+        Spacer(Modifier.height(BeaconUiMetrics.Gap8))
+        CopyField("消息 ID", message.id)
+        CopyField("服务器标识", message.server)
+        Spacer(Modifier.height(BeaconUiMetrics.Gap8))
+        SettingsHint(stringResource(R.string.msg_detail_reminder_hint))
+        SettingsHint(stringResource(R.string.msg_detail_timezone_hint))
     }
 }
 

@@ -94,7 +94,7 @@ class ListPresentationTest {
             rule.onNodeWithText(title).performClick()
             rule.runOnIdle{assertEquals(1,opened)}
             if(kind in 1..2) {
-                rule.onAllNodesWithContentDescription(rule.activity.getString(R.string.admin_more_actions)).onFirst().performClick()
+                rule.onNodeWithText(title).performTouchInput { longClick() }
                 rule.runOnIdle{assertEquals("Menu must not also open the card",1,opened)}
                 rule.onNodeWithText(rule.activity.getString(R.string.settings_view_details)).performClick()
                 rule.runOnIdle{assertEquals(2,opened)}
