@@ -18,9 +18,8 @@ import androidx.compose.ui.unit.sp
  */
 object BeaconUiMetrics {
     val PageInset = 16.dp
-    val NewMessagesMinHeight = 56.dp
-    val FloatingActionElevation = 6.dp
-    val FloatingActionHorizontalInset = 24.dp
+    val FilterPillHeight = 36.dp
+    val FilterMenuWidth = 248.dp
     val PageTopInset = 12.dp
     val PageBottomInset = 24.dp
     val CardInset = 16.dp
@@ -30,7 +29,7 @@ object BeaconUiMetrics {
     val NavigationMinHeight = 76.dp
     val NavigationVerticalInset = 12.dp
     val ReceiveModeMinHeight = 84.dp
-    val GlassHeaderControlSize = 48.dp
+    val GlassHeaderControlSize get() = top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults.ButtonSize
     val FieldMinHeight = 61.6.dp
     val FieldVerticalInset = 13.2.dp
 

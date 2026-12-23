@@ -437,6 +437,7 @@ class RuntimeProbeService : Service() {
                             MUTATE,
                             UNDO_DELETE,
                             GET_CONNECTION,
+                            io.github.beacon.app.ipc.RuntimeProtocol.CONNECTION_SUMMARY,
                             io.github.beacon.app.ipc.RuntimeProtocol.CHECK_SERVER,
                             io.github.beacon.app.ipc.RuntimeProtocol.BIND_DEVICE,
                             io.github.beacon.app.ipc.RuntimeProtocol.COPY_PUSH_KEY,

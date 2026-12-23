@@ -69,6 +69,7 @@ fun BeaconAlertDialog(
     } else
         androidx.compose.material3.AlertDialog(
             onDismissRequest,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             confirmButton = actions,
             title = title,
             text = {
@@ -155,7 +156,8 @@ fun BeaconDropdownMenu(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (!miuix()) {
-        androidx.compose.material3.DropdownMenu(expanded, onDismissRequest, content = content)
+        androidx.compose.material3.DropdownMenu(expanded, onDismissRequest,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer, content = content)
         return
     }
     if (glassEnabled()) {

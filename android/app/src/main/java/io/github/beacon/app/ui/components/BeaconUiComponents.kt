@@ -294,7 +294,10 @@ fun SettingsGroup(title: String, action: (@Composable () -> Unit)? = null, conte
             action()
         }
         if (!miuix()) {
-            Column(Modifier.fillMaxWidth(), content = content)
+            Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceBright) {
+                Column(Modifier.fillMaxWidth(), content = content)
+            }
             return@Column
         }
         BeaconCard(
@@ -356,13 +359,18 @@ fun SettingsRow(
     danger: Boolean = false,
     external: Boolean = false,
     compact: Boolean = false,
+    valueText: String? = null,
 ) {
+    val trailingValue: (@Composable RowScope.() -> Unit)? = valueText?.takeIf { it.isNotBlank() }?.let { text ->
+        { BeaconText(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
     if (miuix() && !command && !selection && !external && expanded == null) {
         top.yukonga.miuix.kmp.preference.ArrowPreference(
             title = title, summary = subtitle.takeIf { it.isNotBlank() },
             enabled = enabled, onClick = onClick,
             modifier = Modifier.heightIn(min = if (compact && subtitle.isBlank()) BeaconUiMetrics.ControlMinHeight else BeaconUiMetrics.NavigationMinHeight),
             startAction = { BadgedIcon(icon, iconTint, badge, Modifier.padding(end = BeaconUiMetrics.Gap16)) },
+            endActions = trailingValue ?: {},
             insideMargin = PaddingValues(horizontal = BeaconUiMetrics.CardInset,
                 vertical = if (compact && subtitle.isBlank()) BeaconUiMetrics.Gap8 else BeaconUiMetrics.NavigationVerticalInset),
         )
@@ -375,7 +383,13 @@ fun SettingsRow(
                 { BeaconText(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             },
             leadingContent = { BadgedIcon(icon, iconTint, badge) },
-            trailingContent = { Icon(BeaconIcons.Arrow, null) },
+            trailingContent = {
+                Row(verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
+                    trailingValue?.invoke(this)
+                    Icon(BeaconIcons.Arrow, null)
+                }
+            },
             modifier = Modifier.heightIn(min = if (compact && subtitle.isBlank()) BeaconUiMetrics.ControlMinHeight else BeaconUiMetrics.NavigationMinHeight).clip(preferenceRowShape()).clickable(enabled = enabled, onClick = onClick).alpha(if (enabled) 1f else .38f),
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         )
@@ -637,19 +651,17 @@ internal fun MessageFilterTag(
     onClick: (() -> Unit)? = null,
 ) {
     val colors = beaconTagColors(tone)
-    // Real backdrop sampling inside the scrolling layer recursed in hwui (native stack overflow),
-    // so labels keep the frosted look with a translucent surface instead of a per-row shader pass.
-    val frosted = glassEnabled()
+    // Use MIUIX's static card fill here. Sampling the parent list would draw the tag into itself.
+    val fill = when {
+        glassEnabled() -> top.yukonga.miuix.kmp.glass.GlassCardDefaults.color()
+        compact -> colors.container.copy(alpha = .62f)
+        else -> colors.container
+    }
     Box(
         modifier
             .semantics { if (compact) contentDescription = label }
             .clip(RoundedCornerShape(BeaconUiMetrics.BadgeRadius))
-            .then(
-                if (frosted) Modifier
-                    .background(colors.container.copy(alpha = if (compact) .35f else .55f))
-                    .border(1.dp, colors.outline.copy(alpha = .25f), RoundedCornerShape(BeaconUiMetrics.BadgeRadius))
-                else Modifier.background(if (compact) colors.container.copy(alpha = .62f) else colors.container)
-            )
+            .background(fill)
             .then(
                 if (!outlined) Modifier
                 else Modifier.border(

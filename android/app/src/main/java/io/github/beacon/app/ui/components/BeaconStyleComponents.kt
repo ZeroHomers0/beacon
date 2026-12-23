@@ -178,9 +178,19 @@ fun BeaconIconButton(
     content: @Composable () -> Unit,
 ) {
     val compact = LocalCompactActions.current
-    val actionModifier = if (compact) modifier.size(BeaconUiMetrics.GlassHeaderControlSize) else modifier
+    val actionModifier = if (compact) modifier.size(BeaconUiMetrics.ControlMinHeight) else modifier
     if (miuix()) {
-        if (compact) {
+        if (LocalGlassHeader.current) {
+            if (enabled) {
+                top.yukonga.miuix.kmp.glass.GlassIconButton(
+                    onClick = onClick, modifier = modifier, content = content,
+                )
+            } else {
+                Box(modifier.size(top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults.ButtonSize)
+                    .headerGlassSurface().semantics(mergeDescendants = true) { disabled() },
+                    contentAlignment = Alignment.Center) { content() }
+            }
+        } else if (compact) {
             // Inside a glass control group the circular MIUIX ripple reads as a grey disc that does
             // not match the pill, so the compact variant presses with the glass scale only.
             val interactions = remember { MutableInteractionSource() }
@@ -217,7 +227,7 @@ fun BeaconCard(
     modifier: Modifier = Modifier,
     shape: Shape = androidx.compose.foundation.shape.RoundedCornerShape(BeaconUiMetrics.CardRadius),
     colors: androidx.compose.material3.CardColors =
-        androidx.compose.material3.CardDefaults.cardColors(),
+        androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (miuix())
@@ -240,7 +250,7 @@ fun BeaconCard(
     enabled: Boolean = true,
     shape: Shape = androidx.compose.foundation.shape.RoundedCornerShape(BeaconUiMetrics.CardRadius),
     colors: androidx.compose.material3.CardColors =
-        androidx.compose.material3.CardDefaults.cardColors(),
+        androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (miuix()) {

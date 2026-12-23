@@ -142,10 +142,11 @@ BeaconMessageTransition(
                         bottom = pageInsets.calculateBottomPadding(),
                     ) else Modifier.fillMaxSize().padding(pageInsets)
                     io.github.beacon.app.feature.messages.StatesPage(
-                        contentModifier,
+                        contentModifier.nestedScroll(pageBarBehaviors.getValue(2).connection(ui.uiStyle)),
                         busy = runtimeState.messageBusy || runtimeState.transportBusy,
                         connected = runtimeState.runtimeConnected, showHidden = ui.statesShowHidden, search = ui.statesSearch,
                         onClearSearch = { ui.statesSearch = "" },
+                        onClearHidden = { ui.statesShowHidden = false },
                         topInset = if (glass) pageInsets.calculateTopPadding() else 0.dp,
                         onRefresh = { actions.transport() }, scroll = statesScroll)
                 }
@@ -167,7 +168,8 @@ BeaconMessageTransition(
                         ui.selectionMode,
                         ui.selectedKeys,
                         ui.selectionHint,
-                        scrollModifier = Modifier,
+                        scrollModifier = if (ui.selectionMode) Modifier else Modifier.nestedScroll(
+                            pageBarBehaviors.getValue(0).connection(ui.uiStyle)),
                         topInset = if (underTopBar) pageInsets.calculateTopPadding() else 0.dp,
                         onSearch = { ui.search = it },
                         onApplyFilter = { text, filter ->
@@ -232,8 +234,7 @@ BeaconMessageTransition(
                             top=routeInsets.calculateTopPadding()+BeaconUiMetrics.PageTopInset,
                             bottom=BeaconUiMetrics.PageBottomInset + clearance) else PaddingValues(
                                 start=edge, end=edge, top=BeaconUiMetrics.PageTopInset, bottom=BeaconUiMetrics.PageBottomInset + clearance)
-                        val settingsModifier = if (displayedSettingsScreen == SettingsScreen.HOME) routeModifier
-                            else routeModifier.nestedScroll(settingsBarBehaviors.getValue(displayedSettingsScreen).connection(ui.uiStyle))
+                        val settingsModifier = routeModifier.nestedScroll(settingsBarBehaviors.getValue(displayedSettingsScreen).connection(ui.uiStyle))
                         BeaconSettingsPageFrame(displayedSettingsScreen, settingsModifier, routePadding) { pageModifier, pagePadding ->
                         SettingsPage(
                             displayedSettingsScreen,

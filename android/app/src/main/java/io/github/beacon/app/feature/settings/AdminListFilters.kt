@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import io.github.beacon.app.R
+import io.github.beacon.app.ui.icons.BeaconIcons
 import io.github.beacon.app.ui.components.*
 
 internal fun adminListMatches(query: String, status: Int, revoked: Boolean, vararg values: String): Boolean {
@@ -37,12 +38,16 @@ internal fun AdminApplicationDeviceFilterAction(filters: AdminListFilterState,
         BeaconActionIcon(io.github.beacon.app.ui.icons.BeaconIcons.Filter,
             stringResource(R.string.admin_filter_title), enabled, showBadge = filters.applicationDevice.isNotBlank()) { filters.open = true }
         BeaconDropdownMenu(filters.open, { filters.open = false }) {
-            (listOf("" to stringResource(R.string.settings_all_devices)) + devices.map { it.id to it.name.ifBlank { it.id } })
-                .forEach { (id, name) ->
-                    BeaconDropdownMenuItem({ BeaconSelectableRow(name, filters.applicationDevice == id) }) {
-                        filters.applicationDevice = id; filters.open = false
+            FilterOptions {
+                FilterHeading("所属设备")
+                val options = listOf("" to stringResource(R.string.settings_all_devices)) + devices.map { it.id to it.name.ifBlank { it.id } }
+                options.forEach { (id, name) ->
+                    FilterChoice(name, filters.applicationDevice == id) {
+                        filters.applicationDevice = id
+                        filters.open = false
                     }
                 }
+            }
         }
     }
 }
@@ -77,22 +82,65 @@ internal fun priorityShortLabel(value: Int): Int = when {
     else -> R.string.settings_priority_important
 }
 
+internal fun topicStatusOptions(catalog: Boolean) = buildMap {
+    put("all", "全部状态")
+    if (catalog) put("waiting", "等待数据")
+    put("active", "数据有效")
+    put("stale", "数据较旧")
+    put("expired", "已过期")
+    if (!catalog) put("deleted", "已清空")
+}
+
+internal fun AdminListFilterState.topicFilters(state: AdminUiState): List<ActiveFilter> = buildList {
+    if (topicStatus != "all") add(ActiveFilter(topicStatusOptions(state.topicCatalog)[topicStatus] ?: topicStatus) {
+        topicStatus = "all"
+        topicOffset = 0
+    })
+    if (topicDevice.isNotEmpty()) {
+        val name = state.devices.find { it.id == topicDevice }?.name.orEmpty().ifBlank { topicDevice.take(12) }
+        add(ActiveFilter("设备 · $name") { topicDevice = ""; topicOffset = 0 })
+    }
+    if (topicApplication != "*") {
+        val name = if (topicApplication.isEmpty()) "未关联应用" else state.applications
+            .find { it.id == topicApplication }?.name.orEmpty().ifBlank { topicApplication.take(12) }
+        add(ActiveFilter("应用 · $name") { topicApplication = "*"; topicOffset = 0 })
+    }
+}
+
 @Composable
-internal fun AdminTopicFilterAction(filters:AdminListFilterState,devices:List<AdminDevice>,applications:List<AdminApplication>,enabled:Boolean){
-    Box{
-        BeaconActionIcon(io.github.beacon.app.ui.icons.BeaconIcons.Filter,"筛选数据主题",enabled,
-            showBadge=filters.topicStatus!="all"||filters.topicDevice.isNotBlank()||filters.topicApplication!="*"){filters.topicOpen=true}
-        BeaconDropdownMenu(filters.topicOpen,{filters.topicOpen=false}){
-            listOf("all" to "全部状态","waiting" to "等待数据","active" to "数据有效","stale" to "数据较旧","expired" to "已过期").forEach{(id,label)->
-                BeaconDropdownMenuItem({BeaconSelectableRow(label,filters.topicStatus==id)}){filters.topicStatus=id;filters.topicOffset=0;filters.topicOpen=false}
-            }
-            androidx.compose.material3.HorizontalDivider();SettingsLabel("设备")
-            (listOf("" to "全部设备")+devices.map{it.id to it.name.ifBlank{it.id}}).forEach{(id,label)->
-                BeaconDropdownMenuItem({BeaconSelectableRow(label,filters.topicDevice==id)}){filters.topicDevice=id;filters.topicApplication="*";filters.topicOffset=0;filters.topicOpen=false}
-            }
-            androidx.compose.material3.HorizontalDivider();SettingsLabel("发送应用")
-            (listOf("*" to "全部应用","" to "未关联应用")+applications.filter{filters.topicDevice.isBlank()||it.deviceId==filters.topicDevice}.map{it.id to it.name.ifBlank{it.id}}).forEach{(id,label)->
-                BeaconDropdownMenuItem({BeaconSelectableRow(label,filters.topicApplication==id)}){filters.topicApplication=id;filters.topicOffset=0;filters.topicOpen=false}
+internal fun AdminTopicFilterAction(
+    filters: AdminListFilterState, devices: List<AdminDevice>, applications: List<AdminApplication>,
+    enabled: Boolean, catalog: Boolean,
+) {
+    fun finish() {
+        filters.topicOffset = 0
+        filters.topicOpen = false
+    }
+    Box {
+        BeaconActionIcon(BeaconIcons.Filter, "筛选数据主题", enabled,
+            showBadge = filters.topicStatus != "all" || filters.topicDevice.isNotBlank() || filters.topicApplication != "*") {
+            filters.topicOpen = true
+        }
+        BeaconDropdownMenu(filters.topicOpen, { filters.topicOpen = false }) {
+            FilterOptions {
+                FilterHeading("数据状态")
+                topicStatusOptions(catalog).forEach { (id, label) ->
+                    FilterChoice(label, filters.topicStatus == id) { filters.topicStatus = id; finish() }
+                }
+                FilterHeading("所属设备")
+                (listOf("" to "全部设备") + devices.map { it.id to it.name.ifBlank { it.id } }).forEach { (id, label) ->
+                    FilterChoice(label, filters.topicDevice == id) {
+                        if (filters.topicDevice != id) filters.topicApplication = "*"
+                        filters.topicDevice = id
+                        finish()
+                    }
+                }
+                FilterHeading("发送应用")
+                val apps = applications.filter { filters.topicDevice.isBlank() || it.deviceId == filters.topicDevice }
+                (listOf("*" to "全部应用", "" to "未关联应用") + apps.map { it.id to it.name.ifBlank { it.id } })
+                    .forEach { (id, label) ->
+                        FilterChoice(label, filters.topicApplication == id) { filters.topicApplication = id; finish() }
+                    }
             }
         }
     }
@@ -100,9 +148,10 @@ internal fun AdminTopicFilterAction(filters:AdminListFilterState,devices:List<Ad
 
 @Composable
 internal fun AdminOverviewActions(state: AdminUiState, model: ServerAdminViewModel) {
-    BeaconRefreshAction(stringResource(R.string.admin_refresh), state.loggedIn && !state.busy,
+    if (!state.loggedIn) return
+    BeaconRefreshAction(stringResource(R.string.admin_refresh), !state.busy,
         state.busy, onClick = model::refresh)
-    if (state.loggedIn) BeaconActionIcon(io.github.beacon.app.ui.icons.BeaconIcons.Logout,
+    BeaconActionIcon(io.github.beacon.app.ui.icons.BeaconIcons.Logout,
         stringResource(R.string.admin_logout), !state.busy, onClick = model::requestLogout)
 }
 

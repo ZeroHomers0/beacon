@@ -94,7 +94,8 @@ class ServerAdminViewModel(private val createClient: (String, String) -> ServerA
     ViewModel() {
     constructor() : this({ endpoint, token -> ServerAdminClient(endpoint, token) })
 
-    internal val listFilters = AdminListFilterState()
+    internal var listFilters = AdminListFilterState()
+        private set
     private val mutable = MutableStateFlow(AdminUiState(restoring = true))
     val state = mutable.asStateFlow()
     private val mutableCreating = MutableStateFlow(false)
@@ -191,6 +192,7 @@ class ServerAdminViewModel(private val createClient: (String, String) -> ServerA
         job?.cancel()
         restoreJob?.cancel()
         session = null
+        listFilters = AdminListFilterState()
         overviewRequested = false
         mutable.value = AdminUiState(busy = true)
         val captured = generation

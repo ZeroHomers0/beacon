@@ -14,5 +14,4 @@
     <string name="admin_app_token_revoked">令牌已撤销</string>
     <string name="admin_app_token_active">令牌有效</string>
     <string name="settings_real_test_hint">会向所选设备发送真实消息，不代表已收到通知。</string>
-    <string name="admin_topics_description">管理数据主题</string>
 </resources>

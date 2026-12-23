@@ -66,6 +66,7 @@ internal fun AdminListCard(
     details: String = subtitle,
     onDetails: (() -> Unit)? = null,
     metadata: String = "",
+    identifiers: List<Pair<String, String>> = emptyList(),
 ) {
     var showingDetails by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
@@ -73,12 +74,18 @@ internal fun AdminListCard(
         onDismissRequest = { showingDetails = false },
         title = { BeaconText(title) },
         text = {
-            androidx.compose.foundation.text.selection.SelectionContainer {
-                Column(verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap12)) {
-                    BeaconText(details)
-                    BeaconText(status)
-                    if (priority != null) BeaconText(stringResource(priorityShortLabel(priority)))
+            Column(verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
+                if (identifiers.isEmpty()) {
+                    androidx.compose.foundation.text.selection.SelectionContainer { BeaconText(details) }
+                } else {
+                    if (subtitle.isNotBlank()) BeaconText(subtitle)
+                    SettingsHint("长按标识可复制")
+                    identifiers.forEach { (name, id) ->
+                        io.github.beacon.app.feature.messages.CopyField(name, id)
+                    }
                 }
+                BeaconText(status)
+                if (priority != null) BeaconText(stringResource(priorityShortLabel(priority)))
             }
         },
         confirmButton = { BeaconButton({ showingDetails = false }) { BeaconText(stringResource(R.string.action_close)) } },
@@ -90,6 +97,7 @@ internal fun AdminListCard(
             horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap12)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap4)) {
                 BeaconText(title, Modifier.fillMaxWidth(),
+                    color = if (revoked) androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant else androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
                     style = androidx.compose.material3.MaterialTheme.typography.titleMedium.copy(
                         fontSize = BeaconListText.TitleSize, lineHeight = BeaconListText.TitleLineHeight,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),

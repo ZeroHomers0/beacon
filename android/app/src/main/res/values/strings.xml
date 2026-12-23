@@ -347,9 +347,7 @@
     <string name="admin_credentials_save_failed">已登录，但登录信息未保存，下次可能需要重新登录。</string>
     <string name="admin_credentials_clear_failed">登录信息未能清除，请重试退出登录。</string>
     <string name="admin_overview">服务器概况</string>
-    <string name="admin_stats_heading">运行统计</string>
     <string name="admin_version">服务器版本</string>
-    <string name="admin_compatibility">版本兼容</string>
     <string name="admin_compatible_short">兼容</string>
     <string name="admin_protocol_unknown_short">未知</string>
     <string name="admin_devices">设备</string>
@@ -401,7 +399,8 @@
     <string name="admin_network_failed">连接失败，请检查网络和证书。操作可能已生效，请先刷新确认。</string>
     <string name="admin_this_phone">当前手机</string>
     <string name="admin_use_binding">一键绑定当前手机</string>
-    <string name="admin_manage_section">管理工具</string>
+    <string name="admin_manage_section">管理</string>
+    <string name="admin_tools_section">工具</string>
     <string name="admin_binding_started">已生成绑定码并提交当前手机绑定，请查看绑定结果。</string>
     <string name="admin_local_binding_result">当前手机绑定结果</string>
     <string name="admin_clear_messages">清理云端消息</string>

@@ -5,8 +5,6 @@ import android.content.Context
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -66,20 +64,12 @@ internal fun BeaconGlassHost(content: @Composable () -> Unit) {
 @Composable
 internal fun Modifier.headerGlassSurface(): Modifier {
     val layer = LocalHeaderLayer.current
-    val colors = MaterialTheme.colorScheme
-    val radius = BeaconUiMetrics.GlassHeaderControlSize / 2
-    return then(
-        if (layer != null) Modifier.glass(layer, GlassShape(radius), tint = colors.surface.copy(alpha = .65f))
-        else Modifier.background(colors.surface, CircleShape)
-    ).border(1.dp, colors.outlineVariant.copy(alpha = .32f), RoundedCornerShape(radius))
-}
-
-@Composable
-internal fun GlassControlGroup(content: @Composable () -> Unit) {
-    Box {
-        Box(Modifier.matchParentSize().headerGlassSurface())
-        content()
-    }
+    val defaults = GlassTopAppBarDefaults
+    val radius = defaults.ButtonSize / 2
+    val fill = defaults.buttonFill()
+    return if (layer != null) glass(layer, GlassShape(radius), tint = fill,
+        material = defaults.buttonMaterial(), stroke = defaults.buttonStroke())
+        else background(fill, CircleShape)
 }
 
 @Composable

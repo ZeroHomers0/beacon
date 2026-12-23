@@ -96,6 +96,7 @@ internal fun RuntimeRepository.performClearConnection(onCleared: () -> Unit) {
                 it.copy(
                     transportBusy = false,
                     configuredEndpoint = "",
+                    connectionSummary = io.github.beacon.app.domain.model.ConnectionSummary(),
                     connectionSummaryLoaded = true,
                     pollingState = polling,
                     serverChecking = false,
@@ -318,10 +319,10 @@ internal fun RuntimeRepository.requestServerCheck() {
 internal fun RuntimeRepository.performRefreshConnectionSummary() {
     if (!state.value.runtimeConnected) return
     connection.execute(
-        { RuntimeControlClient(it).address() },
-        { address ->
+        { RuntimeControlClient(it).connectionSummary() },
+        { summary ->
             mutableState.update {
-                it.copy(configuredEndpoint = address, connectionSummaryLoaded = true)
+                it.copy(configuredEndpoint = summary.endpoint, connectionSummary = summary, connectionSummaryLoaded = true)
             }
             pendingServerCheck?.let { startServerCheck(manual = it) }
         },
@@ -445,6 +446,7 @@ internal fun RuntimeRepository.updateConnection(
                 mutableState.update {
                     it.copy(
                         configuredEndpoint = newEndpoint ?: it.configuredEndpoint,
+                        connectionSummary = io.github.beacon.app.domain.model.ConnectionSummary(),
                         connectionSummaryLoaded = true,
                         serverReachable = null,
                         serverCheckedAtMs = 0,

@@ -30,8 +30,12 @@ class AdminSettingsLayoutTest {
         val detail = "device-" + "1234567890abcdef".repeat(8)
         for (mode in listOf(BeaconThemeMode.LIGHT, BeaconThemeMode.DARK)) for (scale in listOf(1f, 2f)) {
             val failed = mutableStateOf(false)
+            var cardColor = 0
+            var successColor = 0
             rule.runOnUiThread { rule.activity.setContent {
                 BeaconTheme(style, mode) {
+                    cardColor = MaterialTheme.colorScheme.surfaceContainerLow.toArgb()
+                    successColor = io.github.beacon.app.ui.theme.beaconSuccessColor().toArgb()
                     CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale)) {
                         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                             Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
@@ -60,10 +64,8 @@ class AdminSettingsLayoutTest {
             val statusBitmap = rule.onNodeWithTag("overview").captureToImage().asAndroidBitmap()
             val pixels = IntArray(statusBitmap.width * statusBitmap.height)
             statusBitmap.getPixels(pixels, 0, statusBitmap.width, 0, 0, statusBitmap.width, statusBitmap.height)
-            assertTrue("Healthy card uses the reference background in both themes",
-                pixels.count { it == (if(mode==BeaconThemeMode.DARK) 0xFF193927.toInt() else BeaconHealthyCardBackground.toArgb()) } > 1000)
-            assertTrue("Circle and check use the reference green without alpha blending",
-                pixels.count { it == BeaconHealthyCardMark.toArgb() } > 100)
+            assertTrue("Healthy overview keeps the theme card", pixels.count { it == cardColor } > 1000)
+            assertTrue("Health is indicated by the icon and title", pixels.count { it == successColor } > 100)
             val name = "ADMIN_${style}_${mode}_${scale}"
             val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
             val file = java.io.File(rule.activity.getExternalFilesDir("ui-qa"), "$name.png")

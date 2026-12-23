@@ -4,7 +4,7 @@ import io.github.beacon.app.domain.model.DataStatus
 import io.github.beacon.app.domain.policy.MessageMarkdown
 import org.json.JSONObject
 
-internal data class TopicListPreview(val summary: String, val progress: Float? = null, val numeric: Boolean = false)
+internal data class TopicListPreview(val summary: String, val progress: Float? = null, val metricValue: String? = null, val metricLabel: String = "")
 
 /** Show a real numeric block when present; missing/invalid data must never become zero. */
 internal fun topicListPreview(row: JSONObject, status: DataStatus): TopicListPreview {
@@ -14,13 +14,15 @@ internal fun topicListPreview(row: JSONObject, status: DataStatus): TopicListPre
         .firstOrNull { it.optString("kind") in listOf("metric", "progress") && !it.optBoolean("indeterminate") && it.optDouble("value").isFinite() }
     if (block != null) {
         val value = block.optDouble("value")
-        val number = java.math.BigDecimal.valueOf(value).stripTrailingZeros().toString()
+        val number = java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
         val min = block.optDouble("min", 0.0)
         val max = block.optDouble("max")
         val progress = if (min.isFinite() && max.isFinite() && max > min)
             ((value - min) / (max - min)).toFloat().coerceIn(0f, 1f) else null
-        return TopicListPreview(listOf(block.optString("label"), number + block.optString("unit"))
-            .filter { it.isNotBlank() }.joinToString(" · "), progress, true)
+        val label = block.optString("label")
+        val displayValue = number + block.optString("unit")
+        return TopicListPreview(listOf(label, displayValue).filter { it.isNotBlank() }.joinToString(" · "),
+            progress, displayValue, label)
     }
     if (blocks != null) for (i in 0 until blocks.length()) {
         val item = blocks.optJSONObject(i) ?: continue

@@ -164,6 +164,15 @@ class TransportSecretStore(
         return device
     }
 
+    internal fun connectionSummary(): io.github.beacon.app.domain.model.ConnectionSummary {
+        if (!isConfigured()) return io.github.beacon.app.domain.model.ConnectionSummary()
+        val body = unseal()
+        val settings = TransportSettings(body.getString("endpoint"), body.getString("token"))
+        settings.validate(BuildConfig.DEBUG)
+        return io.github.beacon.app.domain.model.ConnectionSummary(
+            settings.endpoint, body.optString("server_id"), body.optString("device_id"))
+    }
+
     fun load(): TransportSettings {
         val body = unseal()
         return TransportSettings(body.getString("endpoint"), body.getString("token")).also {

@@ -20,12 +20,9 @@ import io.github.beacon.app.domain.model.BeaconUiStyle
 @Composable
 internal fun BeaconToolbarActions(actions: @Composable RowScope.() -> Unit) {
     if (LocalGlassHeader.current) {
-        Box(Modifier.padding(end = BeaconUiMetrics.Gap4)) {
-            GlassControlGroup {
-                CompositionLocalProvider(LocalCompactActions provides true) {
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, content = actions)
-                }
-            }
+        CompositionLocalProvider(LocalCompactActions provides true) {
+            Row(horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, content = actions)
         }
         return
     }
@@ -74,13 +71,13 @@ fun BeaconTopBar(
     val groupedActions: @Composable RowScope.() -> Unit = { BeaconToolbarActions(actions) }
     val layer = LocalHeaderLayer.current
     if (LocalGlassHeader.current) {
+        val surface = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surface
         top.yukonga.miuix.kmp.glass.GlassTopAppBar(
+            bandBrush = remember(surface) { top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults.bandBrush(surface) },
             title = title, expandable = !compact, progressiveBlur = layer != null, backdrop = layer,
             scrollBehavior = if (compact) null else behavior.miuix,
             navigationIcon = {
-                if (prioritizeTitle) navigationIcon() else GlassControlGroup {
-                    CompositionLocalProvider(LocalCompactActions provides true, content = navigationIcon)
-                }
+                CompositionLocalProvider(LocalCompactActions provides true, content = navigationIcon)
             }, actions = groupedActions,
         )
     } else if (miuix()) {

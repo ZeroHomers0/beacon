@@ -324,22 +324,6 @@ fun DiagnosticRow(label: String, value: String) {
     }
 }
 
-/** Statistics always use separate cells against the page background, without a nested card. */
-@Composable
-fun SettingsMetricSection(
-    title: String,
-    action: (@Composable () -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            SettingsLabel(title, Modifier.weight(1f))
-            action?.invoke()
-        }
-        content()
-    }
-}
-
 /** Compact numeric facts, preserving readable values at large font sizes. */
 @Composable
 fun SettingsMetricGrid(
@@ -374,15 +358,6 @@ fun SettingsMetricGrid(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 BeaconFittedText(
-                                    label,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    style =
-                                        MaterialTheme.typography.labelMedium.copy(
-                                            textAlign = TextAlign.Center
-                                        ),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                BeaconFittedText(
                                     value,
                                     modifier = Modifier.fillMaxWidth(),
                                     style =
@@ -391,6 +366,15 @@ fun SettingsMetricGrid(
                                             textAlign = TextAlign.Center
                                         ),
                                     color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                BeaconFittedText(
+                                    label,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    style =
+                                        MaterialTheme.typography.labelMedium.copy(
+                                            textAlign = TextAlign.Center
+                                        ),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         }

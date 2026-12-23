@@ -1,5 +1,8 @@
 package io.github.beacon.app.domain.model
 
+/** Public binding identifiers only. Manual token configurations have no local device identity. */
+data class ConnectionSummary(val endpoint: String = "", val serverId: String = "", val deviceId: String = "")
+
 data class RuntimeState(
     val configuredEndpoint: String = "",
     val serverChecking: Boolean = false,
@@ -34,6 +37,7 @@ data class RuntimeState(
     val cleanupPreview: CleanupPreview? = null,
     val cleanupPreviewFresh: Boolean = false,
     val cleanupPolicy: CleanupPolicy? = null,
+    val connectionSummary: ConnectionSummary = ConnectionSummary(),
 ) {
     val messageBusy: Boolean
         get() = dataBusy || transportBusy

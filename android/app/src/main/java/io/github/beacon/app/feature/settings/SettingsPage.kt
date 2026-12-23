@@ -159,6 +159,7 @@ fun SettingsPage(
             modifier,
             padding,
             screen = screen,
+            binding = runtimeState.connectionSummary.takeIf { runtimeState.connectionSummaryLoaded && it.endpoint == runtimeState.configuredEndpoint },
             onNavigate = onNavigate,
             onUseBinding = { endpoint, code, name ->
                 val current = actions.state.value
@@ -274,9 +275,14 @@ fun SettingsPage(
                         val last = if (polling.lastSuccessMs > 0)
                             " · 上次同步 " + io.github.beacon.app.domain.policy.DisplayTime.compact(polling.lastSuccessMs) else ""
                         SettingsRow(summary, stringResource(receiveModeTitle(receivePlan.mode)) + last,
-                            if (issue) BeaconIcons.Warning else BeaconIcons.Sync) {
-                            onNavigate(if (issue) SettingsScreen.CONNECTION else SettingsScreen.RECEPTION)
-                        }
+                            if (issue) BeaconIcons.Warning else BeaconIcons.Sync,
+                            iconTint = when {
+                                issue -> androidx.compose.material3.MaterialTheme.colorScheme.error
+                                polling.config.enabled && runtimeState.serverReachable == true -> io.github.beacon.app.ui.theme.beaconSuccessColor()
+                                else -> androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            onClick = { onNavigate(if (issue) SettingsScreen.CONNECTION else SettingsScreen.RECEPTION) })
+
                     }
                 }
                 item {

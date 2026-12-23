@@ -353,18 +353,18 @@ internal fun RuntimeProbeService.handleCredentialCommands(code: Int, data: Parce
         requireNotNull(reply).apply { writeNoException(); writeString(message) }
         return true
     }
-    if (code == GET_CONNECTION) {
+    if (code == GET_CONNECTION || code == io.github.beacon.app.ipc.RuntimeProtocol.CONNECTION_SUMMARY) {
         if (data.dataAvail() != 0) throw SecurityException("Unexpected payload")
-        val address =
-            worker
-                .submit<String> {
-                    val secret = TransportSecretStore(this@handleCredentialCommands)
-                    if (secret.isConfigured()) secret.load().endpoint else ""
-                }
-                .get(5, java.util.concurrent.TimeUnit.SECONDS)
+        val summary = worker.submit<io.github.beacon.app.domain.model.ConnectionSummary> {
+            TransportSecretStore(this@handleCredentialCommands).connectionSummary()
+        }.get(5, java.util.concurrent.TimeUnit.SECONDS)
         requireNotNull(reply).apply {
             writeNoException()
-            writeString(address)
+            writeString(summary.endpoint)
+            if (code != GET_CONNECTION) {
+                writeString(summary.serverId)
+                writeString(summary.deviceId)
+            }
         }
         return true
     }

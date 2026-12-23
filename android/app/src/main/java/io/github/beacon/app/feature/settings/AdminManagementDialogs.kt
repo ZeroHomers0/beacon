@@ -161,21 +161,34 @@ internal fun AdminField(
     label: Int,
     enabled: Boolean,
     password: Boolean = false,
+    onHelp: (() -> Unit)? = null,
     singleLine: Boolean = true,
     keyboard: KeyboardType = KeyboardType.Text,
 ) {
     val text = stringResource(label)
+    var reveal by remember { mutableStateOf(false) }
+    LaunchedEffect(value.isEmpty()) { if (value.isEmpty()) reveal = false }
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     BeaconTextField(
         value,
         change,
         Modifier.fillMaxWidth(),
-        label = { BeaconText(text) },
+        label = {
+            if (!password) BeaconText(text) else Row(Modifier.fillMaxWidth(),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                BeaconText(text, Modifier.weight(1f))
+                if (onHelp != null) BeaconActionIcon(BeaconIcons.Info,
+                    stringResource(R.string.settings_admin_token_location), onClick = onHelp)
+                BeaconTextButton(onClick = { reveal = !reveal }, enabled = enabled && value.isNotEmpty()) {
+                    BeaconText(if (reveal) "隐藏" else "显示")
+                }
+            }
+        },
         labelText = text,
         singleLine = singleLine,
         enabled = enabled,
         visualTransformation =
-            if (password) PasswordVisualTransformation()
+            if (password && !reveal) PasswordVisualTransformation()
             else androidx.compose.ui.text.input.VisualTransformation.None,
         keyboardOptions =
             KeyboardOptions(

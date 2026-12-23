@@ -9,6 +9,11 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -124,14 +129,17 @@ internal fun isJsonDocument(body: String): Boolean {
 }
 
 
+private fun Modifier.copyOnHold(label: String, copy: () -> Unit): Modifier =
+    pointerInput(copy) { detectTapGestures(onLongPress = { copy() }) }
+        .semantics(mergeDescendants = true) { onLongClick("复制$label") { copy(); true } }
+
 @Composable
 internal fun CopyField(label: String, value: String, modifier: Modifier = Modifier, showLabel: Boolean = true) {
     val context = LocalContext.current
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        BeaconText(if (showLabel) "$label：$value" else value, Modifier.weight(1f),
-            style = MaterialTheme.typography.bodySmall)
-        BeaconCopyAction { copyToClipboard(context, label, value) }
-    }
+    BeaconText(if (showLabel) "$label：$value" else value,
+        modifier.fillMaxWidth().copyOnHold(label) { copyToClipboard(context, label, value) }
+            .padding(vertical = 8.dp),
+        style = MaterialTheme.typography.bodySmall)
 }
 
 // Preserve number literals, duplicate keys and string escapes. Input has already passed JsonReader.
@@ -203,6 +211,7 @@ internal fun ArticleJson(body: String, copy: () -> Unit) {
             BeaconCopyAction(onClick = copy)
         }
         if (inspect && pretty != body) {
+            BeaconText("长按字段复制", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             JsonFields(pretty)
             return@Column
         }
@@ -264,26 +273,25 @@ private fun JsonFields(pretty: String) {
         val value = if (split >= 0) line.drop(split + 3) else line
         val end = ends[i]
         val colors = MaterialTheme.colorScheme
-        Row(Modifier.fillMaxWidth().padding(start = (depth.coerceAtMost(4) * 8).dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).then(if (end == null) Modifier else Modifier.clickable {
-                closed = if (i in closed) closed - i else closed + i
-            })) {
-                if (key.isNotBlank()) BeaconText(key, style = MaterialTheme.typography.labelMedium)
-                val label = if (end == null) value else (if (i in closed) "▸ " else "▾ ") +
-                    (if (value == "[") "数组" else "对象")
-                BeaconText(label, color = when {
-                    end != null -> colors.onSurface
-                    value.startsWith('"') -> colors.onSurfaceVariant
-                    value.toDoubleOrNull() != null -> colors.primary
-                    else -> colors.tertiary
-                }, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace))
-            }
-            BeaconCopyAction {
-                val data = if (end == null) value else value + "\n" +
-                    lines.subList(i + 1, end + 1).joinToString("\n").removeSuffix(",")
-                copyToClipboard(context, key, data)
-            }
+        val copyField: () -> Unit = {
+            val data = if (end == null) value else value + "\n" +
+                lines.subList(i + 1, end + 1).joinToString("\n").removeSuffix(",")
+            copyToClipboard(context, key, data)
+        }
+        val gesture = if (end == null) Modifier.copyOnHold(key, copyField)
+            else Modifier.combinedClickable(onLongClickLabel = "复制$key", onLongClick = copyField,
+                onClick = { closed = if (i in closed) closed - i else closed + i })
+        Column(Modifier.fillMaxWidth().padding(start = (depth.coerceAtMost(4) * 8).dp)
+            .then(gesture).padding(vertical = 8.dp)) {
+            if (key.isNotBlank()) BeaconText(key, style = MaterialTheme.typography.labelMedium)
+            val label = if (end == null) value else (if (i in closed) "▸ " else "▾ ") +
+                (if (value == "[") "数组" else "对象")
+            BeaconText(label, color = when {
+                end != null -> colors.onSurface
+                value.startsWith('"') -> colors.onSurfaceVariant
+                value.toDoubleOrNull() != null -> colors.primary
+                else -> colors.tertiary
+            }, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace))
         }
         visible++
         if (end != null && i in closed) index = end + 1

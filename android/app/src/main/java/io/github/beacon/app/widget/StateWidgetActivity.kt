@@ -1,5 +1,8 @@
 package io.github.beacon.app.widget
 
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.dp
+import io.github.beacon.app.ui.theme.LocalBeaconUiStyle
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
@@ -175,7 +178,7 @@ private fun StateWidgetEditorContent(id:Int, detail:Boolean, source:String?, ide
     val styleLabel = androidx.compose.ui.res.stringResource(io.github.beacon.app.R.string.widget_display_style)
     val bar=rememberBeaconBarBehavior()
     BeaconScaffold(glassHeader = true, topBar={
-        BeaconTopBar(if(editing)"小组件设置"else"内容详情",true,bar,
+        BeaconTopBar(if(editing)"小组件设置"else"内容详情",!editing,bar,
             navigationIcon={BeaconIconButton(onClick={back()}){Icon(BeaconIcons.Back,"返回")}},
             actions={if(editing){
                 BeaconActionIcon(BeaconIcons.Sync, "同步主题", enabled = !topicSyncing, onClick = { topicSyncKey++ })
@@ -199,18 +202,22 @@ private fun StateWidgetEditorContent(id:Int, detail:Boolean, source:String?, ide
                 else BeaconActionIcon(BeaconIcons.Info,"桌面添加说明",onClick={feedback="请长按桌面空白处，从小组件列表选择 Beacon。"})
             }})
     },bottomBar={}){padding->
-        BeaconSettingsList(scroll,Modifier.fillMaxSize().padding(padding),
-            contentPadding=PaddingValues(start=BeaconUiMetrics.PageInset,end=BeaconUiMetrics.PageInset,
-                top=BeaconUiMetrics.PageTopInset,
-                bottom=BeaconUiMetrics.PageBottomInset)) {
+        val underHeader = blurEnabled()
+        val listModifier = if (editing) Modifier.nestedScroll(bar.connection(LocalBeaconUiStyle.current)) else Modifier
+        BeaconSettingsList(scroll, listModifier.fillMaxSize()
+            .padding(top = if (underHeader) 0.dp else padding.calculateTopPadding(),
+                bottom = padding.calculateBottomPadding()),
+            contentPadding = PaddingValues(start = BeaconUiMetrics.PageInset, end = BeaconUiMetrics.PageInset,
+                top = BeaconUiMetrics.PageTopInset + if (underHeader) padding.calculateTopPadding() else 0.dp,
+                bottom = BeaconUiMetrics.PageBottomInset)) {
             if(editing){
                 if (row != null) item(key = "preview") {
                     SettingsGroup("") {
                         SettingsRow(
                             if (compactPreview) "展开桌面预览" else "收起预览",
                             if (compactPreview) error ?: format.label else "",
-                            BeaconIcons.Applications, iconTint = MaterialTheme.colorScheme.onSurface,
-                            compact = true, expanded = !compactPreview,
+                            BeaconIcons.Widget, iconTint = MaterialTheme.colorScheme.onSurface,
+                            compact = false, expanded = !compactPreview,
                             onClick = { compactPreview = !compactPreview },
                         )
                         if (!compactPreview) {
@@ -219,7 +226,7 @@ private fun StateWidgetEditorContent(id:Int, detail:Boolean, source:String?, ide
                         }
                     }
                 }
-                item(key = "topic") { SettingsGroup("") {
+                item(key = "topic") { SettingsGroup("数据来源") {
                     if(!existing)BeaconDropdownPreference("组件规格",WidgetFormat.entries.map{it.label},format.ordinal,settingsRow=true,icon=BeaconIcons.Applications){index->update{it.put("format",WidgetFormat.entries[index].name)}}
                     if(sourceIds.size>2)BeaconDropdownPreference("发送应用",sourceNames,sourceIds.indexOf(sourceFilter).coerceAtLeast(0),settingsRow=true,icon=BeaconIcons.Applications){index->sourceFilter=sourceIds[index]}
                     BeaconDropdownPreference("数据主题", choices.map { topic ->

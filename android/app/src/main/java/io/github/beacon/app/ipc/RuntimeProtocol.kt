@@ -47,6 +47,7 @@ object RuntimeProtocol {
     const val BARK_ENCRYPTION_STATUS = PING + 47
     const val SYNC_WIDGET_TOPICS = PING + 48
     const val TEMPORARY_MUTE = PING + 49
+    const val CONNECTION_SUMMARY = PING + 50
     /** One-shot status read: cached probe verdict plus live realtime liveness. */
     const val GET_STATUS = PING + 46
     const val TEST_DELIVERY = PING + 40

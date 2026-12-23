@@ -6,11 +6,7 @@ import io.github.beacon.app.domain.model.RuntimeState
 import io.github.beacon.app.ipc.RuntimeActions
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.glass.*
 import io.github.beacon.app.domain.model.MessageReadFilter
 import io.github.beacon.app.ui.icons.BeaconIcons
 
@@ -34,38 +30,22 @@ internal fun MessageFilter(
         open = false
         if (selected != filter && enabled) onChange(filter)
     }
-    val button: @Composable () -> Unit = {
+    Box {
         BeaconActionIcon(BeaconIcons.Filter, "筛选消息", enabled, scoped || selected != MessageReadFilter.ALL) { open = true }
-    }
-    val options: @Composable () -> Unit = {
-        for ((filter, label) in items) {
-            BeaconDropdownMenuItem({ BeaconSelectableRow(label, selected == filter) }) { choose(filter) }
-        }
-        if (onAdvanced != null) {
-            androidx.compose.material3.HorizontalDivider()
-            BeaconDropdownMenuItem({ BeaconText("应用、分组与时间") }) { open = false; onAdvanced() }
-        }
-    }
-    if (glassEnabled()) {
-        var anchorBounds by remember { mutableStateOf(Rect.Zero) }
-        val layer = LocalOverlayLayer.current
-        Box(Modifier.onGloballyPositioned {
-            anchorBounds = it.boundsInWindow()
-        }) { button() }
-        GlassMenuHost(open) { show ->
-            GlassDropdownPopup(show, { open = false }, anchorBounds, layer,
-                sizing = GlassPopupSizing(maxHeight = 360.dp)) {
-                Column(Modifier.width(180.dp)) {
-                    options()
+        BeaconDropdownMenu(open, { open = false }) {
+            FilterOptions {
+                FilterHeading("阅读状态")
+                for ((filter, label) in items) FilterChoice(label, selected == filter) { choose(filter) }
+                if (onAdvanced != null) {
+                    FilterHeading("更多条件")
+                    BeaconDropdownMenuItem({
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            BeaconText("应用、分组与时间", Modifier.weight(1f), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
+                            androidx.compose.material3.Icon(BeaconIcons.Arrow, null, Modifier.size(20.dp))
+                        }
+                    }) { open = false; onAdvanced() }
                 }
             }
-        }
-        return
-    }
-    Box {
-        button()
-        BeaconDropdownMenu(open, { open = false }) {
-            options()
         }
     }
 }
@@ -78,39 +58,43 @@ internal fun MessageScopeDialog(state: RuntimeState, ui: BeaconUiState, actions:
     var app by remember { mutableStateOf(ui.appId) }
     var group by remember { mutableStateOf(ui.group) }
     var since by remember { mutableLongStateOf(ui.since) }
-    val gap = Arrangement.spacedBy(BeaconUiMetrics.Gap6)
+    val gap = Arrangement.spacedBy(BeaconUiMetrics.Gap8)
+    @Composable fun options(title: String, content: @Composable FlowRowScope.() -> Unit) {
+        Column(verticalArrangement = gap) {
+            BeaconText(title, style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = gap, verticalArrangement = gap, content = content)
+        }
+    }
     BeaconAlertDialog(onDismissRequest = close, title = { BeaconText("筛选消息") }, text = {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap12)) {
             val count = listOf(since != 0L, app.isNotEmpty(), group.isNotEmpty()).count { it }
             if (count > 0) BeaconTextButton(onClick = { since = 0L; app = ""; group = "" }) {
                 BeaconText("重置筛选（$count）")
             }
-            BeaconText("接收时间")
-            FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
+            options("接收时间") {
                 val today = java.time.LocalDate.now()
                 val zone = java.time.ZoneId.systemDefault()
                 listOf(0 to "不限", 1 to "今天", 7 to "近 7 天", 30 to "近 30 天").forEach { (days, label) ->
                     val start = if (days == 0) 0L else today.minusDays(days.toLong() - 1).atStartOfDay(zone).toInstant().toEpochMilli()
-                    BeaconFilterChip(since == start, { since = start }, { BeaconText(label) })
+                    FilterPill(label, since == start) { since = start }
                 }
             }
             if (apps.isNotEmpty() || app.isNotEmpty()) {
-                BeaconText("当前列表中的应用")
-                FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
-                    BeaconFilterChip(app.isEmpty(), { app = "" }, { BeaconText("全部") })
+                options("当前列表中的应用") {
+                    FilterPill("全部", app.isEmpty()) { app = "" }
                     apps.forEach { m ->
                         val name = m.applicationName
                         val label = if (name.isEmpty()) m.applicationId.take(12)
                             else if ((names[name] ?: 0) > 1) "$name · ${m.applicationId.takeLast(6)}" else name
-                        BeaconFilterChip(app == m.applicationId, { app = m.applicationId }, { BeaconText(label) })
+                        FilterPill(label, app == m.applicationId) { app = m.applicationId }
                     }
                 }
             }
             if (groups.isNotEmpty() || group.isNotEmpty()) {
-                BeaconText("当前列表中的分组")
-                FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
+                options("当前列表中的分组") {
                     (listOf("") + groups).forEach { name ->
-                        BeaconFilterChip(group == name, { group = name }, { BeaconText(name.ifEmpty { "全部" }) })
+                        FilterPill(name.ifEmpty { "全部" }, group == name) { group = name }
                     }
                 }
             }

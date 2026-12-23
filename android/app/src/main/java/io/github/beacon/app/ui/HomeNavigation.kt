@@ -23,6 +23,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
@@ -39,6 +42,9 @@ import top.yukonga.miuix.kmp.glass.*
 
 // Keep persisted page ids stable while placing data between messages and settings.
 internal val homeRoutes = listOf(0, 2, 1)
+internal val LocalHomeSearchBounds = compositionLocalOf<Rect?> { null }
+internal val HomeActionDiameter get() = GlassNavigationBarDefaults.Height
+
 private val HomeNavigationLift = 8.dp
 internal val HomeClearance: androidx.compose.ui.unit.Dp
     @Composable get() = if (LocalBeaconUiStyle.current == BeaconUiStyle.MATERIAL3) 80.dp + HomeNavigationLift
@@ -77,7 +83,11 @@ internal fun HomeNavigation(
     LaunchedEffect(visible) { if (!visible) searching = false }
     Box(Modifier.fillMaxSize()) {
         val frame = Modifier.fillMaxSize().padding(start = if (rail) railWidth + 24.dp else 0.dp)
-        Box(if (layer == null) frame else frame.layerBackdrop(layer)) { content() }
+        var searchBounds by remember { mutableStateOf<Rect?>(null) }
+        val searchAnchor = Modifier.onGloballyPositioned { searchBounds = it.boundsInRoot() }
+        CompositionLocalProvider(LocalHomeSearchBounds provides searchBounds.takeIf { visible && !expanded }) {
+            Box(if (layer == null) frame else frame.layerBackdrop(layer)) { content() }
+        }
         val retainedSelection = remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
         SideEffect { retainedSelection.value = selection ?: retainedSelection.value }
         androidx.compose.animation.AnimatedVisibility(
@@ -111,7 +121,7 @@ internal fun HomeNavigation(
             2 -> "搜索数据"
             else -> "搜索消息"
         }
-        val diameter = GlassNavigationBarDefaults.Height
+        val diameter = HomeActionDiameter
         val navItems = labels.mapIndexed { index, label ->
             GlassNavigationItem(icons[index], label, badge = if (index == 2 && update) {
                 { Badge() }
@@ -124,7 +134,7 @@ internal fun HomeNavigation(
             if (!expanded) {
                 GlassIconButton(
                     openSearch,
-                    modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(20.dp),
+                    modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(20.dp).then(searchAnchor),
                     backdrop = layer, size = diameter,
                 ) {
                     Icon(BeaconIcons.Search, searchAction)
@@ -148,7 +158,7 @@ internal fun HomeNavigation(
                     selected = false,
                     onClick = openSearch,
                     icon = { Icon(BeaconIcons.Search, null) },
-                    modifier = Modifier.semantics { contentDescription = searchAction },
+                    modifier = searchAnchor.semantics { contentDescription = searchAction },
                     label = { Text("搜索") },
                 )
             }
@@ -261,8 +271,8 @@ internal fun HomeNavigation(
                     // Keep the search button in the row on every tab; removing it resized the
                     // navigation bar and made the tab switch look like a horizontal zoom.
                     val icon: @Composable () -> Unit = { Icon(BeaconIcons.Search, searchAction) }
-                    if (glass) GlassIconButton(openSearch, backdrop = layer, size = diameter, content = icon)
-                    else FloatingActionButton(openSearch, Modifier.size(diameter), shape = CircleShape, content = icon)
+                    if (glass) GlassIconButton(openSearch, modifier = searchAnchor, backdrop = layer, size = diameter, content = icon)
+                    else FloatingActionButton(openSearch, searchAnchor.size(diameter), shape = CircleShape, content = icon)
                 }
             }
         }

@@ -47,8 +47,9 @@ internal fun AdminTopicsPage(state:AdminUiState,model:ServerAdminViewModel,scrol
             }else refreshing=false
         }
     }
-    val states=if(state.topicCatalog)listOf("all","waiting","active","stale","expired")else listOf("all","active","stale","expired","deleted")
-    val labels=if(state.topicCatalog)listOf("全部状态","等待数据","数据有效","数据较旧","已过期")else listOf("全部状态","数据有效","数据较旧","已过期","已清空")
+    val statusOptions = topicStatusOptions(state.topicCatalog)
+    val states = statusOptions.keys.toList()
+    val applied = filters.topicFilters(state)
     SettingsRetryFeedback("数据主题加载失败",state.refreshFailure!=null||state.topicsFailure!=null,onRetry={reload++})
     SettingsRetryFeedback("详情加载失败",detailOpen&&state.topicDetailFailure!=null,onRetry={detailIdentity?.let(model::loadTopic)})
     val direction=androidx.compose.ui.platform.LocalLayoutDirection.current
@@ -57,11 +58,18 @@ internal fun AdminTopicsPage(state:AdminUiState,model:ServerAdminViewModel,scrol
         Column(Modifier.fillMaxWidth().padding(start=padding.calculateStartPadding(direction),end=padding.calculateEndPadding(direction),top=padding.calculateTopPadding(),bottom=BeaconUiMetrics.Gap8),verticalArrangement=Arrangement.spacedBy(BeaconUiMetrics.Gap8)){
             val focus = androidx.compose.ui.platform.LocalFocusManager.current
             BeaconSearchBox(search,{search=it;offset=0},"搜索主题、设备或应用",onSearch={focus.clearFocus()})
-            BeaconListSummary("共 ${state.topicsTotal} 个主题")
 
         }
         BeaconPullToRefresh(refreshing,{if(!state.busy){refreshing=true;reload++}},Modifier.fillMaxWidth().weight(1f)){
             BeaconSettingsList(resultScroll,Modifier.fillMaxSize().beaconFilterChange(states.indexOf(status)),contentPadding=PaddingValues(start=padding.calculateStartPadding(direction),end=padding.calculateEndPadding(direction),top=BeaconUiMetrics.Gap4,bottom=padding.calculateBottomPadding()),itemSpacing=BeaconUiMetrics.MessageCardGap){
+                if (applied.isNotEmpty()) item(key = "topic-filters") {
+                    AppliedFilters(applied, !state.busy) {
+                        status = "all"
+                        device = ""
+                        application = "*"
+                        offset = 0
+                    }
+                }
                 if (state.topics.isEmpty()) item {
                     when {
                         state.busy -> PageStateLoading()
@@ -81,7 +89,7 @@ internal fun AdminTopicsPage(state:AdminUiState,model:ServerAdminViewModel,scrol
                         row.optString("status").ifBlank {
                             if(row.optString("state")=="waiting") "等待首次上报" else ""
                         },
-                        labels.getOrElse(states.indexOf(row.optString("state"))){"未知"},!state.busy,
+                        statusOptions[row.optString("state")] ?: "未知",!state.busy,
                         buildList{
                             if(row.optLong("revision")>0&&row.optString("state")!="waiting")add(R.string.admin_topic_clear to {model.dismissAction();pending=row})
                             if(state.topicCatalog){
@@ -98,7 +106,7 @@ internal fun AdminTopicsPage(state:AdminUiState,model:ServerAdminViewModel,scrol
                             else -> BeaconTagTone.NEUTRAL
                         },
                         metadata=listOfNotNull(row.optString("device_name").takeIf{it.isNotBlank()},
-                            row.optString("source_name").takeIf{it.isNotBlank()},
+                            row.optString("source_name").ifBlank { row.optString("application_name") }.takeIf{it.isNotBlank()},
                             row.optLong("accepted_at_ms").takeIf{it>0}?.let{io.github.beacon.app.ui.components.formatMessageTime(it)})
                             .joinToString(" · "),
                         details="${row.optString("device_name")}\n${row.optString("device_id")}\n${row.optString("application_id")}\n${row.optString("topic_key")}\nv${row.optLong("revision")}",

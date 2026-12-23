@@ -16,6 +16,9 @@ import io.github.beacon.app.feature.messages.MESSAGE_LIST_TAG
 import io.github.beacon.app.feature.messages.MessagesPage
 import io.github.beacon.app.ipc.RuntimeActions
 import io.github.beacon.app.ui.components.BeaconUiMetrics
+import io.github.beacon.app.ui.HomeNavigation
+import io.github.beacon.app.ui.HomeActionDiameter
+import io.github.beacon.app.ui.components.glassEnabled
 import io.github.beacon.app.ui.theme.BeaconTheme
 import org.junit.Assert.*
 import org.junit.Rule
@@ -45,10 +48,12 @@ class NewMessageEntryTest {
                 val density=androidx.compose.ui.platform.LocalDensity.current
                 CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density,font)){
                 scroll=rememberLazyListState()
+                HomeNavigation(0, true, glassEnabled(), false, {}, "", {}, {}) {
                 MessagesPage(scroll,Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.background).safeDrawingPadding(),PaddingValues(BeaconUiMetrics.PageInset),
                     state.value,actions,"",MessageReadFilter.ALL,false,emptyList(),"",
                     onSearch={},onApplyFilter={_,_->},onConnectionSettings={},onEnterSelection={},
                     onSelectionChange={},onSelectionHint={},onRequestDelete={},onCopyText={_,_->})
+                }
             }}}}
             val dateLabel = io.github.beacon.app.domain.policy.MessagePresentation.receivedDate(rows.first(), java.time.ZoneId.systemDefault())
                 ?.toString() ?: rule.activity.getString(R.string.message_unknown_date)
@@ -65,6 +70,13 @@ class NewMessageEntryTest {
                 assertEquals(expectedBackground.green, pixel.green, .02f)
                 assertEquals(expectedBackground.blue, pixel.blue, .02f)
             }
+            rule.runOnIdle { state.value = state.value.copy(anchoredHistory = true) }
+            rule.onNodeWithTag("message-new-arrivals").assertDoesNotExist()
+            rule.onNodeWithTag(MESSAGE_LIST_TAG).performScrollToIndex(8)
+            rule.onNodeWithTag("message-new-arrivals").assertIsDisplayed()
+            rule.onNodeWithTag(MESSAGE_LIST_TAG).performScrollToIndex(0)
+            rule.onNodeWithTag("message-new-arrivals").assertDoesNotExist()
+            rule.runOnIdle { state.value = state.value.copy(anchoredHistory = false) }
             rule.onNodeWithTag(MESSAGE_LIST_TAG).performScrollToIndex(8)
             rule.waitUntil(5000){reading}
             val viewport=rule.onNodeWithTag(MESSAGE_LIST_TAG).getUnclippedBoundsInRoot()
@@ -72,17 +84,23 @@ class NewMessageEntryTest {
             var index=0;var offset=0
             rule.runOnIdle{index=scroll.firstVisibleItemIndex;offset=scroll.firstVisibleItemScrollOffset;state.value=state.value.copy(newMessageCount=2)}
             rule.onNodeWithTag("message-new-arrivals").assertIsDisplayed()
-            rule.onNodeWithText(rule.activity.getString(R.string.msg_new_arrivals,2L)).assertIsDisplayed()
+            rule.onNodeWithContentDescription(rule.activity.getString(R.string.msg_new_arrivals,2L)).assertIsDisplayed()
             val listNode=rule.onNodeWithTag(MESSAGE_LIST_TAG).fetchSemanticsNode()
             val entryNode=rule.onNodeWithTag("message-new-arrivals").fetchSemanticsNode()
             assertEquals("Floating entry must not resize the list viewport",viewport,
                 rule.onNodeWithTag(MESSAGE_LIST_TAG).getUnclippedBoundsInRoot())
             rule.runOnIdle{
                 assertTrue("Entry floats inside the list",entryNode.boundsInRoot.bottom<listNode.boundsInRoot.bottom)
-                assertTrue("Only the pill occupies the lower area",entryNode.boundsInRoot.width<listNode.boundsInRoot.width)
+                assertTrue("Only the circle occupies the lower area",entryNode.boundsInRoot.width<listNode.boundsInRoot.width)
             }
             val buttonBounds=rule.onNodeWithTag("message-new-arrivals").getUnclippedBoundsInRoot()
-            assertTrue("Floating action is larger than a standard button",buttonBounds.bottom-buttonBounds.top>=BeaconUiMetrics.NewMessagesMinHeight)
+            val search = rule.onNodeWithContentDescription("搜索消息").fetchSemanticsNode().boundsInRoot
+            val circle = entryNode.boundsInRoot
+            assertEquals(search.center.x, circle.center.x, 1f)
+            assertTrue(circle.bottom < search.top)
+            assertEquals(circle.width, circle.height, 1f)
+            assertEquals(HomeActionDiameter.value, (buttonBounds.bottom - buttonBounds.top).value, .5f)
+            if (style == BeaconUiStyle.MIUIX) assertEquals(search.width, circle.width, 1f)
             val file=java.io.File(rule.activity.getExternalFilesDir(null),"new_arrivals_${style}_${mode}_$font.png")
             rule.waitForIdle()
             Thread.sleep(200) // Allow the platform/MIUIX entrance animation to settle for capture.
@@ -98,7 +116,7 @@ class NewMessageEntryTest {
             val lastIndex=rule.runOnIdle{scroll.layoutInfo.totalItemsCount-1}
             rule.onNodeWithTag(MESSAGE_LIST_TAG).performScrollToIndex(lastIndex)
             val footer=rule.onNodeWithText(rule.activity.getString(R.string.msg_history_exhausted)).fetchSemanticsNode().boundsInRoot
-            assertTrue("The last row can scroll fully above the floating button",footer.bottom<entryNode.boundsInRoot.top)
+            assertTrue("The last row can scroll fully above the floating button",footer.bottom < rule.onNodeWithTag("message-new-arrivals").fetchSemanticsNode().boundsInRoot.top)
             rule.onNodeWithTag("message-new-arrivals").performClick()
             rule.waitUntil(5000){scroll.firstVisibleItemIndex==0}
             rule.onNodeWithTag("message-new-arrivals").assertDoesNotExist()

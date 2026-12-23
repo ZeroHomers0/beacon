@@ -64,7 +64,7 @@ class AdminTopicsTest {
         assertNotNull(model.state.value.topicsFailure)
     }
     @Test fun destructiveOverviewMutationDoesNotReplayWhenRefreshFails() {
-        val backend=TopicBackend(true)
+        val backend = TopicBackend(true, withApplication = true)
         val model=ServerAdminViewModel{_,_->backend}
         rule.runOnUiThread{model.login("https://example.invalid","a".repeat(64))}
         rule.waitUntil(10000){model.state.value.loggedIn&&!model.state.value.busy}
@@ -78,6 +78,7 @@ class AdminTopicsTest {
             assertEquals(R.string.admin_topic_refresh_after_success_failed,model.state.value.feedback)
         }
         assertEquals(3,backend.overviewMutations)
+        assertEquals(listOf("phone", "application"), backend.revokedIds)
     }
 
     @Test fun defaultSourceManagementWorksWithoutApplicationsInMiuix()=verify(BeaconUiStyle.MIUIX)
@@ -91,7 +92,7 @@ class AdminTopicsTest {
             model.login("https://example.invalid","a".repeat(64))
             rule.activity.setContent{BeaconTheme(style){val state by model.state.collectAsState();val bar=rememberBeaconBarBehavior()
                 BeaconScaffold(topBar={BeaconTopBar("数据主题",false,bar,navigationIcon={},actions={
-                    io.github.beacon.app.feature.settings.AdminTopicFilterAction(model.listFilters,state.devices,state.applications,!state.busy)
+                    io.github.beacon.app.feature.settings.AdminTopicFilterAction(model.listFilters,state.devices,state.applications,!state.busy,state.topicCatalog)
                     BeaconActionIcon(io.github.beacon.app.ui.icons.BeaconIcons.Add,"新建数据主题",!state.busy,onClick=model::showCreation)
                 })},bottomBar={}){padding->if(state.loggedIn)AdminTopicsPage(state,model,rememberLazyListState(),Modifier.fillMaxSize().padding(padding))}
             }}
@@ -114,7 +115,7 @@ class AdminTopicsTest {
         rule.onNodeWithText("创建",substring=false).performClick()
         rule.waitUntil(10000){backend.catalogRow!=null&&!model.state.value.busy}
         rule.onNodeWithText("等待数据",substring=false).assertExists()
-        val title=rule.onNodeWithText("预创建主题").fetchSemanticsNode().boundsInRoot
+        val title=rule.onNodeWithText("预创建主题", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val more=rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_more_actions)).fetchSemanticsNode().boundsInRoot
         assertEquals(title.center.y,more.center.y,2f)
         rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_more_actions)).performClick()
@@ -136,7 +137,7 @@ class AdminTopicsTest {
             model.login("https://example.invalid","a".repeat(64))
             rule.activity.setContent{BeaconTheme(style){
                 val state by model.state.collectAsState();val bar=rememberBeaconBarBehavior()
-                BeaconScaffold(topBar={BeaconTopBar("数据主题",false,bar,navigationIcon={},actions={io.github.beacon.app.feature.settings.AdminTopicFilterAction(model.listFilters,state.devices,state.applications,!state.busy)})},bottomBar={}){padding->
+                BeaconScaffold(topBar={BeaconTopBar("数据主题",false,bar,navigationIcon={},actions={io.github.beacon.app.feature.settings.AdminTopicFilterAction(model.listFilters,state.devices,state.applications,!state.busy,state.topicCatalog)})},bottomBar={}){padding->
                     if(state.loggedIn)AdminTopicsPage(state,model,rememberLazyListState(),Modifier.fillMaxSize().padding(padding))
                 }
             }}
@@ -144,12 +145,13 @@ class AdminTopicsTest {
         rule.waitUntil(10000){rule.onAllNodesWithText("无应用额度").fetchSemanticsNodes().isNotEmpty()}
         Thread.sleep(500)
         assertEquals("entering the list reuses overview topic cache",1,backend.listCalls.get())
+        rule.onNodeWithText("共 1 个主题").assertDoesNotExist()
         rule.onNodeWithContentDescription("筛选数据主题").performClick()
         rule.onNodeWithText("未关联应用",substring=false).performScrollTo().performClick()
         rule.waitUntil(10000){backend.query.get().has("application_id")&&!model.state.value.busy}
         assertEquals("",backend.query.get().getString("application_id"))
         assertTrue(model.state.value.applications.isEmpty())
-        val title=rule.onNodeWithText("无应用额度").fetchSemanticsNode().boundsInRoot
+        val title=rule.onNodeWithText("无应用额度", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val more=rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_more_actions)).fetchSemanticsNode().boundsInRoot
         assertEquals("overflow menu aligns with first title line",title.center.y,more.center.y,2f)
         rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_more_actions)).performClick()
@@ -170,7 +172,7 @@ class AdminTopicsTest {
         assertEquals("",backend.clearedIdentity.getString("application_id"));assertEquals(3,backend.clearedIdentity.getInt("revision"))
     }
 
-    private class TopicBackend(private val catalog:Boolean=false):ServerAdministration {
+    private class TopicBackend(private val catalog:Boolean=false, private val withApplication: Boolean = false):ServerAdministration {
         @Volatile var failReads=false
         @Volatile var failReadsAfterMutation=false
         @Volatile var mutations=0
@@ -183,12 +185,19 @@ class AdminTopicsTest {
         @Volatile var failOverviewAfterMutation=false
         @Volatile var failOverview=false
         var overviewMutations=0
+        val revokedIds = mutableListOf<String>()
         override fun clearMessages():JSONObject {overviewMutations++;failOverview=failOverviewAfterMutation;return JSONObject()}
         override fun deleteDevice(id:String):JSONObject {overviewMutations++;failOverview=failOverviewAfterMutation;return JSONObject()}
         override fun deleteApplication(id:String):JSONObject {overviewMutations++;failOverview=failOverviewAfterMutation;return JSONObject()}
         override fun overview():JSONObject {
             if(failOverview)throw java.io.IOException("read failed")
-            return overviewResult()
+            return overviewResult().apply {
+                // The application must survive deleting the first device.
+                if (withApplication) {
+                    getJSONArray("devices").put(JSONObject("""{"device_id":"second","name":"平板","revoked":false}"""))
+                    getJSONArray("applications").put(JSONObject("""{"id":"application","name":"NAS","device_id":"second","default_priority":5,"revoked":false}"""))
+                }
+            }
         }
         private fun overviewResult()=JSONObject("""{"server_id":"test-server","protocol":1,"storage":{"messages":0,"pending":0,"database_allocated_bytes":4096},"devices":[{"device_id":"phone","name":"测试手机","revoked":false}],"applications":[]}""").put("topic_catalog_protocol",if(catalog)1 else 0)
         override fun topics(query:JSONObject):JSONObject {
@@ -214,9 +223,9 @@ class AdminTopicsTest {
         override fun stateTopic(identity:JSONObject)=JSONObject().put("state",JSONObject("""{"topic_key":"quota:a","title":"无应用额度","body":"剩余24%","application_id":"","blocks":[]}"""))
         override fun clearStateTopic(identity:JSONObject):JSONObject{clearedIdentity=identity;cleared=true;return JSONObject().put("cleared",true)}
         override fun binding(name:String):JSONObject=error("unused")
-        override fun revokeDevice(id:String):JSONObject=error("unused")
+        override fun revokeDevice(id:String) = JSONObject().put("revoked", true).also { revokedIds += id }
         override fun test(id:String,title:String,body:String,priority:Int):JSONObject=error("unused")
         override fun application(id:String,name:String,priority:Int):JSONObject=error("must not require an application")
-        override fun revokeApplication(id:String):JSONObject=error("unused")
+        override fun revokeApplication(id:String) = JSONObject().put("revoked", true).also { revokedIds += id }
     }
 }

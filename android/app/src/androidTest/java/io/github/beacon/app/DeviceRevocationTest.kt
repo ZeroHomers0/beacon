@@ -102,6 +102,8 @@ class DeviceRevocationTest {
                         .bindDevice(BindingRequest(server.endpoint, "a".repeat(32), "revoke-test"))
                         .outcome,
                 )
+                assertEquals(io.github.beacon.app.domain.model.ConnectionSummary(server.endpoint, serverId, deviceId),
+                    control.connectionSummary())
                 val namespace = MessageIdentity.namespace(serverId, deviceId)
                 val foreign = MessageIdentity.namespace(serverId, "f".repeat(64))
                 val id = "revoke-" + java.util.UUID.randomUUID()
@@ -155,6 +157,7 @@ class DeviceRevocationTest {
                         assertEquals(SyncOutcome.OK, result.outcome)
                         assertFalse(result.state.config.enabled)
                         assertEquals("", control.address())
+                        assertEquals(io.github.beacon.app.domain.model.ConnectionSummary(), control.connectionSummary())
                         assertFalse(store.pendingIds(namespace).contains(id))
                         assertTrue(store.pendingIds(foreign).contains(id))
                         assertNotNull(store.detail(namespace, id))

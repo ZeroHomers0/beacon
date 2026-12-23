@@ -120,6 +120,7 @@ dependencies {
     // Material 3 follows its latest stable release; UI/runtime/tests use the BOM.
     implementation(libs.androidx.compose.material3)
     // MIUIX 0.9 separates UI, preferences and backdrop effects.
+    implementation(libs.material.color.utilities)
     implementation(libs.miuix.android)
     implementation(libs.miuix.glass)
     implementation(libs.miuix.nav)

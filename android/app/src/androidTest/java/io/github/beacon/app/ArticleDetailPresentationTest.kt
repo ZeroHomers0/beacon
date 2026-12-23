@@ -131,6 +131,13 @@ architecture: arm64-v8a
         rule.onNodeWithText("JSON").assertIsDisplayed()
         rule.onNodeWithContentDescription("复制").assertHasClickAction()
         capture("article-MIUIX-json")
+        rule.onNodeWithText("字段").performClick()
+        rule.onNodeWithText("count").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnLongClick)
+        rule.runOnIdle {
+            val clipboard = rule.activity.getSystemService(android.content.ClipboardManager::class.java)
+            org.junit.Assert.assertEquals("3", clipboard.primaryClip?.getItemAt(0)?.text?.toString())
+        }
+        rule.onNodeWithContentDescription("复制").assertHasClickAction()
         show(BeaconUiStyle.MIUIX, BeaconThemeMode.LIGHT, article.copy(id = "scroll", body = article.body.repeat(4)))
         rule.onNodeWithTag("message-detail-body").performTouchInput { swipeUp() }
         rule.waitForIdle()

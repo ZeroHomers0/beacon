@@ -45,6 +45,7 @@ internal fun ReceiveModeButton(
     connecting: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
+    val height = if (LocalGlassHeader.current) BeaconUiMetrics.GlassHeaderControlSize else BeaconUiMetrics.ControlMinHeight
     val background = if (LocalGlassHeader.current) Modifier.headerGlassSurface()
         else Modifier.background(colors.surfaceContainerHigh, CircleShape)
     val description = "接收模式 · ${stringResource(receiveModeTitle(mode))} · $status"
@@ -53,7 +54,7 @@ internal fun ReceiveModeButton(
     val arrow by animateFloatAsState(if (expanded) -90f else 90f, tween(duration), label = "接收模式箭头")
     val pressed by presses.collectIsPressedAsState()
     Box(
-        Modifier.heightIn(min = BeaconUiMetrics.ControlMinHeight).clip(CircleShape)
+        Modifier.heightIn(min = height).clip(CircleShape)
             .glassPress(presses, enabled = glassEnabled() && duration > 0)
             .clickable(interactionSource = presses, indication = null,
                 role = Role.Button, onClick = onClick)
@@ -61,7 +62,7 @@ internal fun ReceiveModeButton(
         contentAlignment = Alignment.Center,
     ) {
         Row(
-            Modifier.height(BeaconUiMetrics.GlassHeaderControlSize).then(background).padding(start = 10.dp, end = 6.dp)
+            Modifier.height(height).then(background).padding(start = 10.dp, end = 6.dp)
                 .then(
                     if (pressed) Modifier.background(colors.onSurface.copy(alpha = .08f), CircleShape)
                     else Modifier

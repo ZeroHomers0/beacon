@@ -31,10 +31,13 @@ internal fun StatesFilterAction(showHidden: Boolean, onChange: (Boolean) -> Unit
     Box {
         BeaconActionIcon(BeaconIcons.Filter, "筛选数据", showBadge=showHidden) { open=true }
         BeaconDropdownMenu(open, { open=false }) {
-            listOf(false to "仅显示未隐藏主题", true to "包含已隐藏主题").forEach { (value, title) ->
-                BeaconDropdownMenuItem({ BeaconSelectableRow(title, showHidden==value) }) {
-                    onChange(value)
-                    open=false
+            FilterOptions {
+                FilterHeading("显示范围")
+                listOf(false to "仅显示未隐藏主题", true to "包含已隐藏主题").forEach { (value, title) ->
+                    FilterChoice(title, showHidden == value) {
+                        onChange(value)
+                        open = false
+                    }
                 }
             }
         }
@@ -51,6 +54,7 @@ internal fun StatesPage(
     scroll: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(),
     search: String = "",
     onClearSearch: () -> Unit = {},
+    onClearHidden: (() -> Unit)? = null,
     topInset: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     val context=LocalContext.current
@@ -109,6 +113,9 @@ internal fun StatesPage(
                     contentPadding=PaddingValues(start=BeaconUiMetrics.PageInset,end=BeaconUiMetrics.PageInset,top=topInset + BeaconUiMetrics.Gap4,bottom=BeaconUiMetrics.PageBottomInset + io.github.beacon.app.ui.HomeClearance),
                     itemSpacing=BeaconUiMetrics.MessageCardGap,
                 ) {
+                    if (showHidden && onClearHidden != null) item(key = "visibility-filter") {
+                        AppliedFilters(listOf(ActiveFilter("包含已隐藏主题", onClearHidden)), true)
+                    }
                     items(visible,key={it.optString("local_source")+":"+it.optString("local_identity")}) { row ->
                         val id = identity(row)
                         StateListCard(row, id in pinned, {
@@ -137,23 +144,12 @@ internal fun StateListCard(row: JSONObject, pinned: Boolean = false, onPin: (() 
     val time = row.optLong("accepted_at_ms").takeIf { it > 0 }?.let { formatMessageTime(it) }.orEmpty()
     BeaconFeedSurface(Modifier.fillMaxWidth().clip(beaconFeedShape()).clickable(onClick = onOpen)) {
         BeaconListCardColumn {
-            if (appName.isNotBlank() || time.isNotBlank()) Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
-                Box(Modifier.size(20.dp)) {
-                    if (appName.isNotBlank()) SourceAvatar(appName, row.optString("application_id"), 20)
-                    else Icon(BeaconIcons.Topics, null, Modifier.fillMaxSize(), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                BeaconText(appName, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (time.isNotBlank()) BeaconText(time, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            }
             Row(verticalAlignment = androidx.compose.ui.Alignment.Top) {
                 BeaconText(row.optString("title").ifBlank { row.optString("topic_key") },
                     Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.copy(
                         fontSize = BeaconListText.TitleSize, lineHeight = BeaconListText.TitleLineHeight,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
-                    minLines = if (hasPreview) 2 else 1, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (onPin != null) FirstLineSlot(BeaconListText.TitleLineHeight) {
                     Box {
                         BeaconCardMoreAction("主题操作") { menu = true }
@@ -166,19 +162,34 @@ internal fun StateListCard(row: JSONObject, pinned: Boolean = false, onPin: (() 
                     }
                 }
             }
-            if (hasPreview) BeaconText(preview.summary, Modifier.testTag("state-preview"),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = BeaconListText.PreviewSize,
-                    fontWeight = if (preview.numeric) androidx.compose.ui.text.font.FontWeight.Medium else MaterialTheme.typography.bodyMedium.fontWeight),
-                color = if (preview.numeric) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                minLines = BeaconListText.PreviewLines, maxLines = BeaconListText.PreviewLines,
-                overflow = TextOverflow.Ellipsis)
-            if (hasPreview) Box(Modifier.fillMaxWidth().height(BeaconUiMetrics.Gap4)) {
-                preview.progress?.let { progress ->
-                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxSize())
+            val colors = MaterialTheme.colorScheme
+            if (preview.metricValue != null) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
+                    BeaconText(preview.metricValue, Modifier.testTag("state-preview").weight(1f, fill = false),
+                        style = MaterialTheme.typography.titleLarge, color = colors.primary,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (preview.metricLabel.isNotBlank()) BeaconText(preview.metricLabel,
+                        Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
+            } else if (hasPreview) {
+                BeaconText(preview.summary, Modifier.testTag("state-preview"),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = BeaconListText.PreviewSize),
+                    color = colors.onSurfaceVariant, maxLines = BeaconListText.PreviewLines,
+                    overflow = TextOverflow.Ellipsis)
             }
-            Row(Modifier.fillMaxWidth(),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically,
-                horizontalArrangement=Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
+            preview.progress?.let { progress ->
+                LinearProgressIndicator(progress = { progress },
+                    modifier = Modifier.fillMaxWidth().height(BeaconUiMetrics.Gap4))
+            }
+            Row(Modifier.fillMaxWidth().padding(top = BeaconUiMetrics.Gap4),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
+                if (appName.isNotBlank()) SourceAvatar(appName, row.optString("application_id"), 20)
+                BeaconText(listOf(appName, time).filter { it.isNotBlank() }.joinToString(" · "),
+                    Modifier.weight(1f), style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (pinned) MessageFilterTag("已置顶")
                 MessageFilterTag(if(row.optBoolean("local_imported"))"离线数据"else status,
                     tone=if(row.optBoolean("local_imported")) BeaconTagTone.NEUTRAL else when(dataStatus) {

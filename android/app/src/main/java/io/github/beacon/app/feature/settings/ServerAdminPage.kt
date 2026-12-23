@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -32,6 +33,7 @@ internal fun ServerAdminPage(
     localBindingResult: String = "",
     screen: SettingsScreen,
     onNavigate: (SettingsScreen) -> Unit,
+    binding: io.github.beacon.app.domain.model.ConnectionSummary? = null,
 ) {
     val activity = checkNotNull(LocalActivity.current as? androidx.activity.ComponentActivity)
     val model = remember(activity) { ViewModelProvider(activity)[ServerAdminViewModel::class.java] }
@@ -102,10 +104,12 @@ internal fun ServerAdminPage(
     LaunchedEffect(defaultEndpoint) {
         if (bindingSubmitted && defaultEndpoint.isNotBlank()) model.refresh()
     }
+    val localId = binding?.takeIf { it.serverId.isNotBlank() && it.serverId == state.serverId }?.deviceId
     val allDevices =
         state.devices.sortedWith(
             compareBy<AdminDevice>(
                 { it.revoked },
+                { it.id != localId },
                 { it.name.lowercase(java.util.Locale.ROOT) },
                 { it.id },
             )
@@ -211,6 +215,10 @@ internal fun ServerAdminPage(
         itemSpacing = if (state.loggedIn && tab in 0..1) BeaconUiMetrics.MessageCardGap
             else BeaconUiMetrics.SettingsGroupGap,
     ) {
+        if (state.loggedIn && tab == 1 && applicationDevice.isNotBlank()) item(key = "app-owner-filter") {
+            val name = allDevices.find { it.id == applicationDevice }?.name.orEmpty().ifBlank { applicationDevice.take(12) }
+            AppliedFilters(listOf(ActiveFilter("设备 · $name") { applicationDevice = "" }), !state.busy)
+        }
         if (state.restoring) {
             item {
                 SettingsSection(stringResource(R.string.admin_title)) {
@@ -235,10 +243,6 @@ internal fun ServerAdminPage(
         } else if (!state.loggedIn) {
             item {
                 SettingsSection(stringResource(R.string.admin_login_title)) {
-                    SettingsHint(stringResource(R.string.admin_login_hint))
-                    SettingsActions {
-                        SettingsTextAction(stringResource(R.string.settings_admin_token_location), BeaconIcons.Info) { loginHelp = true }
-                    }
                     AdminField(
                         endpoint,
                         { endpoint = it },
@@ -252,7 +256,9 @@ internal fun ServerAdminPage(
                         R.string.admin_token,
                         !state.busy,
                         password = true,
+                        onHelp = { loginHelp = true },
                     )
+                    SettingsHint(stringResource(R.string.admin_login_hint))
                     SettingsPrimaryAction(
                         label = stringResource(
                             if (state.busy) R.string.admin_loading else R.string.admin_login
@@ -293,57 +299,47 @@ internal fun ServerAdminPage(
                     healthy = state.overviewLoaded && state.protocol == 1 && state.refreshFailure == null,
                     error = state.refreshFailure != null,
                 ) {
-                    SettingsOverviewField(stringResource(R.string.admin_version), state.version)
-                    SettingsOverviewField(stringResource(if (state.refreshFailure == null)
-                        R.string.admin_compatibility else R.string.overview_check_result),
-                        state.refreshFailure?.let { stringResource(it) } ?: stringResource(
-                            if (state.protocol == 1) R.string.admin_compatible_short
-                            else R.string.admin_protocol_unknown_short), error = state.refreshFailure != null)
+                    val version = stringResource(R.string.admin_version)
+                    val compatibility = stringResource(if (state.protocol == 1) R.string.admin_compatible_short
+                        else R.string.admin_protocol_unknown_short)
+                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8),
+                        verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap4)) {
+                        BeaconText(version, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        BeaconText(state.version, style = MaterialTheme.typography.bodySmall)
+                        BeaconText(compatibility, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    state.refreshFailure?.let {
+                        BeaconText(stringResource(it), color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             }
-
-            // Counts live in their own section: the overview card answers "which server",
-            // this one answers "how much traffic", and the two never compete for the eye.
             item {
-                SettingsMetricSection(stringResource(R.string.admin_stats_heading)) {
-                    SettingsMetricGrid(
-                        listOf(
-                            stringResource(R.string.admin_devices) to
-                                formatCount(state.devices.count { !it.revoked }),
-                            stringResource(R.string.admin_messages) to
-                                formatCount(state.messages),
-                            stringResource(R.string.admin_pending) to formatCount(state.pending),
-                        ),
-                        columns = 3,
-                    )
-
-                }
+                SettingsMetricGrid(listOf(
+                    stringResource(R.string.admin_devices) to formatCount(active.size),
+                    stringResource(R.string.admin_messages) to formatCount(state.messages),
+                    stringResource(R.string.admin_pending) to formatCount(state.pending),
+                ).map { (name, count) -> name to if (state.overviewLoaded) count else "—" }, columns = 3)
             }
             item {
                 SettingsGroup(stringResource(R.string.admin_manage_section)) {
-                    SettingsActionRow(
-                        stringResource(R.string.admin_devices_title),
-                        stringResource(R.string.admin_devices_description),
-                        BeaconIcons.Device,
-                        !state.busy,
-                    ) {
-                        onNavigate(SettingsScreen.SERVER_DEVICES)
+                    @Composable fun destination(title: Int, icon: androidx.compose.ui.graphics.vector.ImageVector,
+                        destination: SettingsScreen, value: String? = null) {
+                        SettingsRow(stringResource(title), "", icon, iconTint = MaterialTheme.colorScheme.onSurface,
+                            onClick = { onNavigate(destination) }, enabled = !state.busy,
+                            compact = true, valueText = if (state.overviewLoaded || value == null) value else "—")
                     }
-                    SettingsActionRow(
-                        stringResource(R.string.admin_applications_title),
-                        stringResource(R.string.admin_applications_description),
-                        BeaconIcons.Applications,
-                        !state.busy,
-                    ) {
-                        onNavigate(SettingsScreen.SERVER_APPLICATIONS)
-                    }
-                    SettingsActionRow(stringResource(R.string.admin_topics_title),stringResource(R.string.admin_topics_description),BeaconIcons.Topics,!state.busy){onNavigate(SettingsScreen.SERVER_TOPICS)}
-                    SettingsActionRow(
-                        stringResource(R.string.admin_test_title_page),
-                        stringResource(R.string.admin_test_description),
-                        BeaconIcons.Messages,
-                        !state.busy,
-                    ) {
+                    destination(R.string.admin_devices_title, BeaconIcons.Device, SettingsScreen.SERVER_DEVICES,
+                        "${formatCount(active.size)} 台")
+                    destination(R.string.admin_applications_title, BeaconIcons.Applications, SettingsScreen.SERVER_APPLICATIONS,
+                        "${formatCount(state.applications.count { !it.revoked })} 个")
+                    destination(R.string.admin_topics_title, BeaconIcons.Topics, SettingsScreen.SERVER_TOPICS)
+                }
+            }
+            item {
+                SettingsGroup(stringResource(R.string.admin_tools_section)) {
+                    SettingsActionRow(stringResource(R.string.admin_test_title_page),
+                        stringResource(R.string.admin_test_description), BeaconIcons.Messages, !state.busy) {
                         onNavigate(SettingsScreen.SERVER_TEST)
                     }
                 }
@@ -394,7 +390,7 @@ internal fun ServerAdminPage(
                     items(devices, key = { "device-${it.id}" }) { device ->
                         AdminListCard(
                             device.name.ifBlank { stringResource(R.string.admin_unnamed_device) },
-                            device.id.take(12),
+                            "",
                             stringResource(
                                 if (device.revoked) R.string.admin_device_unbound
                                 else R.string.admin_device_bound
@@ -427,6 +423,8 @@ internal fun ServerAdminPage(
                             modifier = Modifier.animateItem(placementSpec = null),
                             revoked = device.revoked,
                             details = device.id,
+                            identifiers = listOf("设备 ID" to device.id),
+                            metadata = if (device.id == localId) "本机" else device.id.take(12),
                         )
                     }
                 }
@@ -469,6 +467,8 @@ internal fun ServerAdminPage(
                             ),
                             modifier = Modifier.animateItem(placementSpec = null),
                             revoked = app.revoked, priority = app.priority,
+                            identifiers = listOf("应用 ID" to app.id, "设备 ID" to app.deviceId),
+                            metadata = if (app.deviceId == localId) "本机" else app.id.take(12),
                             details = app.id + "\n" + app.deviceId + "\n" +
                                 state.devices.find { it.id == app.deviceId }?.name.orEmpty(),
                         )
@@ -509,6 +509,7 @@ internal fun ServerAdminPage(
         if (state.loggedIn && tab == -1) item {
             SettingsGroup(stringResource(R.string.settings_danger_section_title)) {
                 SettingsCommandRow(stringResource(R.string.admin_clear_messages),
+                    subtitle = "永久清理所有设备的云端消息和待投递记录，本机历史保留。",
                     icon = BeaconIcons.Delete,
                     enabled = !state.busy, danger = true, onClick = { clearStage = 1 })
             }

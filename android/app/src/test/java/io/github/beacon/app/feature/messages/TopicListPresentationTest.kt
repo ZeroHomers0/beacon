@@ -7,6 +7,11 @@ import org.junit.Test
 
 class TopicListPresentationTest {
     private fun row(block: String) = JSONObject("""{"body":"普通正文","blocks":[$block]}""")
+    @Test fun fullProgressUsesPlainPercentage() {
+        val preview = topicListPreview(row("""{"kind":"progress","value":100,"max":100,"unit":"%"}"""), DataStatus.ACTIVE)
+        assertEquals("100%", preview.summary)
+        assertEquals(1f, preview.progress!!, .001f)
+    }
     @Test fun finiteProgressUsesActualValueAndRange() {
         val preview = topicListPreview(row("""{"kind":"progress","label":"上传","value":75,"min":50,"max":100,"unit":"%"}"""), DataStatus.ACTIVE)
         assertEquals("上传 · 75%", preview.summary)

@@ -21,7 +21,13 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.foundation.shape.CircleShape
+import kotlin.math.roundToInt
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -37,6 +43,8 @@ import io.github.beacon.app.domain.model.MessageReadFilter
 import io.github.beacon.app.domain.model.RuntimeState
 import io.github.beacon.app.domain.policy.MessagePresentation
 import io.github.beacon.app.ipc.RuntimeActions
+import io.github.beacon.app.ui.components.ActiveFilter
+import io.github.beacon.app.ui.components.AppliedFilters
 import io.github.beacon.app.ui.components.BeaconEmptyState
 import io.github.beacon.app.ui.components.BeaconMotion
 import io.github.beacon.app.ui.components.BeaconPullToRefresh
@@ -46,7 +54,10 @@ import io.github.beacon.app.ui.components.BeaconTextButton
 import io.github.beacon.app.ui.components.BeaconUiMetrics
 import io.github.beacon.app.ui.components.MessageItem
 import io.github.beacon.app.ui.icons.BeaconIcons
-import io.github.beacon.app.ui.components.BeaconFloatingActionButton
+import io.github.beacon.app.ui.HomeActionDiameter
+import io.github.beacon.app.ui.LocalHomeSearchBounds
+import io.github.beacon.app.ui.components.glassEnabled
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -181,10 +192,15 @@ private fun MessagesContent(
     val layoutDirection = LocalLayoutDirection.current
     val busy = runtimeState.messageBusy
     val deep by remember(scroll) { derivedStateOf { scroll.firstVisibleItemIndex >= 10 } }
-    val hasNewMessages = (runtimeState.newMessageCount > 0 || runtimeState.anchoredHistory || deep ||
-        runtimeState.messagePageIndex > 0 && scroll.canScrollBackward) && !selectionMode && runtimeState.messages.isNotEmpty()
+    val hasNewMessages = !selectionMode && runtimeState.messages.isNotEmpty() &&
+        (runtimeState.newMessageCount > 0 || scroll.canScrollBackward &&
+            (deep || runtimeState.anchoredHistory || runtimeState.messagePageIndex > 0))
     val density = androidx.compose.ui.platform.LocalDensity.current
-    var entryHeight by remember { mutableStateOf(BeaconUiMetrics.NewMessagesMinHeight) }
+    val searchBounds = LocalHomeSearchBounds.current
+    var viewport by remember { mutableStateOf(Rect.Zero) }
+    val entryBottom = if (searchBounds != null && viewport != Rect.Zero)
+        with(density) { (viewport.bottom - searchBounds.top).toDp() } + BeaconUiMetrics.Gap12
+    else padding.calculateBottomPadding() + BeaconUiMetrics.Gap12
     val headerHeight = padding.calculateTopPadding() + topInset
     val drawUnderHeader = topInset > 0.dp && io.github.beacon.app.ui.components.blurEnabled()
     var jumpToLatest by remember { mutableStateOf(false) }
@@ -263,7 +279,7 @@ private fun MessagesContent(
             Modifier.fillMaxSize(),
             indicatorPadding = PaddingValues(top = headerHeight),
         ) {
-            Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().onGloballyPositioned { viewport = it.boundsInRoot() }) {
                 val arrivalsLayer = if (hasNewMessages && io.github.beacon.app.ui.components.blurEnabled())
                     top.yukonga.miuix.kmp.blur.rememberLayerBackdrop(backgroundColor = MaterialTheme.colorScheme.background)
                 else null
@@ -279,28 +295,42 @@ private fun MessagesContent(
                             start = padding.calculateStartPadding(layoutDirection),
                             end = padding.calculateEndPadding(layoutDirection),
                             top = (if (drawUnderHeader) headerHeight else 0.dp) + BeaconUiMetrics.Gap4,
-                            bottom = padding.calculateBottomPadding() + if (hasNewMessages)
-                                entryHeight + BeaconUiMetrics.Gap16 * 2 else 0.dp,
+                            bottom = if (hasNewMessages) entryBottom + HomeActionDiameter + BeaconUiMetrics.Gap16
+                                else padding.calculateBottomPadding(),
                         ),
                     verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.MessageCardGap),
                 ) {
                     if (filtered) item(key = "result-count") {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap6)) {
+                        val conditions = buildList {
                             if (ui != null) {
-                                @Composable fun chip(value: String, clear: () -> Unit) {
-                                    io.github.beacon.app.ui.components.MessageFilterTag("$value ×", enabled = !busy, onClick = {
-                                        clear()
+                                fun condition(label: String, change: () -> Unit) {
+                                    add(ActiveFilter(label) {
+                                        change()
                                         ui.applyFilter(actions, ui.search, ui.readFilter)
                                     })
                                 }
-                                if (query.appId.isNotEmpty()) chip(ui.appLabel.ifBlank { query.appId.take(12) }) { ui.appId = ""; ui.appLabel = "" }
-                                if (query.group.isNotEmpty()) chip(query.group) { ui.group = "" }
-                                if (query.since > 0) chip(java.time.Instant.ofEpochMilli(query.since).atZone(calendar.first).toLocalDate().toString() + " 起") { ui.since = 0 }
-                                if (query.readFilter != MessageReadFilter.ALL) chip(if (query.readFilter == MessageReadFilter.READ) "已读" else "未读") { ui.readFilter = MessageReadFilter.ALL }
+                                if (query.readFilter != MessageReadFilter.ALL)
+                                    condition(if (query.readFilter == MessageReadFilter.READ) "已读" else "未读") {
+                                        ui.readFilter = MessageReadFilter.ALL
+                                    }
+                                if (query.appId.isNotEmpty()) condition("应用 · " + ui.appLabel.ifBlank { query.appId.take(12) }) {
+                                    ui.appId = ""
+                                    ui.appLabel = ""
+                                }
+                                if (query.group.isNotEmpty()) condition("分组 · " + query.group) { ui.group = "" }
+                                if (query.since > 0) condition(java.time.Instant.ofEpochMilli(query.since)
+                                    .atZone(calendar.first).toLocalDate().toString() + " 起") { ui.since = 0 }
                             }
                         }
-                        BeaconText("匹配 ${runtimeState.messageTotal} 条消息", style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        AppliedFilters(conditions, !busy && !selectionMode, "匹配 ${runtimeState.messageTotal} 条消息") {
+                            if (ui != null) {
+                                ui.appId = ""
+                                ui.appLabel = ""
+                                ui.group = ""
+                                ui.since = 0
+                                ui.applyFilter(actions, ui.search, MessageReadFilter.ALL)
+                            }
+                        }
                     }
                     if (selectionHint.isNotBlank())
                         item(key = "selection-hint", contentType = "hint") {
@@ -528,26 +558,37 @@ private fun MessagesContent(
                     }
                 }
                 if (hasNewMessages) {
-                    Box(
-                        Modifier.align(Alignment.BottomCenter).padding(bottom = padding.calculateBottomPadding())
-                            .padding(horizontal = BeaconUiMetrics.PageInset, vertical = BeaconUiMetrics.Gap16),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        BeaconFloatingActionButton(
-                            backdrop = arrivalsLayer,
-                            onClick = {
-                                focus.clearFocus()
-                                jumpToLatest = true
-                                actions.readMessages(showStatus = false)
-                            },
-                            modifier = Modifier.testTag("message-new-arrivals")
-                                .onSizeChanged { entryHeight = with(density) { it.height.toDp() } },
-                            enabled = !busy,
-                        ) {
-                            Icon(BeaconIcons.Arrow, null, Modifier.size(BeaconUiMetrics.IconMedium).rotate(-90f))
-                            Spacer(Modifier.width(BeaconUiMetrics.Gap8))
-                            BeaconText(if (runtimeState.newMessageCount > 0) stringResource(R.string.msg_new_arrivals, runtimeState.newMessageCount) else "回到最新",
-                                style = MaterialTheme.typography.titleMedium)
+                    val count = runtimeState.newMessageCount
+                    val label = if (count > 0) stringResource(R.string.msg_new_arrivals, count) else "回到最新"
+                    val jump = {
+                        focus.clearFocus()
+                        jumpToLatest = true
+                        actions.readMessages(showStatus = false)
+                    }
+                    val button = Modifier.testTag("message-new-arrivals").size(HomeActionDiameter)
+                    val arrow: @Composable () -> Unit = {
+                        Icon(BeaconIcons.Arrow, label, Modifier.rotate(-90f))
+                    }
+                    Box(Modifier.align(Alignment.BottomCenter).padding(bottom = entryBottom)
+                        .absoluteOffset {
+                            val center = searchBounds?.center?.x
+                            val dx = if (center != null && viewport != Rect.Zero)
+                                center - viewport.center.x
+                            else (viewport.width - HomeActionDiameter.toPx()) / 2 - BeaconUiMetrics.PageInset.toPx()
+                            IntOffset(dx.roundToInt(), 0)
+                        }) {
+                        when {
+                            busy -> Surface(button.semantics(mergeDescendants = true) { disabled() },
+                                shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)) {
+                                Box(contentAlignment = Alignment.Center) { arrow() }
+                            }
+                            glassEnabled() -> GlassIconButton(jump, modifier = button,
+                                backdrop = arrivalsLayer, size = HomeActionDiameter, content = arrow)
+                            else -> FloatingActionButton(jump, button, shape = CircleShape, content = arrow)
+                        }
+                        if (count > 0) Badge(Modifier.align(Alignment.TopEnd)) {
+                            Text(if (count > 99) "99+" else count.toString())
                         }
                     }
                 }
