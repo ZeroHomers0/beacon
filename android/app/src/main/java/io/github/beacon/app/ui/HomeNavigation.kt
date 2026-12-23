@@ -44,7 +44,13 @@ import top.yukonga.miuix.kmp.glass.*
 // Keep persisted page ids stable while placing data between messages and settings.
 internal val homeRoutes = listOf(0, 2, 1)
 internal val LocalHomeSearchBounds = compositionLocalOf<Rect?> { null }
-internal val HomeActionDiameter get() = BeaconUiMetrics.GlassHeaderControlSize
+
+@Composable
+internal fun homeActionDiameter(): androidx.compose.ui.unit.Dp = when {
+    LocalBeaconUiStyle.current == BeaconUiStyle.MATERIAL3 -> BeaconUiMetrics.GlassHeaderControlSize
+    io.github.beacon.app.ui.components.glassEnabled() -> GlassNavigationBarDefaults.Height
+    else -> 64.dp
+}
 
 @Composable
 internal fun HomeGlassButton(
@@ -55,7 +61,7 @@ internal fun HomeGlassButton(
 ) {
     GlassIconButton(
         onClick = onClick, modifier = modifier, backdrop = backdrop,
-        size = HomeActionDiameter, material = GlassTopAppBarDefaults.buttonMaterial(),
+        size = GlassNavigationBarDefaults.Height, material = GlassTopAppBarDefaults.buttonMaterial(),
         fill = GlassTopAppBarDefaults.buttonFill(), stroke = GlassTopAppBarDefaults.buttonStroke(),
         content = content,
     )
@@ -71,6 +77,7 @@ internal fun HomeNavigation(
     page: Int, visible: Boolean, glass: Boolean, update: Boolean,
     navigate: (Int) -> Unit, query: String, onQuery: (String) -> Unit,
     submit: (String) -> Unit, onSearchVisibilityChange: (Boolean) -> Unit = {}, selection: (@Composable () -> Unit)? = null,
+    interactive: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val material = LocalBeaconUiStyle.current == BeaconUiStyle.MATERIAL3
@@ -120,13 +127,13 @@ internal fun HomeNavigation(
             }
         }
         if (!visible) return@Box
-        BackHandler(expanded, close)
+        BackHandler(interactive && expanded, close)
         val routes = homeRoutes
         val activeTab = routes.indexOf(page)
         val labels = listOf("消息", "数据", "设置")
         val icons = listOf(BeaconIcons.Messages, BeaconIcons.Topics, BeaconIcons.Settings)
-        val select: (Int) -> Unit = { if (routes[it] != page) navigate(routes[it]) }
-        val openSearch = { searching = true }
+        val select: (Int) -> Unit = { if (interactive && routes[it] != page) navigate(routes[it]) }
+        val openSearch = { if (interactive) searching = true }
         val searchHint = when (page) {
             1 -> "搜索设置"
             2 -> "搜索数据"
@@ -137,7 +144,7 @@ internal fun HomeNavigation(
             2 -> "搜索数据"
             else -> "搜索消息"
         }
-        val diameter = GlassNavigationBarDefaults.Height
+        val diameter = if (glass || material) GlassNavigationBarDefaults.Height else homeActionDiameter()
         val navItems = labels.mapIndexed { index, label ->
             GlassNavigationItem(icons[index], label, badge = if (index == 2 && update) {
                 { Badge() }
@@ -267,7 +274,8 @@ internal fun HomeNavigation(
                         Icon(BeaconIcons.Close, stringResource(R.string.action_cancel))
                     } else TextButton(onClick = close) { Text(stringResource(R.string.action_cancel)) }
                     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-                    LaunchedEffect(Unit) {
+                    LaunchedEffect(interactive) {
+                        if (!interactive) return@LaunchedEffect
                         requester.requestFocus()
                         withFrameNanos { }
                         keyboard?.show()
@@ -281,7 +289,7 @@ internal fun HomeNavigation(
                         )
                     } else {
                         Surface(Modifier.weight(1f), shape = CircleShape, shadowElevation = 5.dp) {
-                            Row(Modifier.height(64.dp)) {
+                            Row(Modifier.height(diameter)) {
                                 labels.forEachIndexed { i, label ->
                                     NavigationBarItem(activeTab == i, { select(i) }, {
                                         BadgedBox({ if (i == 2 && update) Badge() }) { Icon(icons[i], null) }

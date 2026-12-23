@@ -17,7 +17,7 @@ import io.github.beacon.app.feature.messages.MessagesPage
 import io.github.beacon.app.ipc.RuntimeActions
 import io.github.beacon.app.ui.components.BeaconUiMetrics
 import io.github.beacon.app.ui.HomeNavigation
-import io.github.beacon.app.ui.HomeActionDiameter
+import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import io.github.beacon.app.ui.components.glassEnabled
 import io.github.beacon.app.ui.theme.BeaconTheme
 import org.junit.Assert.*
@@ -32,6 +32,7 @@ class NewMessageEntryTest {
         val state=mutableStateOf(RuntimeState(messages=rows,messagesLoaded=true,messageTotal=20,runtimeConnected=true))
         var reading=false;var requests=0
         var expectedBackground = androidx.compose.ui.graphics.Color.Unspecified
+        var usesGlass = false
         lateinit var scroll:LazyListState
         val actions=object:RuntimeActions by repository {
             override fun setMessageReading(readingHistory:Boolean){reading=readingHistory}
@@ -45,6 +46,7 @@ class NewMessageEntryTest {
         try {
             rule.runOnUiThread{rule.activity.setContent{BeaconTheme(style,mode){
                 expectedBackground = androidx.compose.material3.MaterialTheme.colorScheme.background
+                usesGlass = glassEnabled()
                 val density=androidx.compose.ui.platform.LocalDensity.current
                 CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density,font)){
                 scroll=rememberLazyListState()
@@ -99,7 +101,12 @@ class NewMessageEntryTest {
             assertEquals(search.center.x, circle.center.x, 1f)
             assertTrue(circle.bottom < search.top)
             assertEquals(circle.width, circle.height, 1f)
-            assertEquals(HomeActionDiameter.value, (buttonBounds.bottom - buttonBounds.top).value, .5f)
+            val expectedDiameter = when {
+                style == BeaconUiStyle.MATERIAL3 -> BeaconUiMetrics.GlassHeaderControlSize.value
+                usesGlass -> GlassNavigationBarDefaults.Height.value
+                else -> 64f
+            }
+            assertEquals(expectedDiameter, (buttonBounds.bottom - buttonBounds.top).value, .5f)
             if (style == BeaconUiStyle.MIUIX) assertEquals(search.width, circle.width, 1f)
             val file=java.io.File(rule.activity.getExternalFilesDir(null),"new_arrivals_${style}_${mode}_$font.png")
             rule.waitForIdle()

@@ -51,6 +51,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun BeaconContentArea(
     adminLoggedIn: Boolean,
+    settingsHomeNavigation: @Composable (@Composable () -> Unit) -> Unit,
     ui: BeaconUiState,
     runtimeState: RuntimeState,
     actions: RuntimeActions,
@@ -285,10 +286,13 @@ BeaconMessageTransition(
                     }
                     }
                     val renderRoute: @Composable (SettingsScreen) -> Unit = { screen ->
-                        io.github.beacon.app.ui.components.BeaconScaffold(
-                            glassHeader = true,
-                            topBar = { pageTopBar(1, screen) }, bottomBar = {},
-                        ) { routeInsets -> renderSettings(screen, routeInsets) }
+                        val body: @Composable () -> Unit = {
+                            io.github.beacon.app.ui.components.BeaconScaffold(
+                                glassHeader = true,
+                                topBar = { pageTopBar(1, screen) }, bottomBar = {},
+                            ) { routeInsets -> renderSettings(screen, routeInsets) }
+                        }
+                        if (screen == SettingsScreen.HOME) settingsHomeNavigation(body) else body()
                     }
                     if (underTopBar) BeaconSettingsNavHost(ui, renderRoute)
                     else BeaconSettingsTransition(settingsTransition,

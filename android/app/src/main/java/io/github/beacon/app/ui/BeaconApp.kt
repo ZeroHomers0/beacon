@@ -337,10 +337,13 @@ fun BeaconApp(
                     bottomBar = {},
                     topBar = {},
                 ) { _ ->
+                    // Keep the bar stationary during tab changes. Once settled, the settings
+                    // home entry owns it so the same transition moves both the page and its bar.
+                    val settingsOwnsBar = ui.page == 1 &&
+                        (homeRoutes[pager.settledPage] == 1 || ui.settingsScreen != SettingsScreen.HOME)
                     HomeNavigation(
                         page = ui.page,
-                        visible = detail == null && !ui.selectionMode &&
-                            (ui.page != 1 || ui.settingsScreen == SettingsScreen.HOME),
+                        visible = detail == null && !ui.selectionMode && !settingsOwnsBar,
                         glass = io.github.beacon.app.ui.components.glassEnabled(),
                         selection = if (detail == null && ui.page == 0 && ui.selectionMode &&
                             io.github.beacon.app.ui.components.glassEnabled()) {
@@ -366,7 +369,21 @@ fun BeaconApp(
                         onSearchVisibilityChange = { ui.homeSearchVisible = it },
                     ) {
                         BeaconContentArea(
-                        adminLoggedIn = adminState.loggedIn,
+                            adminLoggedIn = adminState.loggedIn,
+                            settingsHomeNavigation = { body ->
+                                HomeNavigation(
+                                    page = 1,
+                                    visible = settingsOwnsBar && detail == null && !ui.selectionMode,
+                                    glass = io.github.beacon.app.ui.components.glassEnabled(),
+                                    update = updateState.hasUnreadUpdate,
+                                    navigate = navigate,
+                                    interactive = ui.settingsScreen == SettingsScreen.HOME,
+                                    query = ui.settingsSearch,
+                                    onQuery = { ui.settingsSearch = it },
+                                    submit = { ui.settingsSearch = it },
+                                    content = body,
+                                )
+                            },
                             ui = ui,
                             runtimeState = runtimeState,
                             actions = actions,

@@ -54,7 +54,7 @@ import io.github.beacon.app.ui.components.BeaconTextButton
 import io.github.beacon.app.ui.components.BeaconUiMetrics
 import io.github.beacon.app.ui.components.MessageItem
 import io.github.beacon.app.ui.icons.BeaconIcons
-import io.github.beacon.app.ui.HomeActionDiameter
+import io.github.beacon.app.ui.homeActionDiameter
 import io.github.beacon.app.ui.LocalHomeSearchBounds
 import io.github.beacon.app.ui.components.glassEnabled
 import io.github.beacon.app.ui.HomeGlassButton
@@ -196,6 +196,7 @@ private fun MessagesContent(
         (runtimeState.newMessageCount > 0 || scroll.canScrollBackward &&
             (deep || runtimeState.anchoredHistory || runtimeState.messagePageIndex > 0))
     val density = androidx.compose.ui.platform.LocalDensity.current
+    val actionDiameter = homeActionDiameter()
     val searchBounds = LocalHomeSearchBounds.current
     var viewport by remember { mutableStateOf(Rect.Zero) }
     val entryBottom = if (searchBounds != null && viewport != Rect.Zero)
@@ -295,7 +296,7 @@ private fun MessagesContent(
                             start = padding.calculateStartPadding(layoutDirection),
                             end = padding.calculateEndPadding(layoutDirection),
                             top = (if (drawUnderHeader) headerHeight else 0.dp) + BeaconUiMetrics.Gap4,
-                            bottom = if (hasNewMessages) entryBottom + HomeActionDiameter + BeaconUiMetrics.Gap16
+                            bottom = if (hasNewMessages) entryBottom + actionDiameter + BeaconUiMetrics.Gap16
                                 else padding.calculateBottomPadding(),
                         ),
                     verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.MessageCardGap),
@@ -573,7 +574,7 @@ private fun MessagesContent(
                         jumpToLatest = true
                         actions.readMessages(showStatus = false)
                     }
-                    val button = Modifier.testTag("message-new-arrivals").size(HomeActionDiameter)
+                    val button = Modifier.testTag("message-new-arrivals").size(actionDiameter)
                     val arrow: @Composable () -> Unit = {
                         Icon(BeaconIcons.Arrow, label, Modifier.rotate(-90f))
                     }
@@ -582,7 +583,7 @@ private fun MessagesContent(
                             val center = searchBounds?.center?.x
                             val dx = if (center != null && viewport != Rect.Zero)
                                 center - viewport.center.x
-                            else (viewport.width - HomeActionDiameter.toPx()) / 2 - BeaconUiMetrics.PageInset.toPx()
+                            else (viewport.width - actionDiameter.toPx()) / 2 - BeaconUiMetrics.PageInset.toPx()
                             IntOffset(dx.roundToInt(), 0)
                         }) {
                         when {

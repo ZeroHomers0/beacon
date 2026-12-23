@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -528,10 +529,9 @@ fun MessageItem(
                                 MaterialTheme.typography.titleMedium.copy(
                                     fontSize = BeaconListText.TitleSize,
                                     lineHeight = BeaconListText.TitleLineHeight,
-                                    fontWeight = if (message.isRead) androidx.compose.ui.text.font.FontWeight.Medium
-                                        else androidx.compose.ui.text.font.FontWeight.Bold,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                                 ),
-                            color = if (message.isRead) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                            color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -541,7 +541,8 @@ fun MessageItem(
                             Box(
                                 Modifier.size(BeaconUiMetrics.UnreadDotSize)
                                     .background(
-                                        MaterialTheme.colorScheme.primary,
+                                        if (MaterialTheme.colorScheme.background.luminance() < .5f) Color(0xFF75B4FF)
+                                        else Color(0xFF1677FF),
                                         androidx.compose.foundation.shape.CircleShape,
                                     )
                                     .semantics { contentDescription = unreadLabel }
