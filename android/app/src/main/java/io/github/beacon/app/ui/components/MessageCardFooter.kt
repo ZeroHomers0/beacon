@@ -42,7 +42,7 @@ internal fun MessageCardFooter(
             onFilterApplication = onFilterApplication.takeUnless { busy || selectionMode },
             onFilterGroup = onFilterGroup.takeUnless { busy || selectionMode },
         )
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap2)) {
             // Keep the time aligned and the tag widths stable when a reminder is scheduled.
             Box(Modifier.size(14.dp), contentAlignment = Alignment.Center) {
                 if (message.reminderPending) ReminderIcon()
@@ -90,7 +90,7 @@ internal fun MessageSourceLabels(
             val filter = onFilterApplication?.takeIf { message.applicationId.isNotBlank() }
             Row(Modifier.sourceAction(name, "筛选应用", filter),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap4)) {
                 Box(Modifier.size(20.dp).background(scheme.surfaceContainerHighest, CircleShape),
                     contentAlignment = Alignment.Center) {
                     Icon(BeaconIcons.Applications, null, Modifier.size(14.dp), tint = scheme.onSurfaceVariant)
@@ -105,7 +105,7 @@ internal fun MessageSourceLabels(
             Row(Modifier.clip(shape).background(colors.container)
                 .sourceAction(group, "筛选分组", onFilterGroup)
                 .heightIn(min = 22.dp).padding(horizontal = 6.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap2)) {
                 val style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Normal)
                 BeaconText("#", color = colors.content, style = style.copy(fontWeight = FontWeight.SemiBold))
                 if (groupText.isNotEmpty()) BeaconText(groupText, Modifier.weight(1f, fill = false), color = colors.content, style = style,
