@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.graphics.Bitmap
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -75,18 +76,19 @@ class WidgetExpansionTest {
     }
     private fun verifySettings(style:BeaconUiStyle,mode:BeaconThemeMode){
         var saved=JSONObject()
-        rule.runOnUiThread{rule.activity.setContent{BeaconTheme(style,mode){
+        rule.runOnUiThread{rule.activity.setContent{key(style,mode){BeaconTheme(style,mode){
             val density=androidx.compose.ui.platform.LocalDensity.current
             CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density,2f)){
             var draft by remember(style,mode){mutableStateOf(config("nested_rings",listOf("short","long","month")))}
-            BeaconSettingsList(rememberLazyListState(),Modifier.fillMaxSize().safeDrawingPadding()) {
+            BeaconSettingsList(rememberLazyListState(),Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.background).safeDrawingPadding()) {
                 item{WidgetContentNames(row(),draft){draft=it;saved=it}}
                 item{WidgetTapSettings(draft){draft=it;saved=it}}
             }
-        }}}}
+        }}}}}
         rule.onNodeWithText("不执行操作").performScrollTo().performClick()
         rule.onNodeWithText("查看完整内容",substring=false).performClick()
         rule.runOnIdle{assertEquals("detail",saved.getString("tap_action"))}
+        rule.onNodeWithText("内容名称").performScrollTo().performClick()
         rule.onNodeWithText("5h",substring=false).performScrollTo().performTextReplacement("123456789")
         rule.runOnIdle{assertEquals("12345678",saved.getJSONObject("short_labels").getString("short"))}
         rule.waitForIdle()

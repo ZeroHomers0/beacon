@@ -70,7 +70,7 @@ fun MessageActionsPanel(actions: List<MessageLinkAction>, legacyUrl: String = ""
         if (grouped) UiSection(stringResource(R.string.message_actions)) { content() }
         else Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp),
             contentAlignment = androidx.compose.ui.Alignment.Center) {
-            androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+            androidx.compose.material3.Surface(shape = if (miuix()) androidx.compose.foundation.shape.RoundedCornerShape(24.dp) else MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 4.dp) {
                 Column(Modifier.widthIn(max = BeaconDetailText.MaxWidth).fillMaxWidth().padding(10.dp),
                     horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,

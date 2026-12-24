@@ -126,7 +126,7 @@ fun BeaconConfirmDialog(
                 SettingsHint(description)
                 if (statusText != null || errorText != null)
                     SettingsOverviewField(stringResource(R.string.settings_validation_title),
-                        errorText ?: statusText.orEmpty(), error = errorText != null)
+                        errorText ?: statusText.orEmpty(), error = errorText != null, stackValue = !miuix())
 
             }
         },
@@ -167,6 +167,7 @@ fun BeaconDropdownMenu(
     }
     if (!miuix()) {
         androidx.compose.material3.DropdownMenu(expanded, onDismissRequest,
+            shape = MaterialTheme.shapes.large,
             containerColor = MaterialTheme.colorScheme.surfaceContainer, content = rows)
         return
     }

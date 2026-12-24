@@ -1,6 +1,10 @@
 package io.github.beacon.app
 
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
 import io.github.beacon.app.ui.HomeNavigation
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
@@ -113,6 +117,33 @@ class HomeFilterStabilityTest {
             rule.onNodeWithText("未读").assertDoesNotExist()
             rule.onNodeWithText("清除全部").performClick()
             rule.runOnIdle { assertTrue(labels.isEmpty()) }
+        }
+    }
+
+    @Test fun materialBarCoversBottomInsetAndDoesNotOverlapList() {
+        var expected = Color.Unspecified
+        var mode by mutableStateOf(BeaconThemeMode.LIGHT)
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                BeaconTheme(BeaconUiStyle.MATERIAL3, mode) {
+                    expected = androidx.compose.material3.MaterialTheme.colorScheme.background
+                    HomeNavigation(0, true, false, false, {}, "", {}, {}) {
+                        Box(Modifier.fillMaxSize().background(Color.Magenta).testTag("list-viewport"))
+                    }
+                }
+            }
+        }
+        for (theme in listOf(BeaconThemeMode.LIGHT, BeaconThemeMode.DARK)) {
+            rule.runOnIdle { mode = theme }
+            rule.waitForIdle()
+            val viewport = rule.onNodeWithTag("list-viewport").fetchSemanticsNode().boundsInRoot
+            val search = rule.onNodeWithContentDescription("搜索消息").fetchSemanticsNode().boundsInRoot
+            assertTrue(viewport.bottom <= search.top + 1f)
+            val pixels = rule.onRoot().captureToImage().toPixelMap()
+            val bottom = pixels[pixels.width / 4, pixels.height - 1]
+            assertEquals(expected.red, bottom.red, .02f)
+            assertEquals(expected.green, bottom.green, .02f)
+            assertEquals(expected.blue, bottom.blue, .02f)
         }
     }
 

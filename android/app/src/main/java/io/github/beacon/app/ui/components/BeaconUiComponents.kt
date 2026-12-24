@@ -141,7 +141,7 @@ internal fun BeaconListCard(
 ) {
     BeaconCard(
         modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(BeaconUiMetrics.CardRadius),
+        shape = beaconCardShape(),
         colors = CardDefaults.cardColors(containerColor = containerColor),
         content = { BeaconListCardColumn(content = content) },
     )
@@ -278,9 +278,9 @@ fun SettingsLabel(text: String, modifier: Modifier = Modifier) {
     if (text.isNotBlank())
         BeaconText(
             text,
-            modifier.padding(horizontal = BeaconUiMetrics.CardInset).semantics { heading() },
+            modifier.padding(horizontal = if (miuix()) BeaconUiMetrics.CardInset else 0.dp).semantics { heading() },
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (miuix()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -288,7 +288,7 @@ fun SettingsLabel(text: String, modifier: Modifier = Modifier) {
 
 @Composable
 fun SettingsGroup(title: String, action: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.GroupTitleGap)) {
+    Column(verticalArrangement = Arrangement.spacedBy(if (miuix()) BeaconUiMetrics.GroupTitleGap else BeaconUiMetrics.Gap12)) {
         if (action == null) SettingsLabel(title)
         else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             SettingsLabel(title, Modifier.weight(1f))

@@ -5,7 +5,6 @@ import io.github.beacon.app.ui.components.BeaconUiMetrics
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.foundation.selection.selectable
@@ -35,7 +34,7 @@ internal fun ReceiveModeOptions(
     onSelect: (ReceiveMode) -> Unit,
 ) {
     SettingsGroup(stringResource(R.string.settings_receive_mode_section)) {
-        val shape = RoundedCornerShape(BeaconUiMetrics.CardRadius)
+        val shape = preferenceRowShape()
         val miuixStyle = miuix()
         Layout(
             modifier = Modifier.fillMaxWidth().padding(BeaconUiMetrics.Gap4).selectableGroup(),
@@ -44,6 +43,7 @@ internal fun ReceiveModeOptions(
                     val active = mode == selected
                     val colors = MaterialTheme.colorScheme
                     val tone = receiveModeColor(mode)
+                    val highlighted = active && !miuixStyle
                     val description = when (mode) {
                         ReceiveMode.REALTIME -> R.string.receive_mode_realtime_description
                         ReceiveMode.POWER_SAVING -> R.string.receive_mode_power_description
@@ -65,9 +65,10 @@ internal fun ReceiveModeOptions(
                             Icon(receiveModeIcon(mode), null, Modifier.size(20.dp), tint = tone)
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap4)) {
-                            BeaconText(stringResource(receiveModeTitle(mode)), style = MaterialTheme.typography.titleSmall)
+                            BeaconText(stringResource(receiveModeTitle(mode)), style = MaterialTheme.typography.titleSmall,
+                                color = if (highlighted) colors.onSecondaryContainer else Color.Unspecified)
                             BeaconText(stringResource(description), style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSurfaceVariant)
+                                color = if (highlighted) colors.onSecondaryContainer else colors.onSurfaceVariant)
                         }
                         if (miuixStyle) {
                             top.yukonga.miuix.kmp.basic.RadioButton(active, onClick = null, enabled = enabled,

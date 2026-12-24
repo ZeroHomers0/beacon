@@ -148,7 +148,7 @@ internal fun BeaconUnifiedButton(
             onClick, actionModifier, enabled, cornerRadius = BeaconUiMetrics.ActionRadius,
             minHeight = BeaconUiMetrics.ControlMinHeight, insideMargin = insets, colors = colors, content = label)
     } else androidx.compose.material3.Button(onClick, actionModifier, enabled,
-        shape = BeaconUiMetrics.ActionShape, contentPadding = insets,
+        shape = androidx.compose.material3.ButtonDefaults.shape, contentPadding = insets,
         colors = androidx.compose.material3.ButtonDefaults.buttonColors(
             containerColor = background, disabledContainerColor = background,
             contentColor = foreground, disabledContentColor = foreground), content = {
@@ -215,6 +215,17 @@ fun BeaconIconButton(
                 )
             }
         }
+    } else if (LocalMaterialHeader.current) {
+        val scheme = MaterialTheme.colorScheme
+        androidx.compose.material3.FilledIconButton(
+            onClick = onClick, modifier = actionModifier, enabled = enabled,
+            colors = androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(
+                containerColor = scheme.surfaceContainerHighest.copy(alpha = .6f),
+                contentColor = scheme.onSurfaceVariant,
+                disabledContainerColor = scheme.surfaceContainerHighest.copy(alpha = .6f),
+            ),
+            content = content,
+        )
     } else androidx.compose.material3.IconButton(
         onClick, actionModifier.sizeIn(minWidth = 50.dp, minHeight = 50.dp), enabled, content = content,
     )
@@ -225,9 +236,14 @@ internal fun Modifier.named(name: String): Modifier =
     if (name.isEmpty()) this else semantics { contentDescription = name }
 
 @Composable
+internal fun beaconCardShape(): Shape = if (miuix())
+    androidx.compose.foundation.shape.RoundedCornerShape(BeaconUiMetrics.CardRadius)
+else MaterialTheme.shapes.large
+
+@Composable
 fun BeaconCard(
     modifier: Modifier = Modifier,
-    shape: Shape = androidx.compose.foundation.shape.RoundedCornerShape(BeaconUiMetrics.CardRadius),
+    shape: Shape = beaconCardShape(),
     colors: androidx.compose.material3.CardColors =
         androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     content: @Composable ColumnScope.() -> Unit,
@@ -250,7 +266,7 @@ fun BeaconCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    shape: Shape = androidx.compose.foundation.shape.RoundedCornerShape(BeaconUiMetrics.CardRadius),
+    shape: Shape = beaconCardShape(),
     colors: androidx.compose.material3.CardColors =
         androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     content: @Composable ColumnScope.() -> Unit,

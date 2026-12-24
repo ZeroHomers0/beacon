@@ -21,7 +21,8 @@ import io.github.beacon.app.ui.icons.BeaconIcons
 internal fun FilterHeading(title: String) {
     BeaconText(title, Modifier.padding(horizontal = BeaconUiMetrics.Gap12)
         .padding(top = BeaconUiMetrics.Gap8, bottom = BeaconUiMetrics.Gap4).semantics { heading() },
-        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        style = MaterialTheme.typography.labelMedium,
+        color = if (miuix()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
 }
 
 @Composable

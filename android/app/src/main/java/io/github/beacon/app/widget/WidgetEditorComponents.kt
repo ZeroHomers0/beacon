@@ -210,9 +210,11 @@ internal fun WidgetOptionGroup(title: String, content: @Composable ColumnScope.(
     Column(
         Modifier.fillMaxWidth().padding(start = BeaconUiMetrics.Gap12)
             .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = .045f))
+            .background(if (miuix()) MaterialTheme.colorScheme.onSurface.copy(alpha = .045f)
+                else MaterialTheme.colorScheme.surfaceContainerHigh)
     ) {
-        if (title.isNotBlank()) SettingsLabel(title, Modifier.padding(top = BeaconUiMetrics.Gap12))
+        if (title.isNotBlank()) SettingsLabel(title, Modifier.padding(top = BeaconUiMetrics.Gap12,
+            start = if (miuix()) 0.dp else BeaconUiMetrics.CardInset))
         content()
     }
 }

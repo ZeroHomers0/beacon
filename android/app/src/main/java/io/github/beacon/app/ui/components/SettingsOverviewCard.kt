@@ -57,9 +57,9 @@ fun SettingsOverviewCard(
 }
 
 @Composable
-fun SettingsOverviewField(title: String, value: String, error: Boolean = false) {
+fun SettingsOverviewField(title: String, value: String, error: Boolean = false, stackValue: Boolean = false) {
     val colors = MaterialTheme.colorScheme
-    val stacked = LocalDensity.current.fontScale > 1.3f || title.length > 14 || value.length > 32
+    val stacked = stackValue || LocalDensity.current.fontScale > 1.3f || title.length > 14 || value.length > 32
     val text = value.lineSequence().filter { it.isNotBlank() }.joinToString(" · ").ifBlank { BeaconUnknownValue }
     val label: @Composable (Modifier) -> Unit = {
         BeaconText(title, it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)

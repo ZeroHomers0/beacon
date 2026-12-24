@@ -44,6 +44,10 @@ internal fun MessageCardFooter(
             )
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap4)) {
+            // Keep the time aligned and the tag widths stable when a reminder is scheduled.
+            if (!miuix()) Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
+                if (message.reminderPending) ReminderIcon()
+            }
             BeaconText(
                 when {
                     message.createdAtMs > 0 -> DisplayTime.clock(message.createdAtMs)
@@ -54,13 +58,20 @@ internal fun MessageCardFooter(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
             )
-            if (message.reminderPending) Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) { androidx.compose.material3.Icon(
-                    io.github.beacon.app.ui.icons.BeaconIcons.Messages,
-                    stringResource(R.string.msg_reminder_pending_label), Modifier.size(14.dp),
-                    tint = MaterialTheme.colorScheme.onSurface)
+            if (miuix() && message.reminderPending) Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
+                ReminderIcon()
             }
         }
     }
+}
+
+@Composable
+private fun ReminderIcon() {
+    androidx.compose.material3.Icon(
+        io.github.beacon.app.ui.icons.BeaconIcons.Messages,
+        stringResource(R.string.msg_reminder_pending_label), Modifier.size(14.dp),
+        tint = MaterialTheme.colorScheme.onSurface,
+    )
 }
 
 /** Keep short labels at their natural width and give the remaining space to the longer label. */

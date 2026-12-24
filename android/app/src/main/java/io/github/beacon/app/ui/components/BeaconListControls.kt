@@ -65,7 +65,8 @@ fun BeaconSearchBox(
         with(density) { BeaconListText.SearchLineHeight.toDp() } + BeaconUiMetrics.SearchFieldVerticalInset * 2)
     Box(Modifier.align(Alignment.Center).width(width).height(fieldHeight)
         .clip(CircleShape)
-        .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
+        .background(if (miuix()) MaterialTheme.colorScheme.surfaceContainerHigh
+            else MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
         .testTag(SEARCH_SURFACE_TAG)) {
     if (miuix()) {
         top.yukonga.miuix.kmp.basic.SearchBar(
@@ -217,7 +218,7 @@ fun BeaconActionIcon(
                 icon,
                 description,
                 Modifier.size(24.dp),
-                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f),
+                tint = if (LocalMaterialHeader.current) androidx.compose.material3.LocalContentColor.current else MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f),
             )
         }
     }

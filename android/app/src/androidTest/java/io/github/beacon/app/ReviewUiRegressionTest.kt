@@ -131,10 +131,10 @@ class ReviewUiRegressionTest {
             rule.onNodeWithTag(SEARCH_BOX_TAG).performTextReplacement("review:主题12")
             rule.onNode(hasText("review:主题12") and !hasSetTextAction()).assertExists()
             rule.onNodeWithText("review:主题11", substring = false).assertDoesNotExist()
-            rule.onNode(hasText("review:主题12") and hasClickAction()).performTouchInput { longClick() }
+            rule.onNode(hasText("review:主题12") and hasClickAction() and !hasSetTextAction()).performTouchInput { longClick() }
             rule.onNodeWithText("置顶", substring = false).performClick()
             rule.onNodeWithText("已置顶").assertExists()
-            rule.onNode(hasText("review:主题12") and hasClickAction()).performTouchInput { longClick() }
+            rule.onNode(hasText("review:主题12") and hasClickAction() and !hasSetTextAction()).performTouchInput { longClick() }
             rule.onNodeWithText("取消置顶").performClick()
             rule.onNodeWithContentDescription("筛选数据").performClick()
             rule.onNodeWithContentDescription("显示已隐藏的主题").performClick()

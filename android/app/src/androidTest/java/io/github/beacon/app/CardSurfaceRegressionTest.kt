@@ -68,8 +68,17 @@ class CardSurfaceRegressionTest {
                     val y = card.center.y.toInt()
                     val gutter = (2 * density).toInt()
                     val inset = (22 * density).toInt()
-                    assertNotEquals("$style / $mode / settings=$settings card must contrast with the page",
-                        pixels[gutter, y], pixels[inset, y])
+                    if (style == BeaconUiStyle.MATERIAL3 && !settings) {
+                        // The flat feed has an inset divider; settings still use raised cards.
+                        assertEquals("Flat feed uses the page surface", pixels[gutter, y], pixels[inset, y])
+                        val line = card.bottom.toInt() - 1
+                        assertNotEquals("Divider must contrast with the page",
+                            pixels[gutter, line], pixels[card.center.x.toInt(), line])
+                        assertEquals("Divider must be inset", pixels[gutter, line], pixels[inset, line])
+                    } else {
+                        assertNotEquals("$style / $mode / settings=$settings card must contrast with the page",
+                            pixels[gutter, y], pixels[inset, y])
+                    }
                     capture("PAGE_CARDS_${style}_${mode}_${if (settings) "SETTINGS" else "MESSAGES"}")
                 }
             }

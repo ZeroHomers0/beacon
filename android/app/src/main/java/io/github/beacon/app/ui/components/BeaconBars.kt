@@ -7,6 +7,9 @@ package io.github.beacon.app.ui.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -58,6 +61,8 @@ fun rememberBeaconBarBehavior(): BeaconBarBehavior {
     val material = androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     return remember(miuix, material) { BeaconBarBehavior(miuix, material) }
 }
+
+internal val LocalMaterialHeader = compositionLocalOf { false }
 
 // Compact bars have no scroll behavior, so derive their glass from the reading position.
 internal val LocalCompactHeaderScrolled = compositionLocalOf { false }
@@ -124,20 +129,37 @@ fun BeaconTopBar(
                 )
         }
     } else {
+        val scheme = MaterialTheme.colorScheme
+        val colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+            containerColor = scheme.background,
+            scrolledContainerColor = scheme.background,
+            titleContentColor = scheme.onSurface,
+            navigationIconContentColor = scheme.onSurfaceVariant,
+            actionIconContentColor = scheme.onSurfaceVariant,
+        )
+        val headerNavigation: @Composable () -> Unit = {
+            CompositionLocalProvider(LocalMaterialHeader provides true, content = navigationIcon)
+        }
+        val headerActions: @Composable RowScope.() -> Unit = {
+            CompositionLocalProvider(LocalMaterialHeader provides true) { groupedActions() }
+        }
         if (compact)
             androidx.compose.material3.TopAppBar(
+                colors = colors,
                 title = {
-                    if (prioritizeTitle) BeaconFittedText(title, style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
-                    else BeaconText(title)
+                    if (prioritizeTitle) BeaconFittedText(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+                    else BeaconText(title, Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 },
-                navigationIcon = navigationIcon,
-                actions = groupedActions,
+                navigationIcon = headerNavigation,
+                actions = headerActions,
             )
         else
-            androidx.compose.material3.MediumTopAppBar(
-                title = { BeaconText(title) },
-                navigationIcon = navigationIcon,
-                actions = groupedActions,
+            androidx.compose.material3.LargeTopAppBar(
+                colors = colors,
+                title = { BeaconText(title, Modifier.semantics { heading() }, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis) },
+                navigationIcon = headerNavigation,
+                actions = headerActions,
                 scrollBehavior = behavior.material,
             )
     }

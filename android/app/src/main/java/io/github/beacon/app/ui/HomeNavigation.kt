@@ -68,10 +68,13 @@ internal fun HomeGlassButton(
 }
 
 private val HomeNavigationLift = 8.dp
+private val LocalDockedBar = compositionLocalOf { false }
 internal val HomeClearance: androidx.compose.ui.unit.Dp
-    @Composable get() = if (LocalBeaconUiStyle.current == BeaconUiStyle.MATERIAL3) 80.dp + HomeNavigationLift
-        else GlassNavigationBarDefaults.Height + 28.dp + HomeNavigationLift
+    @Composable get() = if (LocalBeaconUiStyle.current == BeaconUiStyle.MATERIAL3) {
+        if (LocalDockedBar.current) 0.dp else 80.dp
+    } else GlassNavigationBarDefaults.Height + 28.dp + HomeNavigationLift
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HomeNavigation(
     page: Int, visible: Boolean, glass: Boolean, update: Boolean,
@@ -108,8 +111,55 @@ internal fun HomeNavigation(
         val frame = Modifier.fillMaxSize().padding(start = if (rail) railWidth + 24.dp else 0.dp)
         var searchBounds by remember { mutableStateOf<Rect?>(null) }
         val searchAnchor = Modifier.onGloballyPositioned { searchBounds = it.boundsInRoot() }
-        CompositionLocalProvider(LocalHomeSearchBounds provides searchBounds.takeIf { visible && !expanded }) {
-            Box(if (layer == null) frame else frame.layerBackdrop(layer)) { content() }
+        val routes = homeRoutes
+        val activeTab = routes.indexOf(page)
+        val labels = listOf("消息", "数据", "设置")
+        val icons = listOf(BeaconIcons.Messages, BeaconIcons.Topics, BeaconIcons.Settings)
+        val select: (Int) -> Unit = { if (interactive && routes[it] != page) navigate(routes[it]) }
+        val openSearch = { if (interactive) searching = true }
+        val searchHint = when (page) {
+            1 -> "搜索设置"
+            2 -> "搜索数据"
+            else -> stringResource(R.string.msg_search_hint)
+        }
+        val searchAction = when (page) {
+            1 -> "搜索设置"
+            2 -> "搜索数据"
+            else -> "搜索消息"
+        }
+        val docked = material && visible && !expanded
+        Column(Modifier.fillMaxSize()) {
+            val viewport = frame.weight(1f).then(
+                if (docked) Modifier.consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+                else Modifier
+            )
+            CompositionLocalProvider(
+                LocalHomeSearchBounds provides searchBounds.takeIf { visible && !expanded },
+                LocalDockedBar provides (docked || LocalDockedBar.current),
+            ) {
+                Box(if (layer == null) viewport else viewport.layerBackdrop(layer)) { content() }
+            }
+            if (docked) {
+                ShortNavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                    labels.forEachIndexed { index, label ->
+                        ShortNavigationBarItem(
+                            selected = activeTab == index,
+                            onClick = { select(index) },
+                            icon = {
+                                BadgedBox({ if (index == 2 && update) Badge() }) { Icon(icons[index], null) }
+                            },
+                            label = { Text(label) },
+                        )
+                    }
+                    ShortNavigationBarItem(
+                        selected = false,
+                        onClick = openSearch,
+                        icon = { Icon(BeaconIcons.Search, null) },
+                        modifier = searchAnchor.semantics { contentDescription = searchAction },
+                        label = { Text("搜索") },
+                    )
+                }
+            }
         }
         val retainedSelection = remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
         SideEffect { retainedSelection.value = selection ?: retainedSelection.value }
@@ -128,22 +178,7 @@ internal fun HomeNavigation(
         }
         if (!visible) return@Box
         BackHandler(interactive && expanded, close)
-        val routes = homeRoutes
-        val activeTab = routes.indexOf(page)
-        val labels = listOf("消息", "数据", "设置")
-        val icons = listOf(BeaconIcons.Messages, BeaconIcons.Topics, BeaconIcons.Settings)
-        val select: (Int) -> Unit = { if (interactive && routes[it] != page) navigate(routes[it]) }
-        val openSearch = { if (interactive) searching = true }
-        val searchHint = when (page) {
-            1 -> "搜索设置"
-            2 -> "搜索数据"
-            else -> stringResource(R.string.msg_search_hint)
-        }
-        val searchAction = when (page) {
-            1 -> "搜索设置"
-            2 -> "搜索数据"
-            else -> "搜索消息"
-        }
+        if (docked) return@Box
         val diameter = if (glass || material) GlassNavigationBarDefaults.Height else homeActionDiameter()
         val navItems = labels.mapIndexed { index, label ->
             GlassNavigationItem(icons[index], label, badge = if (index == 2 && update) {
@@ -164,28 +199,6 @@ internal fun HomeNavigation(
                 }
                 return@Box
             }
-        }
-        if (material && !expanded) {
-            NavigationBar(Modifier.align(Alignment.BottomCenter).padding(bottom = HomeNavigationLift)) {
-                labels.forEachIndexed { index, label ->
-                    NavigationBarItem(
-                        selected = activeTab == index,
-                        onClick = { select(index) },
-                        icon = {
-                            BadgedBox({ if (index == 2 && update) Badge() }) { Icon(icons[index], null) }
-                        },
-                        label = { Text(label) },
-                    )
-                }
-                NavigationBarItem(
-                    selected = false,
-                    onClick = openSearch,
-                    icon = { Icon(BeaconIcons.Search, null) },
-                    modifier = searchAnchor.semantics { contentDescription = searchAction },
-                    label = { Text("搜索") },
-                )
-            }
-            return@Box
         }
         val background = MaterialTheme.colorScheme.background
         if (!material) Spacer(
@@ -224,8 +237,12 @@ internal fun HomeNavigation(
         }
         AnimatedContent(
             targetState = expanded,
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding()
-                .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 12.dp + HomeNavigationLift).widthIn(max = 400.dp).fillMaxWidth(),
+            modifier = Modifier.align(Alignment.BottomCenter).imePadding()
+                .then(if (material) Modifier.fillMaxWidth().background(background) else Modifier)
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .padding(bottom = if (material) 0.dp else HomeNavigationLift)
+                .widthIn(max = 400.dp).fillMaxWidth(),
             contentAlignment = Alignment.CenterEnd,
             transitionSpec = {
                 if (glass) {
@@ -260,7 +277,7 @@ internal fun HomeNavigation(
                             )
                         }
                     } else Surface(Modifier.weight(1f), shape = if (material) MaterialTheme.shapes.large else CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = if (material) 0.dp else 5.dp) {
+                        color = if (material) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = if (material) 0.dp else 5.dp) {
                         Box(Modifier.heightIn(min = diameter).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
                             BeaconSearchBox(query, { if (it.length <= 256) onQuery(it) },
                                 searchHint, Modifier.focusRequester(requester),

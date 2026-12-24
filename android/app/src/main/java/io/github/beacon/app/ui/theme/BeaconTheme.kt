@@ -16,6 +16,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.em
@@ -64,6 +65,30 @@ fun BeaconTheme(
     } else {
         val seed = colorResource(android.R.color.system_accent1_500).toArgb()
         remember(seed, dark) { materialPalette(seed, dark) }
+    }
+    val window = androidx.activity.compose.LocalActivity.current?.window
+    if (style == BeaconUiStyle.MATERIAL3 && window != null) {
+        // Keep system insets and activity transitions on the same surface as the scaffold.
+        @Suppress("DEPRECATION")
+        DisposableEffect(window, bridge.background) {
+            val original = window.decorView.background
+            val contrast = window.isNavigationBarContrastEnforced
+            val divider = window.navigationBarDividerColor
+            val navigation = window.navigationBarColor
+            val status = window.statusBarColor
+            window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(bridge.background.toArgb()))
+            window.isNavigationBarContrastEnforced = false
+            window.navigationBarDividerColor = android.graphics.Color.TRANSPARENT
+            window.navigationBarColor = android.graphics.Color.TRANSPARENT
+            window.statusBarColor = android.graphics.Color.TRANSPARENT
+            onDispose {
+                window.setBackgroundDrawable(original)
+                window.isNavigationBarContrastEnforced = contrast
+                window.navigationBarDividerColor = divider
+                window.navigationBarColor = navigation
+                window.statusBarColor = status
+            }
+        }
     }
     CompositionLocalProvider(LocalBeaconUiStyle provides style) {
         MaterialTheme(colorScheme = bridge, typography = Typography().let { base ->

@@ -2,7 +2,6 @@ package io.github.beacon.app.feature.settings
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.*
@@ -89,7 +88,7 @@ internal fun AdminListCard(
         },
         confirmButton = { BeaconButton({ showingDetails = false }) { BeaconText(stringResource(R.string.action_close)) } },
     )
-    BeaconListCard(modifier.clip(RoundedCornerShape(BeaconUiMetrics.CardRadius)).combinedClickable(
+    BeaconListCard(modifier.clip(beaconCardShape()).combinedClickable(
         enabled = enabled,
         onClick = { if (onDetails != null) onDetails() else showingDetails = true },
         onLongClickLabel = if (actions.isNotEmpty()) stringResource(R.string.admin_more_actions) else null,

@@ -100,7 +100,7 @@ fun SettingsToolAction(
     onClick: () -> Unit,
 ) {
     BeaconActionTooltip(description) {
-    val target = if (LocalGlassHeader.current) modifier else modifier.sizeIn(
+    val target = if (LocalGlassHeader.current || LocalMaterialHeader.current) modifier else modifier.sizeIn(
         minWidth = BeaconUiMetrics.ControlMinHeight, minHeight = BeaconUiMetrics.ControlMinHeight)
     BeaconIconButton(onClick = onClick,
         modifier = target.semantics { if (loading) progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
@@ -109,7 +109,7 @@ fun SettingsToolAction(
             modifier = Modifier.size(BeaconUiMetrics.IconMedium).semantics {
                 if (completed && completionLabel != null) stateDescription = completionLabel
             }, description = description,
-            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled || loading) 1f else .38f))
+            tint = if (LocalMaterialHeader.current) androidx.compose.material3.LocalContentColor.current else MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled || loading) 1f else .38f))
     }
     }
 }

@@ -9,6 +9,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
@@ -35,8 +37,10 @@ class StateWidgetActivity : ComponentActivity() {
         setResult(RESULT_CANCELED)
         val id=intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,AppWidgetManager.INVALID_APPWIDGET_ID)
         val style=UiStyleStore(this)
+        val uiStyle = style.load()
+        if (uiStyle == io.github.beacon.app.domain.model.BeaconUiStyle.MATERIAL3) enableEdgeToEdge()
         setContent {
-            BeaconTheme(style.load(),style.loadMode()) {
+            BeaconTheme(uiStyle,style.loadMode()) {
                 StateWidgetEditor(id,intent.getBooleanExtra("detail",false),intent.getStringExtra("source"),intent.getStringExtra("identity"),intent.getStringExtra("format"),
                     onExit={finish()},onSaved={setResult(RESULT_OK,Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id))})
             }
@@ -205,6 +209,9 @@ private fun StateWidgetEditorContent(id:Int, detail:Boolean, source:String?, ide
         val underHeader = blurEnabled()
         val listModifier = if (editing) Modifier.nestedScroll(bar.connection(LocalBeaconUiStyle.current)) else Modifier
         BeaconSettingsList(scroll, listModifier.fillMaxSize()
+            .padding(if (miuix()) PaddingValues(0.dp) else PaddingValues(
+                start = padding.calculateStartPadding(LocalLayoutDirection.current),
+                end = padding.calculateEndPadding(LocalLayoutDirection.current)))
             .padding(top = if (underHeader) 0.dp else padding.calculateTopPadding(),
                 bottom = padding.calculateBottomPadding()),
             contentPadding = PaddingValues(start = BeaconUiMetrics.PageInset, end = BeaconUiMetrics.PageInset,
