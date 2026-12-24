@@ -255,8 +255,9 @@ internal fun TopicDetailContent(row: JSONObject, guidance: String = "") {
     val status = androidx.compose.ui.res.stringResource(dataStatus.labelResource)
     val actions = io.github.beacon.app.data.remote.MessageActionsCodec.decode(row)
     val unavailable = dataStatus in setOf(DataStatus.MISSING, DataStatus.WAITING, DataStatus.CLEARED)
-    val hasBody = !unavailable && row.optString("body").isNotBlank()
-    val hasDetails = !unavailable && (array.length() > 0 || actions.isNotEmpty())
+    val hasBlocks = !unavailable && array.length() > 0
+    val hasBody = !unavailable && !hasBlocks && row.optString("body").isNotBlank()
+    val hasDetails = hasBlocks || (!unavailable && actions.isNotEmpty())
     Column(verticalArrangement=Arrangement.spacedBy(BeaconUiMetrics.SettingsGroupGap)){
         SettingsGroup(""){
             Column(Modifier.padding(BeaconUiMetrics.CardInset),verticalArrangement=Arrangement.spacedBy(BeaconUiMetrics.Gap8)){
@@ -280,7 +281,7 @@ internal fun TopicDetailContent(row: JSONObject, guidance: String = "") {
             }
         }
         if (hasDetails) SettingsGroup("") { Column(Modifier.padding(BeaconUiMetrics.CardInset)){
-            if (array.length() > 0) StructuredBlocksPanel(array.toString())
+            if (hasBlocks) StructuredBlocksPanel(array.toString())
             if (actions.isNotEmpty()) MessageActionsPanel(actions,"")
         }}
     }
