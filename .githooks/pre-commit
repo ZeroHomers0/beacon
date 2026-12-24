@@ -1,4 +1,10 @@
 #!/bin/sh
 set -eu
+# main 只接受经 PR 的合并：禁止在 main 分支上直接提交。
+branch="$(git symbolic-ref --quiet --short HEAD || true)"
+if [ "$branch" = "main" ]; then
+  echo "Refusing to commit on main. Create a branch first, e.g. git switch -c fix/xxx origin/main, then open a PR." >&2
+  exit 1
+fi
 node tools/check-repository.mjs --staged
 node tools/check-docs.mjs --staged

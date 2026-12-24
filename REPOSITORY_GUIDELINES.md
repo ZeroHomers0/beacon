@@ -53,7 +53,7 @@ chmod +x .githooks/pre-commit
 git config core.hooksPath .githooks
 ```
 
-Linux/macOS先执行上述chmod；Windows使用Git Bash设置钩子目录即可。本地配置启用版本化pre-commit钩子，校验**整个暂存区的文件目录和文档引用**，包括被强制添加的忽略文件。钩子需要Node.js 18+；克隆后设置一次，新机器也需设置。GitHub `Repository policy` 工作流对push/PR执行同样检查；合并层面由 `main` 的分支保护把 `policy` 与 `build.yml` 末尾的 `Check` 汇总 job 设为必需状态检查，改平台规则时同步更新本节。
+Linux/macOS先执行上述chmod；Windows使用Git Bash设置钩子目录即可。本地配置启用版本化pre-commit钩子，校验**整个暂存区的文件目录和文档引用**，包括被强制添加的忽略文件。钩子需要Node.js 18+；克隆后设置一次，新机器也需设置。pre-commit 钩子同时拒绝在 `main` 分支上的直接提交：先 `git switch -c <branch> origin/main` 再提交。GitHub `Repository policy` 工作流对push/PR执行同样检查；合并层面由 `main` 的分支保护把 `policy` 与 `build.yml` 末尾的 `Check` 汇总 job 设为必需状态检查，对管理员同样生效（`enforce_admins`），且只保留 squash 合并；改平台规则时同步更新本节。
 
 `build.yml` 同时响应 `main` 的 push 与指向 `main` 的 pull request：PR 上照常构建与测试，但不推送镜像、不发送构建完成通知，`release` 只在 `v*` 标签运行。改动统一走分支 → PR → 必需检查全绿后 squash 自动合并；自动合并命令、失败停手条件和需人工确认的改动范围见 `AGENTS.md`「PR 与自动合并闭环」。
 
