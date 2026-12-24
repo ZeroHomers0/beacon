@@ -1,6 +1,8 @@
 name: Repository policy
 on:
+  # Pull requests already cover branch pushes; only main needs its own run.
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 permissions:
