@@ -633,60 +633,31 @@ fun MessageItem(
 
 /** Compact metadata labels use neutral surfaces; status meaning is carried by text and tone. */
 @Composable
-internal fun MessageFilterTag(
+internal fun BeaconStatusTag(
     label: String,
     modifier: Modifier = Modifier,
-    compact: Boolean = false,
-    enabled: Boolean = true,
-    outlined: Boolean = false,
     tone: BeaconTagTone = BeaconTagTone.NEUTRAL,
-    onClick: (() -> Unit)? = null,
+    icon: ImageVector? = when (tone) {
+        BeaconTagTone.SUCCESS -> BeaconIcons.Check
+        BeaconTagTone.WARNING, BeaconTagTone.DANGER -> BeaconIcons.Warning
+        BeaconTagTone.NEUTRAL -> null
+    },
 ) {
     val colors = beaconTagColors(tone)
-    // Use MIUIX's static card fill here. Sampling the parent list would draw the tag into itself.
-    val fill = when {
-        glassEnabled() -> top.yukonga.miuix.kmp.glass.GlassCardDefaults.color()
-        compact -> colors.container.copy(alpha = .62f)
-        else -> colors.container
-    }
-    Box(
-        modifier
-            .semantics { if (compact) contentDescription = label }
-            .clip(RoundedCornerShape(BeaconUiMetrics.BadgeRadius))
-            .background(fill)
-            .then(
-                if (!outlined) Modifier
-                else Modifier.border(
-                    1.dp,
-                    colors.outline,
-                    RoundedCornerShape(BeaconUiMetrics.BadgeRadius),
-                )
-            )
-            .then(
-                if (onClick == null) Modifier
-                else
-                    Modifier.clickable(
-                        enabled = enabled,
-                        role = androidx.compose.ui.semantics.Role.Button,
-                        onClick = onClick,
-                    )
-            ),
-        contentAlignment = Alignment.Center,
+    Row(
+        modifier.clip(beaconListTagShape()).background(colors.container)
+            .heightIn(min = BeaconUiMetrics.ListTagMinHeight)
+            .padding(horizontal = BeaconUiMetrics.Gap6, vertical = BeaconUiMetrics.Gap2),
+        horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap4),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            Modifier.padding(horizontal = BeaconUiMetrics.Gap8, vertical = BeaconUiMetrics.BadgeVerticalInset),
-            horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap4),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        if (icon != null) Icon(icon, contentDescription = null,
+            modifier = Modifier.size(BeaconUiMetrics.ListTagIconSize), tint = colors.content)
         BeaconText(
-            label,
-            Modifier.weight(1f, fill = false),
+            label, Modifier.weight(1f, fill = false),
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
-            color = colors.content,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            color = colors.content, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        }
     }
 }
 

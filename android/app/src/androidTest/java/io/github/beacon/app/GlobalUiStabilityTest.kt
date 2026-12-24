@@ -122,7 +122,7 @@ class GlobalUiStabilityTest {
                                 for (row in 0..3) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     for (column in 0..1) {
                                         val slot = row * 2 + column
-                                        MessageFilterTag(samples[slot], Modifier.weight(1f).testTag("palette$slot"), tone = BeaconTagTone.NEUTRAL)
+                                        BeaconStatusTag(samples[slot], Modifier.weight(1f).testTag("palette$slot"), tone = BeaconTagTone.NEUTRAL)
                                     }
                                 }
 

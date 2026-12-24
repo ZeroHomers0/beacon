@@ -101,10 +101,11 @@ internal fun MessageSourceLabels(
             }
         }
         if (group.isNotEmpty()) {
-            val shape = if (miuix()) androidx.compose.foundation.shape.RoundedCornerShape(8.dp) else CircleShape
+            val shape = beaconListTagShape()
             Row(Modifier.clip(shape).background(colors.container)
                 .sourceAction(group, "筛选分组", onFilterGroup)
-                .heightIn(min = 22.dp).padding(horizontal = 6.dp, vertical = 2.dp),
+                .heightIn(min = BeaconUiMetrics.ListTagMinHeight)
+                .padding(horizontal = BeaconUiMetrics.Gap6, vertical = BeaconUiMetrics.Gap2),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap2)) {
                 val style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Normal)
                 BeaconText("#", color = colors.content, style = style.copy(fontWeight = FontWeight.SemiBold))

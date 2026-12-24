@@ -377,6 +377,7 @@
     <string name="admin_send_test">@string/settings_setup_test_send</string>
     <string name="admin_expires">有效期至</string>
     <string name="admin_secret_hint">令牌只显示一次，关闭后无法再查看。请先复制保存；遗失后需撤销并重新创建。</string>
+    <string name="admin_push_example">curl 推送示例</string>
     <string name="admin_copy_example">复制 curl 推送示例</string>
     <string name="admin_copy">复制</string>
     <string name="admin_test_confirm">向「%1$s」发送真实测试消息？</string>

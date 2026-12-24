@@ -50,10 +50,9 @@ internal fun FilterPill(
     removable: Boolean = false,
     onClick: () -> Unit,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val tint = if (active) scheme.onSecondaryContainer else scheme.onSurface
-    Row(Modifier.clip(CircleShape)
-        .background(if (active) scheme.secondaryContainer else scheme.surfaceContainerHigh)
+    val colors = beaconChoiceColors(selected = active)
+    val tint = colors.content
+    Row(Modifier.clip(beaconListTagShape()).background(colors.container)
         .then(if (removable) Modifier else Modifier.semantics { selected = active })
         .clickable(enabled = enabled, role = if (removable) Role.Button else Role.RadioButton,
             onClickLabel = if (removable) "移除筛选" else null, onClick = onClick)

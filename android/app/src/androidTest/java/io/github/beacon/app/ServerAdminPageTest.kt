@@ -169,6 +169,15 @@ class ServerAdminPageTest {
         rule.onNodeWithText("c".repeat(64)).assertIsDisplayed()
         val example = rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_copy_example))
         example.performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(rule.activity.getString(R.string.admin_push_example)).assertIsDisplayed()
+        val automation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation
+        val dialogImage = requireNotNull(automation.takeScreenshot())
+        val dialogFile = java.io.File(rule.activity.getExternalFilesDir(null), "admin-token-${style.name}.png")
+        dialogFile.outputStream().use { dialogImage.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        dialogImage.recycle()
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(
+            automation.executeShellCommand("cp ${dialogFile.absolutePath} /data/local/tmp/${dialogFile.name}")
+        ).use { it.readBytes() }
         rule.mainClock.autoAdvance = false
         try {
             example.performClick()

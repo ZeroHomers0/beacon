@@ -41,7 +41,7 @@ MIUIX 搜索框不显示默认占位提示。搜索入口在所有一级页面�
 | 错误/危险操作 | `error`，不能用成功绿表示仅已排队或正在连接 |
 | 通用成功色 | `beaconSuccessColor()`：浅色#16754D，深色#6DDBA8 |
 | 设置中的选项标签 | M3使用动态主题secondaryContainer/onSecondaryContainer；MIUIX使用Radix Indigo 3/11，未选中使用Slate中性色，保留对钩 |
-| 标签配色 | 使用Radix Slate中性底色与文字；分类不按名称随机着色，状态仅在文字使用Jade/Amber/Ruby语义色，深浅色独立适配 |
+| 标签配色 | MIUIX 使用 Radix Slate 中性色，M3 使用主题中性容器色。状态保留语义文字色，成功、警告和危险加对应图标。分组保留 # 前缀和主题强调底色 |
 
 连接、接收与服务器概况复用 [SettingsOverviewCard](android/app/src/main/java/io/github/beacon/app/ui/components/SettingsOverviewCard.kt)。单张主题卡片容纳状态、地址和详情，左侧为40dp浅色圆形图标。正常配色仅用于状态图标与状态文字，异常使用错误色，待检测、暂停或未配置使用次要文字色。概况字段优先左右排列，大字号或长字段上下排列。
 
@@ -335,7 +335,7 @@ MIUIX普通下拉设置行在settingsRow模式下与ArrowPreference使用相同�
 
 小组件颜色按默认配色、单项颜色覆盖和进度区间着色区分：默认可按内容分色、按数据状态或指定颜色；单项覆盖优先于默认，调整默认不得清除单项覆盖。正文与文字列表只显示实际生效的文字颜色，组成环不显示无效的状态配色选项。区间着色仅在实际支持的进度模板及存在bands的数据上显示，手动设色覆盖区间着色，说明其只影响进度图。默认配色在同一个选色面板提供自动模式、预设色与自定义色。背景控制底色和文字明暗，省略重复说明。所有修改继续先预览、保存后应用。
 
-标签配色依据 [Radix Colors色阶用途](https://www.radix-ui.com/colors/docs/palette-composition/understanding-the-scale) 与 [官方色值](https://github.com/radix-ui/colors/tree/main/src)。仅标签与MIUIX选择项使用该局部色板，普通页面及M3选择项继续遵循主题色。普通标签12sp/16sp、6dp圆角、水平8dp/垂直3dp内距，无阴影；Slate中性底色按浅深色切换，成功、警告、危险通过语义文字配色表达且保留状态文本。已解绑/已撤销/等待/过期使用中性，数据较旧为警告，有效数据为成功。严禁把未知状态画成成功绿；重要优先级使用警告色，其余使用中性。详情元信息保持无底色文字。
+标签配色依据 [Radix Colors色阶用途](https://www.radix-ui.com/colors/docs/palette-composition/understanding-the-scale) 与 [官方色值](https://github.com/radix-ui/colors/tree/main/src)。仅标签与MIUIX选择项使用该局部色板，普通页面及M3选择项继续遵循主题色。列表状态与分组标签使用 12sp 文字、22dp 最小高度和水平 6dp、垂直 2dp 内距。MIUIX 使用 8dp 圆角，M3 使用胶囊形状。保留状态文本与语义配色。已解绑/已撤销/等待/过期使用中性，数据较旧为警告，有效数据为成功。严禁把未知状态画成成功绿；重要优先级使用警告色，其余使用中性。详情元信息保持无底色文字。应用创建结果中的 curl 推送示例复制按钮旁显示用途标题。
 
 消息、设备、应用和主题列表统一紧凑信息流：16sp/22sp标题最多两行，14sp/20sp摘要最多两行，12sp元信息；空摘要不占行，菜单与标题首行对齐。管理列表单击查看详情，长按仅展示其他可用操作，短ID仅用于扫读，完整ID和复制能力保留。数据主题优先显示实际数值与可确定范围的进度，缺失/等待数据不得伪造0。服务器主题目录仅使用已有status与来源信息，不额外逐项请求详情获取摘要。纯数量统计与筛选分开；主题分页页码放列表末尾，应用顶栏仅筛选所属设备，状态用固定三项切换。rememberScopedListState为各查询/筛选/分页保留最多12个滚动位置，不重复挂载数据源；刷新继续使用稳定item key，不添加整层位移动画。
 
