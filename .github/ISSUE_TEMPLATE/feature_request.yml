@@ -1,0 +1,39 @@
+name: 功能建议
+description: 提出改进或新能力
+title: "[Feature] "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        一个 issue 只写一个需求。提交后在 issue 右侧 Labels 里加上 `agent-fix` 标签，即交给自动化流程实现。
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及组件
+      options:
+        - Android 客户端
+        - Go 服务端 (server/)
+        - Cloudflare Workers 服务端 (workers/)
+        - MCP 服务 (mcp/)
+        - 构建、CI 或发布
+        - 文档
+        - 不确定
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 需求 / 动机
+      description: 想解决什么问题，或现在的哪里不好用？
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望方案（可选）
+      placeholder: 希望改成……
