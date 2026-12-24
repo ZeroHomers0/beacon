@@ -19,7 +19,7 @@ PR 打开后执行 `gh pr merge --auto --squash --delete-branch`，并在 issue 
 
 ## UI 改动验收
 
-涉及页面、布局、样式、主题、图标或小组件外观的改动，除自动化测试外还要在本地模拟器验收：启动 AVD `Medium_Phone_API_37.0`（`%ANDROID_HOME%\emulator\emulator.exe`，也可用 T3 的 device 工具），安装 debug 包并打开受影响页面，修复前后各至少截一张目标页面截图存入 `artifacts/ui/<issue>/`（不提交，只用脱敏测试数据），自己看截图确认布局、对齐、溢出、配色与双主题正确，并把截图路径和结论写进 PR 的验证证据。模拟器或截图失败时重试一次，仍失败就在 PR 说明原因后继续，不要卡住。`tools/verify-android-ui.ps1` 可辅助构建和跑相关 UI 测试，但它不启动模拟器、不截图。
+涉及页面、布局、样式、主题、图标或小组件外观的改动，除自动化测试外还要在本地模拟器验收：启动 AVD `Medium_Phone_API_37.0`（`%ANDROID_HOME%\emulator\emulator.exe`，也可用 T3 的 device 工具），安装 debug 包并打开受影响页面，修复前后各至少截一张目标页面截图存入 `artifacts/ui/<issue>/`（不提交，只用脱敏测试数据），自己看截图确认布局、对齐、溢出、配色与双主题正确，并把截图路径和结论写进 PR 的验证证据。模拟器或截图失败时重试一次，仍失败就在 PR 说明原因后继续，不要卡住。`tools/verify-android-ui.ps1` 可辅助构建和跑相关 UI 测试，但它不启动模拟器、不截图。模拟器优先用 T3 device 工具或以分离进程启动（PowerShell `Start-Process`、bash `nohup … & disown`），不要把 `emulator …` 作为常驻后台命令留在会话里；验收完成后用 `adb emu kill` 关闭本次启动的模拟器（开跑前已在线的设备不要关）。
 
 
 ## 任务进度通知（Beacon 推送，当前仅在测试）
