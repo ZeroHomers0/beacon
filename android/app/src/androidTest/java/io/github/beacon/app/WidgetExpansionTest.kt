@@ -57,6 +57,14 @@ class WidgetExpansionTest {
             android.os.ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use{it.readBytes()}
     }
     @Test fun optionalTapOpensReadOnlyContentAndKeepsEditingOut(){
+        verifyReadOnlyContent(withBlocks = true)
+    }
+
+    @Test fun readOnlyContentDisplaysBodyWithoutBlocks() {
+        verifyReadOnlyContent(withBlocks = false)
+    }
+
+    private fun verifyReadOnlyContent(withBlocks: Boolean) {
         val appContext=context
         val source="widget-expansion-detail";val id=9871
         val config=config("nested_rings",listOf("short","long","month")).put("source",source).put("identity",":widget:expansion")
@@ -65,12 +73,16 @@ class WidgetExpansionTest {
         val intent=requireNotNull(WidgetTapIntent.intent(appContext,id,config))
         assertEquals(WidgetContentActivity::class.java.name,intent.component!!.className)
         assertEquals(id,intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,0))
-        StateCache(appContext).use{cache->cache.apply(source,listOf(row()),"1",false);cache.preference("widget:$id",config.toString())}
+        val topic = row()
+        if (withBlocks) topic.put("schema_version", 1) else topic.remove("blocks")
+        StateCache(appContext).use{cache->cache.apply(source,listOf(topic),"1",false);cache.preference("widget:$id",config.toString())}
         try {
             ActivityScenario.launch<WidgetContentActivity>(intent).use {
-                rule.waitUntil(10000){rule.onAllNodesWithText("完整摘要").fetchSemanticsNodes().isNotEmpty()}
+                val expected = if (withBlocks) "短周期剩余额度" else "完整摘要"
+                rule.waitUntil(10000){rule.onAllNodesWithText(expected).fetchSemanticsNodes().isNotEmpty()}
                 rule.onNodeWithText("编辑小组件").assertDoesNotExist()
-                rule.onNodeWithText("完整摘要").assertIsDisplayed()
+                rule.onNodeWithText(expected).assertIsDisplayed()
+                if (withBlocks) rule.onNodeWithText("完整摘要").assertDoesNotExist()
             }
         }finally{StateCache(appContext).use{it.preference("widget:$id","");it.forget(source)}}
     }
