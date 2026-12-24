@@ -57,11 +57,13 @@ private fun articleTime(time: Long, sent: Boolean): String {
 }
 
 @Composable
-internal fun ArticleSource(message: IncomingMessage, expanded: Boolean, toggle: () -> Unit) {
-    val source = message.applicationName.trim().ifBlank {
-        if (message.applicationId.isNotBlank()) stringResource(R.string.message_application_short, message.applicationId.take(8))
-        else stringResource(R.string.msg_detail_raw_heading)
-    }
+internal fun ArticleSource(
+    message: IncomingMessage,
+    expanded: Boolean,
+    onFilterApplication: (() -> Unit)? = null,
+    onFilterGroup: (() -> Unit)? = null,
+    toggle: () -> Unit,
+) {
     val timestamp = message.createdAtMs.takeIf { it > 0 } ?: message.receivedAtMs
     val angle by animateFloatAsState(if (expanded) 270f else 90f, label = "article disclosure")
     val colors = MaterialTheme.colorScheme
@@ -70,8 +72,9 @@ internal fun ArticleSource(message: IncomingMessage, expanded: Boolean, toggle: 
         .padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap12)) {
         Column(Modifier.weight(1f)) {
-            BeaconText(source, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (message.applicationName.isBlank() && message.applicationId.isBlank() && message.group.isBlank())
+                BeaconText(stringResource(R.string.msg_detail_raw_heading), style = MaterialTheme.typography.titleSmall)
+            else MessageSourceLabels(message, Modifier.fillMaxWidth(), onFilterApplication, onFilterGroup)
             if (timestamp > 0) BeaconText(articleTime(timestamp, message.createdAtMs > 0),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = BeaconDetailText.MetadataSize,
                     lineHeight = BeaconDetailText.MetadataLineHeight), color = colors.onSurfaceVariant)
