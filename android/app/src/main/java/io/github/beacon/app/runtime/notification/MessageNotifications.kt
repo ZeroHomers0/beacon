@@ -170,7 +170,7 @@ class MessageNotifications(
             else null
         // Only the picture is fetched. The avatar's setLargeIcon cost a second cold handshake and a
         // second decode for a 48 dp thumbnail, and the card is already identified by its small icon
-        // and title; the detail page still shows the avatar.
+        // and title.
         val image =
             metadata
                 ?.optString("image")

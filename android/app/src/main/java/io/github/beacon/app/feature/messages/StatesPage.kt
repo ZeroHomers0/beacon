@@ -211,7 +211,6 @@ internal fun StateListCard(row: JSONObject, pinned: Boolean = false, onPin: (() 
             Row(Modifier.fillMaxWidth().padding(top = BeaconUiMetrics.Gap4),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
-                if (appName.isNotBlank()) SourceAvatar(appName, row.optString("application_id"), 20)
                 BeaconText(listOf(appName, time).filter { it.isNotBlank() }.joinToString(" · "),
                     Modifier.weight(1f), style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
