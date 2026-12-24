@@ -214,12 +214,12 @@ internal fun StateListCard(row: JSONObject, pinned: Boolean = false, onPin: (() 
                 BeaconText(listOf(appName, time).filter { it.isNotBlank() }.joinToString(" · "),
                     Modifier.weight(1f), style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (pinned || hidden) MessageFilterTag(when {
+                if (pinned || hidden) BeaconStatusTag(when {
                     pinned && hidden -> "已置顶 · 已隐藏"
                     hidden -> "已隐藏"
                     else -> "已置顶"
                 })
-                MessageFilterTag(if(row.optBoolean("local_imported"))"离线数据"else status,
+                BeaconStatusTag(if(row.optBoolean("local_imported"))"离线数据"else status,
                     tone=if(row.optBoolean("local_imported")) BeaconTagTone.NEUTRAL else when(dataStatus) {
                         io.github.beacon.app.domain.model.DataStatus.ACTIVE -> BeaconTagTone.SUCCESS
                         io.github.beacon.app.domain.model.DataStatus.STALE -> BeaconTagTone.WARNING

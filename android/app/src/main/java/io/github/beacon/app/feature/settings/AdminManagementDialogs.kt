@@ -130,16 +130,17 @@ internal fun AdminSecretDialog(
                             else R.string.admin_secret_hint
                         )
                     )
-                    SettingsActions {
-                        if (secret.expiresAt > 0 && allowBinding)
-                            SettingsPrimaryButton(stringResource(R.string.admin_use_binding),
-                                enabled = canBindCurrent && !state.busy, onClick = {
-                                    bindCurrent(state.endpoint, secret.value, bindingName)
-                                    model.dismissSecret()
-                                })
+                    if (secret.expiresAt > 0 && allowBinding) SettingsActions {
+                        SettingsPrimaryButton(stringResource(R.string.admin_use_binding),
+                            enabled = canBindCurrent && !state.busy, onClick = {
+                                bindCurrent(state.endpoint, secret.value, bindingName)
+                                model.dismissSecret()
+                            })
                     }
-                    if (secret.example.isNotEmpty()) Row(Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End) {
+                    if (secret.example.isNotBlank()) Row(Modifier.fillMaxWidth(),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
+                        BeaconText(stringResource(R.string.admin_push_example), Modifier.weight(1f))
                         BeaconCopyAction(stringResource(R.string.admin_copy_example),
                             completed = copiedValue == secret.example, onClick = { copy(secret.example) })
                     }

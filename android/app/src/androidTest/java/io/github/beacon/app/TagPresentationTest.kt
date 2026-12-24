@@ -38,9 +38,9 @@ class TagPresentationTest {
                                 AdminListCard("旧设备", "保留历史记录", "已解绑", true, emptyList(), revoked=true)
                                 SettingsGroup("状态标记") {
                                     Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                                        MessageFilterTag("正常", tone=BeaconTagTone.SUCCESS)
-                                        MessageFilterTag("数据较旧", tone=BeaconTagTone.WARNING)
-                                        MessageFilterTag("连接失败", tone=BeaconTagTone.DANGER)
+                                        BeaconStatusTag("正常", tone=BeaconTagTone.SUCCESS)
+                                        BeaconStatusTag("数据较旧", tone=BeaconTagTone.WARNING)
+                                        BeaconStatusTag("连接失败", tone=BeaconTagTone.DANGER)
                                     }
                                 }
                                 SettingsGroup("选择项") {

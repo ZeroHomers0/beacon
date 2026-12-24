@@ -1,5 +1,7 @@
 package io.github.beacon.app.ui.components
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -29,8 +31,16 @@ internal fun miuixChoiceColors(dark: Boolean, selected: Boolean): BeaconTagColor
     )
 
 @Composable
-internal fun beaconTagColors(tone: BeaconTagTone = BeaconTagTone.NEUTRAL): BeaconTagColors =
-    tagColors(MaterialTheme.colorScheme.background.luminance() < .5f, tone)
+internal fun beaconTagColors(tone: BeaconTagTone = BeaconTagTone.NEUTRAL): BeaconTagColors {
+    val scheme = MaterialTheme.colorScheme
+    return if (!miuix() && tone == BeaconTagTone.NEUTRAL)
+        BeaconTagColors(scheme.surfaceContainerHighest, scheme.onSurfaceVariant, scheme.outlineVariant)
+    else tagColors(scheme.background.luminance() < .5f, tone)
+}
+
+@Composable
+internal fun beaconListTagShape() =
+    if (miuix()) RoundedCornerShape(BeaconUiMetrics.Gap8) else CircleShape
 
 @Composable
 internal fun beaconChoiceColors(selected: Boolean): BeaconTagColors {

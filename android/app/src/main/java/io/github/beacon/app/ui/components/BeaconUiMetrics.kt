@@ -63,6 +63,9 @@ object BeaconUiMetrics {
     val UnreadDotSize = 6.dp
     val CardRadius = 16.dp
 
+    val ListTagMinHeight = 22.dp
+    val ListTagIconSize = 12.dp
+
     /** Count badges are small pills; one radius and inset pair keeps them identical everywhere. */
     val BadgeRadius = 6.dp
     val BadgeVerticalInset = 3.dp

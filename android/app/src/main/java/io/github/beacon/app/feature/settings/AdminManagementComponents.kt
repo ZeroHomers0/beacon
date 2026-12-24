@@ -129,9 +129,9 @@ internal fun AdminListCard(
                 color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             else Spacer(Modifier.weight(1f))
-            MessageFilterTag(status, compact = true, tone = statusTone)
-            if (priority != null) MessageFilterTag(stringResource(priorityShortLabel(priority)),
-                modifier = Modifier.widthIn(max = 180.dp), compact = true,
+            BeaconStatusTag(status, tone = statusTone)
+            if (priority != null) BeaconStatusTag(stringResource(priorityShortLabel(priority)),
+                modifier = Modifier.widthIn(max = 180.dp),
                 tone = if (priority >= 8) BeaconTagTone.WARNING else BeaconTagTone.NEUTRAL)
         }
     }
