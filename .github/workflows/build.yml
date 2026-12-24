@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -187,7 +189,8 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Notify Beacon when ARM64 APK is available
-        if: ${{ success() && matrix.abi == 'arm64-v8a' }}
+        # PR runs must stay quiet: same-repo PRs can read secrets, and a draft PR is not a build to announce.
+        if: ${{ success() && matrix.abi == 'arm64-v8a' && github.event_name != 'pull_request' }}
         continue-on-error: true
         env:
           BEACON_PUSH_TOKEN: ${{ secrets.BEACON_PUSH_TOKEN }}
@@ -265,6 +268,8 @@ jobs:
           exit 1
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        # Pull requests build the image to prove the Dockerfile still works, but only main and tags publish it.
+        if: github.event_name != 'pull_request'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -274,7 +279,7 @@ jobs:
         with:
           context: server
           platforms: linux/amd64,linux/arm64
-          push: true
+          push: ${{ github.event_name != 'pull_request' }}
           tags: |
             ${{ env.IMAGE }}:sha-${{ github.sha }}
             ${{ env.IMAGE }}:latest
@@ -282,6 +287,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Record deployment image
+        if: github.event_name != 'pull_request'
         run: |
           echo '### Server image' >> "$GITHUB_STEP_SUMMARY"
           echo '${{ env.IMAGE }}@${{ steps.publish.outputs.digest }}' >> "$GITHUB_STEP_SUMMARY"
@@ -303,3 +309,24 @@ jobs:
           gh release create "$GITHUB_REF_NAME" dist/*/* --verify-tag \
             --title "Beacon $GITHUB_REF_NAME" \
             --generate-notes
+  check:
+    # Single required status check for branch protection and auto-merge: it passes only when every
+    # build job passed. `always()` keeps it running (and therefore reporting) when an earlier job
+    # failed or was skipped, instead of leaving the required check pending forever.
+    name: Check
+    if: ${{ always() }}
+    needs: [server, android-checks, android, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every build job to pass
+        env:
+          RESULTS: server=${{ needs.server.result }} android-checks=${{ needs.android-checks.result }} android=${{ needs.android.result }} image=${{ needs.image.result }}
+        run: |
+          echo "$RESULTS"
+          for pair in $RESULTS; do
+            if [ "${pair#*=}" != "success" ]; then
+              echo "::error::Required job did not pass: $pair"
+              exit 1
+            fi
+          done
