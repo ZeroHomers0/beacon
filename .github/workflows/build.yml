@@ -194,6 +194,7 @@ jobs:
         continue-on-error: true
         env:
           BEACON_PUSH_TOKEN: ${{ secrets.BEACON_PUSH_TOKEN }}
+          BEACON_BASE_URL: ${{ vars.BEACON_BASE_URL || 'https://push.ez76.top' }}
           BEACON_ARTIFACT_URL: ${{ steps.android_artifact.outputs.artifact-url }}
         run: |
           python3 - <<'PY'
@@ -206,6 +207,11 @@ jobs:
           token = os.environ.get("BEACON_PUSH_TOKEN", "")
           if not token:
               print("Beacon notification skipped: secret is not configured.")
+              sys.exit(0)
+
+          base_url = os.environ.get("BEACON_BASE_URL", "").strip().rstrip("/")
+          if not base_url:
+              print("Beacon notification skipped: BEACON_BASE_URL is not configured.")
               sys.exit(0)
 
           run_url = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
@@ -224,7 +230,7 @@ jobs:
 
           opener = urllib.request.build_opener(NoRedirect())
           request = urllib.request.Request(
-              "https://push.ez76.top/api/v1/push",
+              f"{base_url}/api/v1/push",
               data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
               headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json", "User-Agent": "Beacon-CI/1.0"},
               method="POST",

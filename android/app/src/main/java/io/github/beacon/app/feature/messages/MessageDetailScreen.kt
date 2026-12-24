@@ -49,6 +49,8 @@ fun MessageDetailScreen(
     onShare: (() -> Unit)? = null,
     onRemind: (() -> Unit)? = null,
     offsets: android.util.LruCache<MessageKey, Int>? = null,
+    onFilterApplication: (() -> Unit)? = null,
+    onFilterGroup: (() -> Unit)? = null,
     topBar: @Composable (@Composable () -> Unit) -> Unit = { menu ->
         BeaconTopBar(LocalArticleTitle.current ?: stringResource(R.string.ui_message_detail_title), compact = true,
             behavior = rememberBeaconBarBehavior(), navigationIcon = {}, actions = { menu() })
@@ -173,7 +175,7 @@ fun MessageDetailScreen(
                                         lineHeight = BeaconDetailText.SubtitleLineHeight))
                             }
                         }
-                        ArticleSource(message, rawInfo) { rawInfo = !rawInfo }
+                        ArticleSource(message, rawInfo, onFilterApplication, onFilterGroup) { rawInfo = !rawInfo }
 
                         val code = remember(message.title, message.body) { verificationCode(message.title, message.body) }
                         if (!raw && code != null) ArticleCode(code)

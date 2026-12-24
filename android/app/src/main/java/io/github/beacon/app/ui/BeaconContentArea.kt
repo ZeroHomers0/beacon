@@ -95,6 +95,17 @@ BeaconMessageTransition(
             detail,
             Modifier.fillMaxSize(),
             offsets = ui.detailOffsets,
+            onFilterApplication = {
+                ui.appId = detail.applicationId
+                ui.appLabel = detail.applicationName
+                ui.closeDetail(actions)
+                ui.applyFilter(actions, ui.search, ui.readFilter)
+            },
+            onFilterGroup = {
+                ui.group = detail.group
+                ui.closeDetail(actions)
+                ui.applyFilter(actions, ui.search, ui.readFilter)
+            },
             topBar = { menu -> detailTopBar(detail, menu) },
             onCopy = { body ->
                 copyToClipboard(
