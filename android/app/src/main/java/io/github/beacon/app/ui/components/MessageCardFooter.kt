@@ -1,8 +1,6 @@
 package io.github.beacon.app.ui.components
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,8 +25,6 @@ internal fun MessageCardFooter(
         horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val name = message.applicationName.trim()
-        if (name.isNotEmpty()) SourceAvatar(name, message.applicationId, 24)
         FooterTags(Modifier.weight(1f)) {
             if (message.applicationId.isNotBlank() || message.applicationName.isNotBlank()) MessageFilterTag(
                 label = message.applicationName.ifBlank { stringResource(R.string.message_application_short, message.applicationId.take(8)) },
@@ -101,22 +97,5 @@ private fun FooterTags(modifier: Modifier, content: @Composable () -> Unit) {
                 x += child.width + gap
             }
         }
-    }
-}
-
-@Composable
-internal fun SourceAvatar(name: String, id: String, size: Int) {
-    val colors = MaterialTheme.colorScheme
-    val (base, ink) = when (Math.floorMod(id.ifBlank { name }.hashCode(), 3)) {
-        0 -> colors.primaryContainer to colors.onPrimaryContainer
-        1 -> colors.secondaryContainer to colors.onSecondaryContainer
-        else -> colors.tertiaryContainer to colors.onTertiaryContainer
-    }
-    Box(Modifier.size(size.dp).background(androidx.compose.ui.graphics.lerp(colors.surface, base, .32f), CircleShape),
-        contentAlignment = Alignment.Center) {
-        BeaconText(name.takeIf { it.isNotBlank() }?.let { it.substring(0, it.offsetByCodePoints(0, 1)) }.orEmpty(),
-            color = androidx.compose.ui.graphics.lerp(ink, colors.onSurface, .65f),
-            style = if (size < 32) MaterialTheme.typography.labelSmall else MaterialTheme.typography.titleMedium,
-            maxLines = 1)
     }
 }

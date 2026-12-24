@@ -15,7 +15,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import io.github.beacon.app.ui.components.miuix
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -70,7 +69,6 @@ internal fun ArticleSource(message: IncomingMessage, expanded: Boolean, toggle: 
         .clip(if (miuix()) RoundedCornerShape(16.dp) else MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = toggle)
         .padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap12)) {
-        SourceAvatar(source, message.applicationId, 36)
         Column(Modifier.weight(1f)) {
             BeaconText(source, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
