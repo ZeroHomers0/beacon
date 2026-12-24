@@ -28,22 +28,58 @@ internal class AdminListFilterState {
     var topicStatus by androidx.compose.runtime.mutableStateOf("all")
     var topicOffset by androidx.compose.runtime.mutableIntStateOf(0)
     var topicOpen by androidx.compose.runtime.mutableStateOf(false)
-    var open by androidx.compose.runtime.mutableStateOf(false)
+
+    fun matchesDevice(d: AdminDevice) = adminListMatches(deviceQuery, 0, d.revoked, d.name, d.id)
+
+    fun matchesApplication(app: AdminApplication, devices: List<AdminDevice>): Boolean {
+        if (applicationDevice.isNotBlank() && app.deviceId != applicationDevice) return false
+        val owner = devices.find { it.id == app.deviceId }?.name.orEmpty()
+        return adminListMatches(applicationQuery, 0, app.revoked, app.name, app.id, owner, app.deviceId)
+    }
+
+    fun activeFilters(application: Boolean, devices: List<AdminDevice>) = buildList {
+        val status = if (application) applicationStatus else deviceStatus
+        if (status != 0) add(ActiveFilter(statusLabels(application)[status]) {
+            if (application) applicationStatus = 0 else deviceStatus = 0
+        })
+        if (application && applicationDevice.isNotBlank()) {
+            val name = devices.find { it.id == applicationDevice }?.name.orEmpty().ifBlank { applicationDevice.take(12) }
+            add(ActiveFilter("设备 · $name") { applicationDevice = "" })
+        }
+    }
 }
 
+private fun statusLabels(application: Boolean) =
+    if (application) listOf("全部", "有效", "已撤销") else listOf("全部", "已绑定", "已解绑")
+
 @Composable
-internal fun AdminApplicationDeviceFilterAction(filters: AdminListFilterState,
-    devices: List<AdminDevice>, enabled: Boolean) {
+internal fun AdminListFilterAction(
+    filters: AdminListFilterState, application: Boolean, devices: List<AdminDevice>,
+    total: Int, active: Int, enabled: Boolean,
+) {
+    var open by androidx.compose.runtime.remember(application) { androidx.compose.runtime.mutableStateOf(false) }
+    val status = if (application) filters.applicationStatus else filters.deviceStatus
     Box {
-        BeaconActionIcon(io.github.beacon.app.ui.icons.BeaconIcons.Filter,
-            stringResource(R.string.admin_filter_title), enabled, showBadge = filters.applicationDevice.isNotBlank()) { filters.open = true }
-        BeaconDropdownMenu(filters.open, { filters.open = false }) {
-            FilterHeading("所属设备")
-            val options = listOf("" to stringResource(R.string.settings_all_devices)) + devices.map { it.id to it.name.ifBlank { it.id } }
-            options.forEach { (id, name) ->
-                FilterChoice(name, filters.applicationDevice == id) {
-                    filters.applicationDevice = id
-                    filters.open = false
+        BeaconActionIcon(BeaconIcons.Filter, stringResource(R.string.admin_filter_title), enabled,
+            showBadge = status != 0 || (application && filters.applicationDevice.isNotBlank())) { open = true }
+        BeaconDropdownMenu(open, { open = false }) {
+            FilterHeading(if (application) "应用状态" else "绑定状态")
+            val counts = listOf(total, active, total - active)
+            statusLabels(application).forEachIndexed { index, label ->
+                FilterChoice("$label " + counts[index], status == index) {
+                    if (application) filters.applicationStatus = index else filters.deviceStatus = index
+                    open = false
+                }
+            }
+            if (application) {
+                FilterHeading("所属设备")
+                val options = listOf("" to stringResource(R.string.settings_all_devices)) +
+                    devices.map { it.id to it.name.ifBlank { it.id } }
+                options.forEach { (id, name) ->
+                    FilterChoice(name, filters.applicationDevice == id) {
+                        filters.applicationDevice = id
+                        open = false
+                    }
                 }
             }
         }
@@ -51,26 +87,9 @@ internal fun AdminApplicationDeviceFilterAction(filters: AdminListFilterState,
 }
 
 @Composable
-internal fun AdminListFilters(
-    query: String, onQuery: (String) -> Unit,
-    status: Int, onStatus: (Int) -> Unit, label: String,
-    total: Int = 0, active: Int = 0, enabled: Boolean = true,
-    totalIcon: androidx.compose.ui.graphics.vector.ImageVector = io.github.beacon.app.ui.icons.BeaconIcons.Device,
-    application: Boolean = false,
-) {
+internal fun AdminListSearch(query: String, onQuery: (String) -> Unit, label: String) {
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
-    Column(verticalArrangement = Arrangement.spacedBy(BeaconUiMetrics.Gap8)) {
-        BeaconSearchBox(query, onQuery, label, onSearch = { focus.clearFocus() })
-        BeaconListSwitch(
-            labels = listOf("全部 $total",
-                if (application) "有效 $active" else "已绑定 $active",
-                if (application) "已撤销 ${total-active}" else "已解绑 ${total-active}"),
-            icons = listOf(totalIcon, io.github.beacon.app.ui.icons.BeaconIcons.Check,
-                io.github.beacon.app.ui.icons.BeaconIcons.Block),
-            selectedIndex = status, enabled = enabled, onSelected = onStatus,
-        )
-
-    }
+    BeaconSearchBox(query, onQuery, label, onSearch = { focus.clearFocus() })
 }
 
 internal fun priorityShortLabel(value: Int): Int = when {
@@ -153,7 +172,10 @@ internal fun AdminOverviewActions(state: AdminUiState, model: ServerAdminViewMod
 
 @Composable
 internal fun AdminManagementActions(state: AdminUiState, model: ServerAdminViewModel, application: Boolean) {
-    if (application) AdminApplicationDeviceFilterAction(model.listFilters, state.devices, state.loggedIn && !state.busy)
+    val filters = model.listFilters
+    val revoked = if (application) state.applications.filter { filters.matchesApplication(it, state.devices) }.map { it.revoked }
+        else state.devices.filter(filters::matchesDevice).map { it.revoked }
+    AdminListFilterAction(filters, application, state.devices, revoked.size, revoked.count { !it }, state.loggedIn)
     BeaconActionIcon(io.github.beacon.app.ui.icons.BeaconIcons.Add,
         stringResource(if (application) R.string.admin_create_application else R.string.admin_create_binding),
         state.loggedIn && !state.busy, onClick = model::showCreation)

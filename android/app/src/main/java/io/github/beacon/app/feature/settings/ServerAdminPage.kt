@@ -128,16 +128,11 @@ internal fun ServerAdminPage(
     var deviceStatus by model.listFilters::deviceStatus
     var applicationStatus by model.listFilters::applicationStatus
     var applicationDevice by model.listFilters::applicationDevice
-    val matchingDevices = allDevices.filter { device ->
-        adminListMatches(deviceQuery, 0, device.revoked, device.name, device.id)
+    val devices = allDevices.filter { model.listFilters.matchesDevice(it) && adminListMatches("", deviceStatus, it.revoked) }
+    val applications = allApplications.filter {
+        model.listFilters.matchesApplication(it, allDevices) && adminListMatches("", applicationStatus, it.revoked)
     }
-    val devices = matchingDevices.filter { adminListMatches("", deviceStatus, it.revoked) }
-    val matchingApplications = allApplications.filter { app ->
-        val owner = allDevices.find { it.id == app.deviceId }?.name.orEmpty()
-        adminListMatches(applicationQuery, 0, app.revoked, app.name, app.id, owner, app.deviceId) &&
-            (applicationDevice.isBlank() || app.deviceId == applicationDevice)
-    }
-    val applications = matchingApplications.filter { adminListMatches("", applicationStatus, it.revoked) }
+    val appliedFilters = model.listFilters.activeFilters(tab == 1, allDevices)
     LaunchedEffect(state.devices) {
         if (allDevices.none { it.id == applicationDevice }) applicationDevice = ""
     }
@@ -187,16 +182,10 @@ internal fun ServerAdminPage(
             start = padding.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
             end = padding.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
             top = padding.calculateTopPadding(), bottom = BeaconUiMetrics.Gap8)) {
-            AdminListFilters(
+            AdminListSearch(
                 if (tab == 0) deviceQuery else applicationQuery,
                 { if (tab == 0) deviceQuery = it else applicationQuery = it },
-                if (tab == 0) deviceStatus else applicationStatus,
-                { if (tab == 0) deviceStatus = it else applicationStatus = it },
                 stringResource(if (tab == 0) R.string.settings_search_devices else R.string.settings_search_apps),
-                total = if (tab == 0) matchingDevices.size else matchingApplications.size,
-                active = if (tab == 0) matchingDevices.count { !it.revoked } else matchingApplications.count { !it.revoked },
-                totalIcon = if (tab == 0) BeaconIcons.Device else BeaconIcons.Applications,
-                application = tab == 1,
             )
         }
     BeaconPullToRefresh(listRefreshing, {
@@ -215,9 +204,8 @@ internal fun ServerAdminPage(
         itemSpacing = if (state.loggedIn && tab in 0..1) BeaconUiMetrics.MessageCardGap
             else BeaconUiMetrics.SettingsGroupGap,
     ) {
-        if (state.loggedIn && tab == 1 && applicationDevice.isNotBlank()) item(key = "app-owner-filter") {
-            val name = allDevices.find { it.id == applicationDevice }?.name.orEmpty().ifBlank { applicationDevice.take(12) }
-            AppliedFilters(listOf(ActiveFilter("设备 · $name") { applicationDevice = "" }), !state.busy)
+        if (state.loggedIn && tab in 0..1 && appliedFilters.isNotEmpty()) item(key = "admin-filters") {
+            AppliedFilters(appliedFilters, true)
         }
         if (state.restoring) {
             item {

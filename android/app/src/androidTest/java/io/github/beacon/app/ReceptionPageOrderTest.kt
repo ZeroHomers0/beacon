@@ -30,7 +30,7 @@ class ReceptionPageOrderTest {
                         LazyColumn(Modifier.testTag("reception")) {
                             receptionSettingsItems(
                                 RuntimeState(runtimeConnected = true, receivePlanLoaded = true),
-                                repository, plan.value, form,
+                                plan.value, form,
                                 { choices.add(it); plan.value = plan.value.copy(mode = it) }, {}, false, PollingState())
                         }
                     }

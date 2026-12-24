@@ -114,17 +114,17 @@ class UiConsistencyRegressionTest {
             rule.activity.setContent {
                 BeaconTheme(style) {
                     Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                        AdminApplicationDeviceFilterAction(state, listOf(AdminDevice("d", "测试设备", false)), true)
-                        AdminListFilters(state.applicationQuery, { state.applicationQuery = it },
-                            state.applicationStatus, { state.applicationStatus = it }, "搜索应用",
-                            total = 5, active = 3, application = true)
+                        AdminListFilterAction(state, true, listOf(AdminDevice("d", "测试设备", false)), 5, 3, true)
+                        AdminListSearch(state.applicationQuery, { state.applicationQuery = it }, "搜索应用")
                     }
                 }
             }
         }
+        rule.onNodeWithText("已撤销 2").assertDoesNotExist()
+        rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_filter_title)).performClick()
         rule.onNodeWithText("已撤销 2").performClick()
         rule.runOnIdle { assertEquals(2, state.applicationStatus) }
-        rule.onNodeWithText("已撤销 2").assertExists()
+        rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_filter_title)).performClick()
         rule.onNodeWithText("全部 5").performClick()
         rule.runOnIdle { assertEquals(0, state.applicationStatus) }
         rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_filter_title)).performClick()

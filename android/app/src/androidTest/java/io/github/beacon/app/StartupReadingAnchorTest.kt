@@ -47,7 +47,9 @@ class StartupReadingAnchorTest {
             }
             await("restored anchored page") { repository.state.value.messagesLoaded && !repository.state.value.messageBusy && repository.state.value.messages.any { it.id == anchor.id && it.server == anchor.server } }
             assertEquals(server, repository.state.value.messageQuery.serverId)
-            assertEquals(anchor.id, repository.state.value.messages.first().id)
+            assertEquals("message-44", repository.state.value.messages.first().id)
+            assertEquals(0L, repository.state.value.newMessageCount)
+            assertFalse(repository.state.value.anchoredHistory)
             // Force the next real runtime control response to report a changed delivery revision.
             // This exercises the refresh that previously jumped a restored window to the newest page.
             val stateField = RuntimeRepository::class.java.getDeclaredField("mutableState").apply { isAccessible = true }
@@ -59,8 +61,12 @@ class StartupReadingAnchorTest {
                 repository.receivePlan()
             }
             await("changed revision settled") { repository.state.value.deliveryRevision != -1L && !repository.state.value.messageBusy }
-            assertEquals(anchor.id, repository.state.value.messages.first().id)
+            assertEquals("message-44", repository.state.value.messages.first().id)
+            assertEquals(anchor.id, repository.state.value.messages[34].id)
             assertEquals(0L, repository.state.value.newMessageCount)
+            RuntimeMessageStore(context).use { store ->
+                store.save(IncomingMessage(server, "new", "Anchor new", "Saved body", receivedAtMs = System.currentTimeMillis()))
+            }
             main {
                 repository.close()
                 repository = RuntimeRepository().also {
@@ -74,7 +80,9 @@ class StartupReadingAnchorTest {
             val restored = repository.state.value
             assertEquals("Anchor", restored.messageQuery.search)
             assertEquals(io.github.beacon.app.domain.model.MessageReadFilter.UNREAD, restored.messageQuery.readFilter)
-            assertEquals(anchor.id, restored.messages.first().id)
+            assertEquals("message-44", restored.messages.first().id)
+            assertEquals(anchor.id, restored.messages[34].id)
+            assertEquals(1L, restored.newMessageCount)
             assertEquals(server, restored.messages.first().server)
             assertTrue(restored.anchoredHistory)
         } finally {

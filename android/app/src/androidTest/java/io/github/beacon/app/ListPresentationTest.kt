@@ -39,22 +39,21 @@ class ListPresentationTest {
     }
     private fun verify(style:BeaconUiStyle) {
         for(kind in 0..4) {
-            var status by mutableIntStateOf(0)
+            val filters = AdminListFilterState()
             var opened=0
             rule.runOnUiThread {
                 rule.activity.enableEdgeToEdge()
                 rule.activity.setContent {
                     BeaconTheme(style,if(kind==4)BeaconThemeMode.DARK else BeaconThemeMode.LIGHT) {
-                        BeaconScaffold(topBar={BeaconTopBar(listOf("消息","设备管理","应用管理","数据主题","数据主题")[kind],true,rememberBeaconBarBehavior(),{}, {})},bottomBar={}) { insets ->
+                        BeaconScaffold(topBar={BeaconTopBar(listOf("消息","设备管理","应用管理","数据主题","数据主题")[kind],true,rememberBeaconBarBehavior(),{}, { if(kind in 1..2) AdminListFilterAction(filters, kind == 2, emptyList(), 5, 3, true) })},bottomBar={}) { insets ->
                             Column(Modifier.fillMaxSize().padding(insets).padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                                if(kind in 1..2) AdminListFilters("",{},status,{status=it},if(kind==1)"搜索设备名称或 ID"else"搜索应用名称或设备",
-                                    total=5,active=3,application=kind==2,
-                                    totalIcon=if(kind==1)io.github.beacon.app.ui.icons.BeaconIcons.Device else io.github.beacon.app.ui.icons.BeaconIcons.Applications)
+                                if(kind in 1..2) AdminListSearch("", {}, if(kind==1)"搜索设备名称或 ID" else "搜索应用名称或设备")
                                 else {
                                     BeaconSearchBox("",{},if(kind==0)"搜索消息"else"搜索主题或应用",onSearch={})
                                     if(kind==0)BeaconListSwitch(listOf("全部 3","未读 1"),listOf(io.github.beacon.app.ui.icons.BeaconIcons.Mail,io.github.beacon.app.ui.icons.BeaconIcons.Messages),0,onSelected={})
                                     else BeaconListSummary("共 3 个主题")
                                 }
+                                val status = if (kind == 1) filters.deviceStatus else filters.applicationStatus
                                 val base=rememberLazyListState()
                                 val scroll=rememberScopedListState("$kind:$status",base)
                                 LazyColumn(state=scroll,verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(bottom=24.dp)) {
@@ -85,9 +84,11 @@ class ListPresentationTest {
             }
             rule.waitForIdle()
             if(kind in 1..2) {
-                rule.onNodeWithText("已${if(kind==1)"解绑"else"撤销"} 2").performClick().assertIsSelected()
-                rule.runOnIdle{assertEquals(2,status)}
-                rule.onNodeWithText("全部 5").performClick().assertIsSelected()
+                rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_filter_title)).performClick()
+                rule.onNodeWithText("已${if(kind==1)"解绑"else"撤销"} 2").performClick()
+                rule.runOnIdle{assertEquals(2, if (kind == 1) filters.deviceStatus else filters.applicationStatus)}
+                rule.onNodeWithContentDescription(rule.activity.getString(R.string.admin_filter_title)).performClick()
+                rule.onNodeWithText("全部 5").performClick()
                 rule.mainClock.advanceTimeBy(600)
             }
             val title=when(kind){0->"构建已完成，产物已上传";1->"设备 0";2->"应用 0";else->"构建产物上传进度"}

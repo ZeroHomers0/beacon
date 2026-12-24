@@ -34,8 +34,7 @@ class RulesAndDeletionPanelTest {
                     LazyColumn(Modifier.testTag("reception-list")) {
                         receptionSettingsItems(
                             RuntimeState(receivePlanLoaded = true, runtimeConnected = true),
-                            repository,
-                            ReceivePlan(ReceiveMode.RULES),
+                                ReceivePlan(ReceiveMode.RULES),
                             form,
                             {},
                             {},

@@ -137,8 +137,11 @@ class ReviewUiRegressionTest {
             rule.onNode(hasText("review:主题12") and hasClickAction()).performTouchInput { longClick() }
             rule.onNodeWithText("取消置顶").performClick()
             rule.onNodeWithContentDescription("筛选数据").performClick()
-            rule.onNodeWithText("包含已隐藏主题").performClick()
+            rule.onNodeWithContentDescription("显示已隐藏的主题").performClick()
             rule.runOnIdle { assertTrue(hidden) }
+            rule.onNodeWithContentDescription("筛选数据").performClick()
+            rule.onNodeWithContentDescription("显示已隐藏的主题").performClick()
+            rule.runOnIdle { assertFalse(hidden) }
             val folder=requireNotNull(rule.activity.getExternalFilesDir("review-fixed"));folder.mkdirs()
             val file=java.io.File(folder,"states_${style.name}.png")
             file.outputStream().use{rule.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG,100,it)}

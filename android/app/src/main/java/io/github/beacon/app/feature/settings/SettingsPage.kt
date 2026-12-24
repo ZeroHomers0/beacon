@@ -282,33 +282,14 @@ fun SettingsPage(
                     return@BeaconSettingsList
                 }
                 item {
-                    val issue = runtimeState.configuredEndpoint.isBlank() || runtimeState.serverReachable == false
-                    val summary = when {
-                        runtimeState.configuredEndpoint.isBlank() -> "尚未绑定服务器"
-                        runtimeState.serverReachable == false -> "服务器连接异常"
-                        !polling.config.enabled -> "接收已暂停"
-                        runtimeState.serverReachable == true -> "服务器已连接"
-                        else -> "等待连接检查"
-                    }
-                    SettingsGroup("") {
-                        val last = if (polling.lastSuccessMs > 0)
-                            " · 上次同步 " + io.github.beacon.app.domain.policy.DisplayTime.compact(polling.lastSuccessMs) else ""
-                        SettingsRow(summary, stringResource(receiveModeTitle(receivePlan.mode)) + last,
-                            if (issue) BeaconIcons.Warning else BeaconIcons.Sync,
-                            iconTint = when {
-                                issue -> androidx.compose.material3.MaterialTheme.colorScheme.error
-                                polling.config.enabled && runtimeState.serverReachable == true -> io.github.beacon.app.ui.theme.beaconSuccessColor()
-                                else -> androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            onClick = { onNavigate(if (issue) SettingsScreen.CONNECTION else SettingsScreen.RECEPTION) })
-
-                    }
-                }
-                item {
                     SettingsGroup("连接与接收") {
                         SettingsRow(
                             stringResource(R.string.ui_v2_server_config_title),
-                            runtimeState.configuredEndpoint.ifBlank { stringResource(R.string.settings_first_setup_hint) },
+                            when {
+                                runtimeState.configuredEndpoint.isBlank() -> stringResource(R.string.settings_first_setup_hint)
+                                runtimeState.serverReachable == false -> "服务器连接异常"
+                                else -> runtimeState.configuredEndpoint
+                            },
                             BeaconIcons.Server,
                         ) {
                             onNavigate(SettingsScreen.CONNECTION)
@@ -498,7 +479,6 @@ fun SettingsPage(
             SettingsScreen.RECEPTION -> {
                 receptionSettingsItems(
                     runtimeState,
-                    actions,
                     receivePlan,
                     receptionForm,
                     onSelectReceiveMode,

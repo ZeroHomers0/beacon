@@ -32,10 +32,9 @@ internal fun StatesFilterAction(showHidden: Boolean, onChange: (Boolean) -> Unit
     Box {
         BeaconActionIcon(BeaconIcons.Filter, "筛选数据", showBadge=showHidden) { open=true }
         BeaconDropdownMenu(open, { open=false }) {
-            FilterHeading("显示范围")
-            listOf(false to "仅显示未隐藏主题", true to "包含已隐藏主题").forEach { (value, title) ->
-                FilterChoice(title, showHidden == value) {
-                    onChange(value)
+            Box(Modifier.padding(horizontal = BeaconUiMetrics.Gap12)) {
+                BeaconPreferenceToggle("显示已隐藏的主题", "", showHidden) { checked ->
+                    onChange(checked)
                     open = false
                 }
             }
@@ -123,7 +122,7 @@ internal fun StatesPage(
                     itemSpacing=BeaconUiMetrics.MessageCardGap,
                 ) {
                     if (showHidden && onClearHidden != null) item(key = "visibility-filter") {
-                        AppliedFilters(listOf(ActiveFilter("包含已隐藏主题", onClearHidden)), true)
+                        AppliedFilters(listOf(ActiveFilter("显示已隐藏的主题", onClearHidden)), true)
                     }
                     items(visible,key={it.optString("local_source")+":"+it.optString("local_identity")}) { row ->
                         val id = identity(row)
@@ -136,7 +135,7 @@ internal fun StatesPage(
                                     repository.setHidden(id, hide)
                                     version++
                                     if (hide) android.widget.Toast.makeText(context,
-                                        "已隐藏，可在筛选中选择「包含已隐藏主题」恢复", android.widget.Toast.LENGTH_SHORT).show()
+                                        "已隐藏。可在筛选中开启「显示已隐藏的主题」查看", android.widget.Toast.LENGTH_SHORT).show()
                                 } catch (error: android.database.sqlite.SQLiteException) {
                                     android.widget.Toast.makeText(context, "未能更改显示状态", android.widget.Toast.LENGTH_SHORT).show()
                                 }

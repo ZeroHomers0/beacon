@@ -225,6 +225,13 @@ internal fun BeaconTopBarArea(
                                     SettingsScreen.RECEPTION
                         ) {
                             val form = ui.receptionForm
+                            io.github.beacon.app.ui.components.BeaconRefreshAction(
+                                description = stringResource(R.string.action_sync_now),
+                                enabled = runtimeState.runtimeConnected && runtimeState.receivePlanLoaded &&
+                                    runtimeState.configuredEndpoint.isNotBlank() && runtimeState.pollingState.config.enabled &&
+                                    !busy && !runtimeState.transportBusy,
+                                loading = runtimeState.transportBusy,
+                            ) { actions.transport() }
                             io.github.beacon.app.ui.components.BeaconSaveAction(
                                 stringResource(R.string.action_save),
                                 dirty = form.edited && form.differsFrom(

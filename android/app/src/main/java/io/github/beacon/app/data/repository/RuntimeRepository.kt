@@ -74,8 +74,13 @@ class RuntimeRepository : RuntimeActions {
 
     fun saveReadingAnchor(key: MessageKey?, windowStart: MessageKey? = null) {
         backgroundAnchor = key
-        newMessageAnchor = if (key == null) null else windowStart ?: newMessageAnchor
-            ?: state.value.messages.firstOrNull()?.let { MessageKey(it.server, it.id) }
+        val current = state.value
+        val head = current.messages.firstOrNull()?.let { MessageKey(it.server, it.id) }
+        newMessageAnchor = when {
+            key == null -> null
+            head != null && current.messagePageIndex == 0 && !current.anchoredHistory -> head
+            else -> windowStart ?: newMessageAnchor ?: head
+        }
     }
 
     /**
@@ -126,14 +131,16 @@ class RuntimeRepository : RuntimeActions {
                 // Queue the local first page before control reads. Their callbacks can enqueue
                 // network probes and schedule reconciliation on this same serial IPC executor.
                 val current = state.value
-                preserveReadingWindow = backgroundListReleased && backgroundAnchor != null
+                val readingKey = backgroundAnchor.takeIf { backgroundListReleased }
+                preserveReadingWindow = readingKey != null
                 loadPage(
                     current.messageQuery.copy(
-                        anchor = if (backgroundListReleased) backgroundAnchor else null
+                        anchor = if (readingKey != null) newMessageAnchor else null
                     ),
                     listOf(Long.MAX_VALUE),
                     0,
                     showStatus = false,
+                    restoreReadingKey = readingKey,
                 )
                 backgroundListReleased = false
                 refreshConnectionSummary()

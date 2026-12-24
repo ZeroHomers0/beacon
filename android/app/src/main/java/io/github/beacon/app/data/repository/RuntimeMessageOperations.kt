@@ -7,6 +7,32 @@ import io.github.beacon.app.ipc.request
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
+private const val MESSAGE_WINDOW_LIMIT = 500
+
+// Keep IPC pages small. The saved visible row is a scroll target, not the upper
+// bound of the query or the baseline for counting deliveries.
+private fun RuntimeMessageClient.readWindow(query: MessageQuery, readingKey: MessageKey?): MessagePage {
+    val first = this.query(query).page
+    if (readingKey == null) return first
+    fun IncomingMessage.matches() = server == readingKey.server && id == readingKey.id
+    if (first.items.any { it.matches() }) return first
+    if (first.nextBefore == null) return first
+    // Avoid scanning hundreds of rows for a deleted, filtered or very deep target.
+    val target = this.query(query.copy(anchor = readingKey)).page
+    if (target.items.firstOrNull()?.matches() != true) return first
+    if (target.newerCount - first.newerCount >= MESSAGE_WINDOW_LIMIT)
+        return target.copy(newerCount = first.newerCount)
+    val rows = first.items.toMutableList()
+    var cursor = first.nextBefore
+    while (cursor != null && rows.size < MESSAGE_WINDOW_LIMIT) {
+        val page = this.query(query.copy(anchor = null, before = cursor)).page
+        rows.addAll(page.items)
+        cursor = page.nextBefore
+        if (page.items.any { it.matches() }) return first.copy(items = rows, nextBefore = cursor)
+    }
+    return first
+}
+
 /** message use cases; repository remains the lifecycle/state owner. */
 internal fun RuntimeRepository.performReadMessages(
     injectTest: Boolean,
@@ -54,6 +80,7 @@ internal fun RuntimeRepository.loadPage(
     showStatus: Boolean = true,
     deliveryRevision: Long? = null,
     retainWindow: Boolean = false,
+    restoreReadingKey: MessageKey? = null,
 ) {
     if (state.value.messageBusy) return
     try {
@@ -68,11 +95,11 @@ internal fun RuntimeRepository.loadPage(
         { binder ->
             val client = RuntimeMessageClient(binder)
             if (injectTest || delete != null) client.injectOrDelete(delete)
-            client.query(query)
+            client.readWindow(query, restoreReadingKey)
         },
         { result ->
             if (!retainWindow) pageHistory = history
-            if (!retainWindow && index == 0 && query.anchor == null) {
+            if (!retainWindow && index == 0 && query.anchor == null && restoreReadingKey == null) {
                 preserveReadingWindow = false
                 newMessageAnchor = null
             }
@@ -86,18 +113,24 @@ internal fun RuntimeRepository.loadPage(
                                 query.readFilter == it.messageQuery.readFilter &&
                                 query.serverId == it.messageQuery.serverId
                         )
-                            (it.messages + result.page.items)
+                            (it.messages + result.items)
                                 .distinctBy { message ->
                                     MessageKey(message.server, message.id)
                                 }
-                                .takeLast(500)
-                        else result.page.items,
+                                .takeLast(MESSAGE_WINDOW_LIMIT)
+                        else result.items,
                     anchoredHistory = if (retainWindow || index > 0) it.anchoredHistory
-                        else query.anchor != null && result.page.newerCount > 0,
-                    messageTotal = result.page.total,
-                    messageUnread = result.page.unread,
-                    newMessageCount = if(retainWindow)result.page.newerCount else if(index>it.messagePageIndex)it.newMessageCount else 0L,
-                    nextMessageCursor = if (retainWindow) it.nextMessageCursor else result.page.nextBefore,
+                        else restoreReadingKey != null && (result.newerCount > 0 ||
+                            result.items.firstOrNull()?.let { MessageKey(it.server, it.id) } == restoreReadingKey &&
+                                restoreReadingKey != query.anchor),
+                    messageTotal = result.total,
+                    messageUnread = result.unread,
+                    newMessageCount = when {
+                        retainWindow || restoreReadingKey != null -> result.newerCount
+                        index > it.messagePageIndex -> it.newMessageCount
+                        else -> 0L
+                    },
+                    nextMessageCursor = if (retainWindow) it.nextMessageCursor else result.nextBefore,
                     messageQuery = query.copy(before = Long.MAX_VALUE, anchor = null),
                     messagePageIndex = if (retainWindow) it.messagePageIndex else index,
                     messagesLoaded = true,
@@ -106,7 +139,7 @@ internal fun RuntimeRepository.loadPage(
                     status =
                         if (showStatus)
                             OperationStatus.diagnostic(
-                                "已读取第 ${index + 1} 页：${result.page.items.size} 条，匹配共 ${result.page.total} 条"
+                                "已读取第 ${index + 1} 页：${result.items.size} 条，匹配共 ${result.total} 条"
                             )
                         else it.status,
                 )

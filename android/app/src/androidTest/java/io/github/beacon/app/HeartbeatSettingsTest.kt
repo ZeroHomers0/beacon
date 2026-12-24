@@ -34,7 +34,6 @@ class HeartbeatSettingsTest {
                         LazyColumn(Modifier.testTag("reception-list")) {
                             receptionSettingsItems(
                                 RuntimeState(receivePlanLoaded = true),
-                                repository,
                                 plan.value,
                                 form,
                                 {},

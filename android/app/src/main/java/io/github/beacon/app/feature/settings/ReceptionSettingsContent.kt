@@ -17,7 +17,6 @@ import io.github.beacon.app.domain.model.RealtimeHeartbeat
 import io.github.beacon.app.domain.model.ReceiveMode
 import io.github.beacon.app.domain.model.ReceivePlan
 import io.github.beacon.app.domain.model.RuntimeState
-import io.github.beacon.app.ipc.RuntimeActions
 import io.github.beacon.app.ui.components.BeaconButton
 import io.github.beacon.app.ui.components.BeaconDropdownPreference
 import io.github.beacon.app.ui.components.BeaconPreferenceToggle
@@ -39,7 +38,6 @@ import io.github.beacon.app.ui.components.receiveModeTitle
  */
 internal fun LazyListScope.receptionSettingsItems(
     runtimeState: RuntimeState,
-    actions: RuntimeActions,
     receivePlan: ReceivePlan,
     receptionForm: ReceptionFormState,
     onSelectReceiveMode: (ReceiveMode) -> Unit,
@@ -86,17 +84,6 @@ internal fun LazyListScope.receptionSettingsItems(
                 if (polling.lastSuccessMs > 0) formatMessageTime(polling.lastSuccessMs)
                 else stringResource(R.string.settings_sync_never),
             )
-            var syncRequested by io.github.beacon.app.ui.components.rememberActionProgress(runtimeState.transportBusy)
-            if (ready && !healthy) io.github.beacon.app.ui.components.SettingsActions {
-                BeaconButton(onClick = { syncRequested = true; actions.transport() }, modifier = Modifier.fillMaxWidth(),
-                    enabled = !busy && !runtimeState.transportBusy && !syncRequested && runtimeState.runtimeConnected) {
-                    io.github.beacon.app.ui.components.BeaconLoadingIcon(
-                            io.github.beacon.app.ui.icons.BeaconIcons.Sync, syncRequested,
-                            Modifier.size(BeaconUiMetrics.IconInline), tint = LocalContentColor.current)
-                    Spacer(Modifier.width(BeaconUiMetrics.Gap6))
-                    BeaconText(stringResource(R.string.action_sync_now))
-                }
-            }
         }
     }
     item {

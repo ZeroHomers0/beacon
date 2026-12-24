@@ -176,7 +176,8 @@ private fun MessagesContent(
         onRestored()
     }
     val record by androidx.compose.runtime.rememberUpdatedState(onReadingAnchor)
-    LaunchedEffect(scroll, restore.requested, runtimeState.messages.isEmpty(), runtimeState.anchoredHistory) {
+    val head = runtimeState.messages.firstOrNull()?.let { MessageKey(it.server, it.id) }
+    LaunchedEffect(scroll, restore.requested, head, runtimeState.anchoredHistory) {
         if (restore.requested || runtimeState.messages.isEmpty()) return@LaunchedEffect
         snapshotFlow {
             val visible = scroll.layoutInfo.visibleItemsInfo.firstOrNull { it.key is MessageKey && it.offset + it.size > 0 }
