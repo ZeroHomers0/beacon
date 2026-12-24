@@ -9,6 +9,14 @@
 
 新增功能先检查同类代码和公共组件，不自行重设计。API或UI规则变化同步对应规范。临时脚本放`.tmp-*/`，构建/截图放`artifacts/`，设计草稿放`docs/design/`，均不得提交；不得通过强制添加或跳过检查绕过。提交前运行 `node tools/check-repository.mjs` 与 `node tools/check-docs.mjs`，并检查暂存diff。保留用户未提交的改动，提交/推送/部署按用户授权分别执行。
 
+## PR 与自动合并闭环（agent 必读）
+
+所有改动走分支和 PR，不要直接推送 `main`（用户明确要求时除外）。一个 PR 只解决一个独立问题：在独立分支或 worktree 上改动，完成后用 `gh pr create --base main` 开 PR，标题用 conventional commit 风格；正文写清「问题 / 改动 / 验证证据」——缺陷修复必须附基线提交上的复现（命令与失败输出）和修复后的通过证据，纯文档或不涉及运行时行为的改动写 `Tests kept: none` 并说明原因。合并方式统一 squash。
+
+PR 打开后执行 `gh pr merge --auto --squash --delete-branch`，让 GitHub 在必需检查（`Check` 构建门禁与 `policy` 规范检查）全绿后自动合并；不要用 `--admin`、`--no-verify`、强推或直接推 `main` 绕过。CI 失败先在同一个 PR 上修复再推；同一个 PR 连续失败 2 次就停手，在 PR 评论说明卡点和已尝试的改法、打 `needs-me` 标签，等用户处理。
+
+以下改动不自动合并：产品默认行为或默认配置、权限/鉴权/安全、存储或数据库迁移与数据兼容、CI/发布/签名/部署配置，以及本文件、`AGENTS.md` 和根目录规范文档本身。这类 PR 在正文写清影响面并打 `needs-me` 标签，等用户确认后再合并。
+
 
 ## 任务进度通知（Beacon 推送，当前仅在测试）
 
