@@ -123,17 +123,18 @@ internal fun AdminTopicsPage(state:AdminUiState,model:ServerAdminViewModel,scrol
     }
     if(detailOpen&&state.topicDetail!=null){
         val record=state.topicDetail
+        val deleted=record.optBoolean("deleted")
+        val blocks=record.optJSONArray("blocks")?.takeIf{!deleted&&it.length()>0}
         BeaconAlertDialog(onDismissRequest={detailOpen=false;model.dismissTopic()},title={BeaconText(record.optString("title").ifBlank{record.optString("topic_key")})},text={
             Column(verticalArrangement=Arrangement.spacedBy(BeaconUiMetrics.Gap8)){
-                if (!record.optBoolean("deleted")) record.optString("body").takeIf { it.isNotBlank() }?.let { BeaconText(it) }
+                if(blocks!=null) StructuredBlocksPanel(blocks.toString())
+                else if(!deleted) record.optString("body").takeIf { it.isNotBlank() }?.let { BeaconText(it) }
                 SettingsHint(stringResource(record.topicSnapshot().status(System.currentTimeMillis()).labelResource))
                 SettingsHint("发送应用："+(if(record.optString("application_id").isBlank())"未关联应用"else record.optString("application_name").ifBlank{record.optString("application_id")}))
                 val observed = record.optLong("observed_at_ms")
                 val accepted = record.optLong("accepted_at_ms")
                 if (observed > 0 && observed != accepted) SettingsHint("采样于 " + topicTime(observed))
                 if (accepted > 0) SettingsHint("更新于 " + topicTime(accepted))
-                if (!record.optBoolean("deleted")) record.optJSONArray("blocks")?.takeIf { it.length() > 0 }
-                    ?.let { StructuredBlocksPanel(it.toString()) }
             }
         },confirmButton={BeaconButton(onClick={detailOpen=false;model.dismissTopic()}){BeaconText("关闭")}})
     }
