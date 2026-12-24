@@ -1,0 +1,85 @@
+name: 缺陷报告
+description: 报告错误行为、回归、崩溃或可靠性问题
+title: "[Bug] "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前先搜索已有 issue，一个 issue 只写一个问题。
+        如果希望自动化流程接手修复：提交后在 issue 右侧 Labels 里加上 `agent-fix` 标签。
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已搜索现有 issue，没有重复
+          required: true
+        - label: 我已去掉截图/日志里的密钥、令牌和真实消息内容
+          required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及组件
+      options:
+        - Android 客户端
+        - Go 服务端 (server/)
+        - Cloudflare Workers 服务端 (workers/)
+        - MCP 服务 (mcp/)
+        - 构建、CI 或发布
+        - 文档
+        - 不确定
+    validations:
+      required: true
+
+  - type: textarea
+    id: what
+    attributes:
+      label: 现象
+      description: 实际发生了什么？
+      placeholder: 打开消息列表后，顶部栏出现……
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 尽量给最小、稳定的复现步骤
+      placeholder: |
+        1. 启动应用并连接服务端……
+        2. 进入……
+        3. 出现……
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+      placeholder: 应该……
+    validations:
+      required: true
+
+  - type: input
+    id: env
+    attributes:
+      label: 版本与环境
+      description: 应用版本或提交、Android 版本、服务端部署方式（Go / Workers / 地址）
+      placeholder: beacon 1.2.3（或 main @ abc1234），Android 15，Go 服务端
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志或截图
+      description: 只贴最相关的部分，截图可直接粘贴到文本框；注意脱敏
+      render: shell
+
+  - type: textarea
+    id: workaround
+    attributes:
+      label: 临时绕过（可选）
+      placeholder: 重启应用后恢复
