@@ -12,7 +12,41 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  changes:
+    # Decides which heavy jobs a pull request needs, so documentation-only PRs skip the build.
+    # Pushes to main, tag pushes and manual runs always build everything. `Check` fails if this
+    # job fails, so a broken filter can never silently pass a PR with nothing built.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      server: ${{ steps.filter.outputs.server }}
+      android: ${{ steps.filter.outputs.android }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "server=true" >> "$GITHUB_OUTPUT"
+            echo "android=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git fetch --no-tags origin "$BASE_REF"
+          changed="$(git diff --name-only FETCH_HEAD...HEAD)"
+          echo "$changed"
+          server=false
+          android=false
+          if grep -Eq '^(server/|contract/|\.github/workflows/build\.yml$)' <<< "$changed"; then server=true; fi
+          if grep -Eq '^(android/|\.github/workflows/build\.yml$)' <<< "$changed"; then android=true; fi
+          echo "server=$server" >> "$GITHUB_OUTPUT"
+          echo "android=$android" >> "$GITHUB_OUTPUT"
   server:
+    needs: [changes]
+    if: needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -51,10 +85,12 @@ jobs:
           if-no-files-found: error
           retention-days: 30
   android-checks:
-    # Unit tests and lint are source-level checks: one run covers all three APKs. Hanging them
-    # off a matrix entry made the armeabi-v7a and arm64-v8a builds depend on the universal
-    # build's schedule, so a check could silently disappear with a matrix edit.
+    # Unit tests and lint are source-level checks: one run covers all three APKs. This job runs in
+    # parallel with the APK matrix instead of gating it, so a PR waits for the slower of the two
+    # rather than their sum. `Check` still requires both to pass.
     name: Android checks
+    needs: [changes]
+    if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -91,7 +127,8 @@ jobs:
     name: Android (${{ matrix.abi }})
     runs-on: ubuntu-latest
     timeout-minutes: 35
-    needs: [android-checks]
+    needs: [changes]
+    if: needs.changes.outputs.android == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -250,7 +287,10 @@ jobs:
               sys.exit(1)
           PY
   image:
-    needs: [server, android]
+    # The image only builds server/, so it needs the server job (tests, vet, staticcheck) and no
+    # longer waits for the Android jobs; it still only publishes on main and tags.
+    needs: [changes, server]
+    if: needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -316,23 +356,53 @@ jobs:
             --title "Beacon $GITHUB_REF_NAME" \
             --generate-notes
   check:
-    # Single required status check for branch protection and auto-merge: it passes only when every
-    # build job passed. `always()` keeps it running (and therefore reporting) when an earlier job
-    # failed or was skipped, instead of leaving the required check pending forever.
+    # Single required status check for branch protection and auto-merge. It passes only when every
+    # job this change needs passed: documentation-only PRs skip the heavy jobs (decided by
+    # `changes`) and still report a green Check. `always()` keeps it running so an earlier failure
+    # never leaves the required check pending forever.
     name: Check
     if: ${{ always() }}
-    needs: [server, android-checks, android, image]
+    needs: [changes, server, android-checks, android, image]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Require every build job to pass
+      - name: Require every needed build job to pass
         env:
-          RESULTS: server=${{ needs.server.result }} android-checks=${{ needs.android-checks.result }} android=${{ needs.android.result }} image=${{ needs.image.result }}
+          CHANGES: ${{ needs.changes.result }}
+          SERVER_CHANGED: ${{ needs.changes.outputs.server }}
+          ANDROID_CHANGED: ${{ needs.changes.outputs.android }}
+          SERVER: ${{ needs.server.result }}
+          ANDROID_CHECKS: ${{ needs.android-checks.result }}
+          ANDROID: ${{ needs.android.result }}
+          IMAGE: ${{ needs.image.result }}
         run: |
-          echo "$RESULTS"
-          for pair in $RESULTS; do
-            if [ "${pair#*=}" != "success" ]; then
-              echo "::error::Required job did not pass: $pair"
-              exit 1
+          echo "changes=$CHANGES server=$SERVER_CHANGED:$SERVER android=$ANDROID_CHANGED:$ANDROID_CHECKS/$ANDROID image=$SERVER_CHANGED:$IMAGE"
+          failed=0
+          if [ "$CHANGES" != "success" ]; then
+            echo "::error::change detection failed: $CHANGES"
+            failed=1
+          fi
+          case "$SERVER_CHANGED/$ANDROID_CHANGED" in
+            true/true|true/false|false/true|false/false) ;;
+            *)
+              echo "::error::change detection produced no flags: '$SERVER_CHANGED'/'$ANDROID_CHANGED'"
+              failed=1
+              ;;
+          esac
+          expect() {
+            # expect <job> <whether the change needs it> <actual result>
+            if [ "$2" = "true" ]; then
+              if [ "$3" != "success" ]; then
+                echo "::error::$1 is required for this change but ended $3"
+                failed=1
+              fi
+            elif [ "$3" != "skipped" ] && [ "$3" != "success" ]; then
+              echo "::error::$1 was not required for this change but ended $3"
+              failed=1
             fi
-          done
+          }
+          expect server "$SERVER_CHANGED" "$SERVER"
+          expect android-checks "$ANDROID_CHANGED" "$ANDROID_CHECKS"
+          expect android "$ANDROID_CHANGED" "$ANDROID"
+          expect image "$SERVER_CHANGED" "$IMAGE"
+          exit "$failed"

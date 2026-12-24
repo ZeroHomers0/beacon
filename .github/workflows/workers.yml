@@ -1,9 +1,9 @@
 name: Workers checks
 on:
   push:
-    paths: ['workers/**', '.github/workflows/workers.yml']
+    paths: ['workers/**', 'contract/**', '.github/workflows/workers.yml']
   pull_request:
-    paths: ['workers/**', '.github/workflows/workers.yml']
+    paths: ['workers/**', 'contract/**', '.github/workflows/workers.yml']
   workflow_dispatch:
 permissions:
   contents: read
