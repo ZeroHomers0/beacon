@@ -13,6 +13,8 @@
 
 所有改动走分支和 PR，不要直接推送 `main`（用户明确要求时除外）。一个 PR 只解决一个独立问题：在独立分支或 worktree 上改动，完成后用 `gh pr create --base main` 开 PR，标题用 conventional commit 风格；正文写清「问题 / 改动 / 验证证据」——缺陷修复必须附基线提交上的复现（命令与失败输出）和修复后的通过证据，纯文档或不涉及运行时行为的改动写 `Tests kept: none` 并说明原因；正文末尾单独一行写 `Closes <issue 链接>` 关联 issue（合并时自动关闭）。正文里的命令、测试类名和输出必须是实际运行过的原文；随行为改动同步受影响的规范段落，一并放在同一 PR。合并方式统一 squash。
 
+T3 的 `solo-fix` 工作流只对「创建时就带 `agent-fix`」的新 issue 自动触发，且游标按 issue 创建时间推进；给已有 issue 补打 `agent-fix`（例如定时 Bug 扫描先标了 `needs-me`）时，若之后已有更新的 issue 触发了流程，自动触发不会再命中它。此时在仓库根目录运行 `node tools/trigger-agent-fix.mjs <issue 编号或链接>` 手动启动同一条修复流程（要求 issue 为 open 且已带 `agent-fix`；`--dry-run` 只打印 payload；幂等 key 与触发器一致，同一 issue 不会重复启动）。
+
 PR 打开后执行 `gh pr merge --auto --squash --delete-branch`，并在 issue 下评论一行 PR 链接（`gh issue comment <issue 链接> --body "已开 PR：<链接>"`）；不要用 `--admin`、`--no-verify`、强推或直接推 `main` 绕过。必需检查（`Check` 构建门禁与 `policy` 规范检查）全绿后 GitHub 自动合并。CI 失败先在同一个 PR 上修复再推；同一个 PR 连续失败 2 次就停手，在 PR 评论说明卡点和已尝试的改法、打 `needs-me` 标签，等用户处理。
 
 以下改动不自动合并：产品默认行为或默认配置、权限/鉴权/安全、存储或数据库迁移与数据兼容、CI/发布/签名/部署配置，以及只修改本文件、`CLAUDE.md` 或根目录规范文档本身（随行为改动同步规范段落的不在此列）。这类 PR 在正文写清影响面并打 `needs-me` 标签，等用户确认后再合并。
