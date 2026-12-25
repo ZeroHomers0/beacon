@@ -62,6 +62,9 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, value any) error {
 	if !validJSONUnicode(payload) {
 		return errors.New("invalid UTF-8")
 	}
+	if hasDuplicateJSONKeys(payload) {
+		return errors.New("duplicate JSON key")
+	}
 	d := json.NewDecoder(bytes.NewReader(payload))
 	d.DisallowUnknownFields()
 	if err := d.Decode(value); err != nil {
