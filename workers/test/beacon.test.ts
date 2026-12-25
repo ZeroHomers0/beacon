@@ -909,6 +909,113 @@ it("revoked application deletion removes only its own messages and receipts", as
 });
 
 
+it("revoked application deletion invalidates stale state and topic snapshots", async () => {
+  const device = await bind("snapshots");
+  const created = await call("/api/admin/applications", admin, {
+    device_id: device.device_id,
+    name: "NAS",
+    default_priority: 5,
+  });
+  expect(created.status).toBe(201);
+  const app = await created.json<{ id: string; token: string }>();
+  for (const [applicationId, key, requestId] of [
+    ["", "default-topic", "default"],
+    [app.id, "app-topic", "app"],
+  ] as const) {
+    expect(
+      (
+        await call("/api/admin/topics/create", admin, {
+          device_id: device.device_id,
+          application_id: applicationId,
+          topic_key: key,
+          name: key,
+          request_id: requestId,
+        })
+      ).status,
+    ).toBe(200);
+  }
+  expect(
+    (
+      await call("/api/v1/push", app.token, {
+        mode: "state",
+        schema_version: 1,
+        topic_key: "app-topic",
+        revision: 1,
+        title: "app",
+        body: "secret",
+      })
+    ).status,
+  ).toBe(200);
+  expect(
+    (
+      await call("/api/v1/push", device.push_key, {
+        mode: "state",
+        schema_version: 1,
+        topic_key: "default-topic",
+        revision: 1,
+        title: "default",
+        body: "default",
+      })
+    ).status,
+  ).toBe(200);
+  const statePage = await (
+    await call("/api/v1/states?limit=1", device.receive_token)
+  ).json<any>();
+  const topicPage = await (
+    await call("/api/v1/topics?limit=1", device.receive_token)
+  ).json<any>();
+  expect(statePage.snapshot_token).toBeTruthy();
+  expect(topicPage.snapshot_token).toBeTruthy();
+  const beforeState = await (
+    await call(
+      `/api/v1/states?limit=1&snapshot_token=${statePage.snapshot_token}&page_cursor=1`,
+      device.receive_token,
+    )
+  ).json<any>();
+  expect(beforeState.states[0].topic_key).toBe("app-topic");
+  expect(beforeState.states[0].body).toBe("secret");
+  const beforeTopic = await (
+    await call(
+      `/api/v1/topics?limit=1&snapshot_token=${topicPage.snapshot_token}&page_cursor=1`,
+      device.receive_token,
+    )
+  ).json<any>();
+  expect(beforeTopic.topics[0].topic_key).toBe("app-topic");
+  expect(
+    (
+      await call("/api/admin/applications/revoke", admin, { id: app.id })
+    ).status,
+  ).toBe(200);
+  expect(
+    (
+      await call("/api/admin/applications/delete", admin, { id: app.id })
+    ).status,
+  ).toBe(200);
+  const staleState = await call(
+    `/api/v1/states?limit=1&snapshot_token=${statePage.snapshot_token}&page_cursor=1`,
+    device.receive_token,
+  );
+  expect(staleState.status).toBe(410);
+  expect(await staleState.json()).toEqual({ error: "state_cursor_expired" });
+  const staleTopic = await call(
+    `/api/v1/topics?limit=1&snapshot_token=${topicPage.snapshot_token}&page_cursor=1`,
+    device.receive_token,
+  );
+  expect(staleTopic.status).toBe(410);
+  expect(await staleTopic.json()).toEqual({ error: "state_cursor_expired" });
+  const freshStates = await (
+    await call("/api/v1/states", device.receive_token)
+  ).json<any>();
+  expect(freshStates.states).toHaveLength(1);
+  expect(freshStates.states[0].topic_key).toBe("default-topic");
+  const freshTopics = await (
+    await call("/api/v1/topics", device.receive_token)
+  ).json<any>();
+  expect(freshTopics.topics).toHaveLength(1);
+  expect(freshTopics.topics[0].topic_key).toBe("default-topic");
+});
+
+
 describe("operational observability",()=>{
   it("protects metrics and readiness and masks unknown paths",async()=>{
     expect((await call("/api/admin/metrics","invalid")).status).toBe(401);
