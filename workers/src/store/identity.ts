@@ -192,7 +192,7 @@ export class IdentityStore {
   deleteApplication(id: string): number {
     return this.storage.transactionSync(() => {
       const row = this.first(
-        "SELECT token_hash FROM applications WHERE id=? AND revoked=1",
+        "SELECT token_hash,device FROM applications WHERE id=? AND revoked=1",
         id,
       );
       if (!row) reject(400, "invalid_application");
@@ -210,6 +210,8 @@ export class IdentityStore {
       this.rows("INSERT INTO topic_changes(device,application,topic,payload,created) SELECT device,application,topic,json_set(payload,'$.deleted',json('true'),'$.config_version',version+1),? FROM topic_catalog WHERE application=?",Date.now(),id);
       this.rows("DELETE FROM topic_catalog WHERE application=?",id);
       this.rows("DELETE FROM current_states WHERE application=?",id);
+      for (const table of ["state_snapshots", "topic_snapshots"])
+        this.rows(`DELETE FROM ${table} WHERE device=?`, row.device);
       this.rows("DELETE FROM applications WHERE id=?", id);
       return count;
     });

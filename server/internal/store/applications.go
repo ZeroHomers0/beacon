@@ -92,8 +92,8 @@ func (a *Store) DeleteApplication(id string) (int64, error) {
 		return 0, err
 	}
 	defer tx.Rollback()
-	var tokenHash string
-	if err = tx.QueryRow("SELECT token_hash FROM applications WHERE id=? AND revoked=1", id).Scan(&tokenHash); err != nil {
+	var device, tokenHash string
+	if err = tx.QueryRow("SELECT device,token_hash FROM applications WHERE id=? AND revoked=1", id).Scan(&device, &tokenHash); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return 0, domain.ErrInvalidDevice
 		}
@@ -112,7 +112,7 @@ func (a *Store) DeleteApplication(id string) (int64, error) {
 	if _, err = tx.Exec("DELETE FROM push_requests WHERE credential=?", tokenHash); err != nil {
 		return 0, err
 	}
-	if err = deleteApplicationStates(tx, id); err != nil {
+	if err = deleteApplicationStates(tx, id, device); err != nil {
 		return 0, err
 	}
 	if _, err = tx.Exec("DELETE FROM applications WHERE id=?", id); err != nil {

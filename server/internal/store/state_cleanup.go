@@ -6,7 +6,12 @@ import (
 	"time"
 )
 
-func deleteApplicationStates(tx *sql.Tx, application string) error {
+func deleteApplicationStates(tx *sql.Tx, application, device string) error {
+	for _, table := range []string{"state_snapshots", "topic_snapshots"} {
+		if _, err := tx.Exec("DELETE FROM "+table+" WHERE device=?", device); err != nil {
+			return err
+		}
+	}
 	rows, err := tx.Query("SELECT device,topic,payload FROM current_states WHERE application=? AND deleted=0", application)
 	if err != nil {
 		return err
