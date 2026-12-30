@@ -2,7 +2,6 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.roborazzi)
 }
 
 kotlin {
@@ -92,10 +91,6 @@ android {
     composeCompiler {
         stabilityConfigurationFiles.add(layout.projectDirectory.file("compose-stability.conf"))
     }
-    // Robolectric renders Compose with the module's real Android resources.
-    testOptions {
-        unitTests.isIncludeAndroidResources = true
-    }
     // Every AndroidX AAR ships a byte-identical Apache-2.0 LICENSE.txt under
     // META-INF/androidx/<group>/<artifact>/. Shipping six copies only bloats the APK, so the
     // duplicates are dropped and the androidx.annotation copy below keeps the text distributed.
@@ -134,9 +129,6 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
-    testImplementation(libs.robolectric)
-    testImplementation(libs.roborazzi)
-    testImplementation(libs.roborazzi.compose)
     testImplementation(libs.json)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.okhttp.tls)

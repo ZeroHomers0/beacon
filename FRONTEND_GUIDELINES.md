@@ -227,7 +227,7 @@ MIUIX 底部搜索栏以固定宽度淡入淡出，输入框和关闭按钮按�
 ./gradlew :app:assembleDebugAndroidTest
 ```
 
-按改动选择有意义的设备测试，不为纯文案逐字写实现镜像测试。重点参考 `AdminTopicsTest`、`SettingsToolbarSaveTest`、`WidgetSaveBehaviorTest`、`TopicCatalogTest`、`WidgetPickerPreviewTest`、`StructuredStateTest`。验证两种UI风格、明暗主题、小屏/大字体、长文本、空/错误/等待/离线状态，以及真实宿主尺寸。说明模拟器和小米真机验证范围，不能用构建通过代替实机确认。截图、APK与性能报告放artifacts，不提交。没有模拟器或真机时可用 Roborazzi 在 JVM 渲染页面做本地视觉自验，见 [Android 截图验证](docs/screenshot-testing.md)；它不能代替上述设备验收。
+按改动选择有意义的设备测试，不为纯文案逐字写实现镜像测试。重点参考 `AdminTopicsTest`、`SettingsToolbarSaveTest`、`WidgetSaveBehaviorTest`、`TopicCatalogTest`、`WidgetPickerPreviewTest`、`StructuredStateTest`。验证两种UI风格、明暗主题、小屏/大字体、长文本、空/错误/等待/离线状态，以及真实宿主尺寸。说明模拟器和小米真机验证范围，不能用构建通过代替实机确认。截图、APK与性能报告放artifacts，不提交。没有模拟器或真机时可用云手机或模拟器做视觉自验；它不能代替上述设备验收。
 
 ### 功耗对照验收
 
